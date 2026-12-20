@@ -18,8 +18,8 @@ const CITIES = [
 ];
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v12";
-const KV_DATA_KEY = "miniapp_data_v12";
+const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v13";
+const KV_DATA_KEY = "miniapp_data_v13";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
 
@@ -351,7 +351,7 @@ async function fetchLiveMetarMap() {
     const res = await fetch(
       "https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json",
       {
-        headers: { "User-Agent": "TatiliFarsWeather/8.0" },
+        headers: { "User-Agent": "TatiliFarsWeather/9.0" },
         signal: AbortSignal.timeout(2200),
       }
     );
@@ -386,8 +386,8 @@ async function fetchFreshWeatherPayload() {
 
   const [wRes, aRes, metarMap] = await Promise.all([
     fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=Asia%2FTehran&forecast_days=4`,
-      { signal: AbortSignal.timeout(4500) }
+      `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,dew_point_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,daylight_duration,sunshine_duration&timezone=Asia%2FTehran&forecast_days=5`,
+      { signal: AbortSignal.timeout(5000) }
     ),
     fetch(
       `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=us_aqi&timezone=Asia%2FTehran`,
@@ -430,7 +430,7 @@ async function fetchFreshWeatherPayload() {
     const nextHours = [];
     for (let i = startIdx; i < Math.min(startIdx + 12, (hourly.time || []).length); i++) {
       let hCode = hourly.weather_code?.[i] ?? 0;
-      const hPrecip = hourly.precipitation?.[i] ?? 0;
+      const hPrecip = Number((hourly.precipitation?.[i] ?? 0).toFixed(1));
       const hPop = hourly.precipitation_probability?.[i] ?? 0;
       if (hCode <= 3 && (hPrecip > 0.05 || hPop >= 75)) hCode = 61;
       nextHours.push({
@@ -438,6 +438,8 @@ async function fetchFreshWeatherPayload() {
         tmp: Math.round(hourly.temperature_2m?.[i] ?? 0),
         c: hCode,
         p: hPop,
+        mm: hPrecip,
+        w: Math.round(hourly.wind_speed_10m?.[i] ?? 0),
         d: hourly.is_day?.[i] ?? 1,
       });
     }
@@ -465,7 +467,7 @@ async function fetchFreshWeatherPayload() {
     if (nextHours[0]) nextHours[0].c = liveCode;
 
     const nextDays = [];
-    for (let d = 0; d < Math.min(4, (daily.time || []).length); d++) {
+    for (let d = 0; d < Math.min(5, (daily.time || []).length); d++) {
       const dateObj = new Date(`${daily.time[d]}T12:00:00Z`);
       const dayLabel =
         d === 0
@@ -482,6 +484,7 @@ async function fetchFreshWeatherPayload() {
         min: Math.round(daily.temperature_2m_min?.[d] ?? 0),
         max: Math.round(daily.temperature_2m_max?.[d] ?? 0),
         p: daily.precipitation_probability_max?.[d] ?? 0,
+        mm: Number((daily.precipitation_sum?.[d] ?? 0).toFixed(1)),
       });
     }
 
@@ -491,16 +494,27 @@ async function fetchFreshWeatherPayload() {
         ? metar.temp
         : Math.round(cur.temperature_2m ?? 0);
 
+    const dewPoint = Math.round(
+      hourly.dew_point_2m?.[startIdx] ?? (finalTemp - (100 - (cur.relative_humidity_2m ?? 40)) / 5)
+    );
+
     return {
       id: c.id,
       name: c.name,
       temp: finalTemp,
       feels: Math.round(cur.apparent_temperature ?? finalTemp),
       hum: Math.round(cur.relative_humidity_2m ?? 0),
+      dew: dewPoint,
+      press: Math.round(cur.surface_pressure ?? 1013),
+      cloud: Math.round(cur.cloud_cover ?? 0),
+      precip: Number((cur.precipitation ?? nowHourlyPrecip ?? 0).toFixed(1)),
+      pop: Math.max(nowPop, daily.precipitation_probability_max?.[0] ?? 0),
       wind: Math.round(cur.wind_speed_10m ?? 0),
       wdir: Math.round(cur.wind_direction_10m ?? 0),
-      sr: (daily.sunrise?.[0] || "").slice(11, 16) || "--:--",
-      ss: (daily.sunset?.[0] || "").slice(11, 16) || "--:--",
+      sr: (daily.sunrise?.[0] || "").slice(11, 16) || "06:45",
+      ss: (daily.sunset?.[0] || "").slice(11, 16) || "17:05",
+      daylightSec: Math.round(daily.daylight_duration?.[0] ?? 36600),
+      sunshineSec: Math.round(daily.sunshine_duration?.[0] ?? 24000),
       day: cur.is_day ?? 1,
       code: liveCode,
       min: Math.round(daily.temperature_2m_min?.[0] ?? 0),
@@ -618,22 +632,24 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" id="meta-theme" content="#0d3d85"/>
-<title>هواشناسی زنده فارس</title>
+<meta name="theme-color" id="meta-theme" content="#0d1726"/>
+<title>هواشناسی زنده فارس | TatiliFars</title>
 ${sdkScript}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;
-  --surface:rgba(8,22,48,0.22);
-  --surface-strong:rgba(8,22,48,0.32);
-  --border:rgba(255,255,255,0.20);
-  --rim:rgba(255,255,255,0.36);
-  --chip:rgba(8,22,48,0.28);
-  --chip-active:#ffffff;--chip-active-fg:#0b1220;
-  --fg:#ffffff;--muted:rgba(255,255,255,0.82);
-  --accent:#7dd3fc;--divider:rgba(255,255,255,0.14);
+  --card:rgba(12,24,46,0.34);
+  --card-strong:rgba(12,24,46,0.48);
+  --card-border:rgba(255,255,255,0.16);
+  --tile-bg:rgba(255,255,255,0.10);
+  --fg:#ffffff;--muted:rgba(255,255,255,0.76);
+  --accent:#93c5fd;--accent-fg:#0b1320;
+  --pill-bg:rgba(15,23,42,0.84);--pill-fg:#e2e8f0;
+  --pill-active-bg:#93c5fd;--pill-active-fg:#0b1320;
+  --menu-bg:rgba(15,23,42,0.82);--menu-fg:#f8fafc;
+  --divider:rgba(255,255,255,0.11);
   --ease-out:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.32,0.64,1);
 }
@@ -643,16 +659,17 @@ body{
   font-family:'Vazirmatn',system-ui,-apple-system,Tahoma,sans-serif;
   color:var(--fg);min-height:100vh;overflow-x:hidden;position:relative;
   background:linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);
-  transition:background .8s var(--ease-out);
+  transition:background .7s var(--ease-out),color .35s ease;
 }
+
 body.theme-clear-day{--bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db}
-body.theme-clear-night{--bg1:#040814;--bg2:#0b1530;--bg3:#162854;--surface:rgba(255,255,255,0.08);--surface-strong:rgba(255,255,255,0.12);--chip:rgba(255,255,255,0.10)}
-body.theme-partly-day{--bg1:#18457d;--bg2:#346ba6;--bg3:#6b96c4}
-body.theme-partly-night{--bg1:#081020;--bg2:#132342;--bg3:#233a63;--surface:rgba(255,255,255,0.08);--surface-strong:rgba(255,255,255,0.12);--chip:rgba(255,255,255,0.10)}
+body.theme-clear-night{--bg1:#050a14;--bg2:#0c172b;--bg3:#162642}
+body.theme-partly-day{--bg1:#1a467a;--bg2:#346aa3;--bg3:#6b95c2}
+body.theme-partly-night{--bg1:#081020;--bg2:#132342;--bg3:#233a63}
 body.theme-cloudy{--bg1:#243140;--bg2:#3b4d63;--bg3:#5a6e85}
-body.theme-cloudy-night{--bg1:#0c1320;--bg2:#182336;--bg3:#283750;--surface:rgba(255,255,255,0.09);--surface-strong:rgba(255,255,255,0.13);--chip:rgba(255,255,255,0.11)}
+body.theme-cloudy-night{--bg1:#0c1320;--bg2:#182336;--bg3:#283750}
 body.theme-drizzle{--bg1:#152738;--bg2:#274057;--bg3:#3e5c75}
-body.theme-rain{--bg1:#0c1622;--bg2:#182738;--bg3:#273b52}
+body.theme-rain{--bg1:#0b1420;--bg2:#142233;--bg3:#1f3247}
 body.theme-heavy-rain{--bg1:#08101a;--bg2:#111f30;--bg3:#1c3047}
 body.theme-hail{--bg1:#121e2b;--bg2:#203447;--bg3:#355169}
 body.theme-storm{--bg1:#060911;--bg2:#111826;--bg3:#1d2638}
@@ -662,210 +679,336 @@ body.theme-fog{--bg1:#2c3640;--bg2:#465463;--bg3:#697887}
 body.theme-dust{--bg1:#4d3720;--bg2:#755734;--bg3:#a38056}
 body.theme-windstorm{--bg1:#1b2530;--bg2:#2d3c4a;--bg3:#495d6e}
 
+/* تم تیره Material You */
 body.mode-dark{
-  --bg1:#05070b;--bg2:#0a0f17;--bg3:#111824;
-  --surface:rgba(255,255,255,0.06);--surface-strong:rgba(255,255,255,0.10);
-  --border:rgba(255,255,255,0.09);--rim:rgba(255,255,255,0.20);
-  --chip:rgba(255,255,255,0.07);--chip-active:#f8fafc;--chip-active-fg:#090d16;
-  --fg:#f8fafc;--muted:#94a3b8;--accent:#7dd3fc;--divider:rgba(255,255,255,0.08);
+  --bg1:#0a1019;--bg2:#0e1522;--bg3:#141d2e;
+  --card:rgba(24,33,48,0.86);--card-strong:rgba(30,41,59,0.92);
+  --card-border:rgba(255,255,255,0.08);--tile-bg:rgba(148,163,184,0.12);
+  --fg:#f1f5f9;--muted:#94a3b8;--accent:#93c5fd;--accent-fg:#0b1320;
+  --pill-bg:#93c5fd;--pill-fg:#0f172a;--pill-active-bg:#0f172a;--pill-active-fg:#f8fafc;
+  --menu-bg:rgba(30,41,59,0.92);--menu-fg:#e2e8f0;--divider:rgba(255,255,255,0.08);
 }
+
+/* تم روشن Material You (دقیقاً مشابه تصاویر روشن ارسال‌شده) */
 body.mode-light{
-  --bg1:#e6edf5;--bg2:#f2f6fb;--bg3:#ffffff;
-  --surface:rgba(255,255,255,0.82);--surface-strong:rgba(255,255,255,0.94);
-  --border:rgba(15,23,42,0.08);--rim:rgba(255,255,255,0.96);
-  --chip:rgba(15,23,42,0.07);--chip-active:#0f172a;--chip-active-fg:#ffffff;
-  --fg:#0f172a;--muted:#475569;--accent:#0284c7;--divider:rgba(15,23,42,0.08);
+  --bg1:#c9d1dc;--bg2:#dce2ea;--bg3:#eef1f6;
+  --card:rgba(248,250,252,0.82);--card-strong:rgba(255,255,255,0.92);
+  --card-border:rgba(15,23,42,0.07);--tile-bg:rgba(148,163,184,0.18);
+  --fg:#111827;--muted:#4b5563;--accent:#334e68;--accent-fg:#ffffff;
+  --pill-bg:#3b4d63;--pill-fg:#e2e8f0;--pill-active-bg:#ffffff;--pill-active-fg:#111827;
+  --menu-bg:#cbd5e1;--menu-fg:#1e293b;--divider:rgba(15,23,42,0.08);
 }
 
 #gl-bg,#fx-fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 #gl-bg{z-index:0}
 #fx-fg{z-index:1}
 
-/* سایه خیلی ظریف بالای صفحه برای خوانایی صددرصدی نوار شهرها در هر نور آسمان */
-.top-scrim{
-  position:fixed;top:0;left:0;right:0;height:96px;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,rgba(6,16,36,0.34) 0%,rgba(6,16,36,0) 100%);
+body.gfx-high .m-card,body.gfx-high .g-tile{
+  backdrop-filter:blur(16px) saturate(130%);
+  -webkit-backdrop-filter:blur(16px) saturate(130%);
 }
-body.mode-light .top-scrim{display:none}
-
-body.gfx-high .glass{backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%)}
-body.wx-frost .glass{border-top-color:rgba(224,242,254,0.82);box-shadow:inset 0 2px 10px rgba(224,242,254,0.24),0 8px 24px rgba(0,0,0,0.08)}
-body.wx-flash .glass{border-top-color:rgba(224,242,254,0.92);box-shadow:inset 0 1px 14px rgba(186,230,253,0.34)}
+body.wx-frost .m-card,body.wx-frost .g-tile{
+  border-color:rgba(224,242,254,0.55);
+  box-shadow:inset 0 2px 10px rgba(224,242,254,0.22);
+}
+body.wx-flash .m-card{border-color:rgba(186,230,253,0.75)}
 
 .t-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
+.inline-ico{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-.sticky-bar{
-  position:fixed;top:0;left:0;right:0;z-index:25;
-  display:flex;align-items:center;justify-content:space-between;
-  max-width:480px;margin:0 auto;padding:10px 16px;
-  background:rgba(10,18,32,0.66);border-bottom:1px solid var(--border);
-  transform:translateY(-110%);opacity:0;
-  transition:transform .32s var(--ease-out),opacity .26s ease;pointer-events:none;
+/* هدر فشرده برای تب‌های ۲، ۳ و ۴ */
+.compact-header{
+  display:none;align-items:center;justify-content:center;gap:10px;
+  padding:8px 0 6px;text-align:center;
 }
-body.gfx-high .sticky-bar{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-body.mode-light .sticky-bar{background:rgba(248,250,252,0.88)}
-.sticky-bar.show{transform:translateY(0);opacity:1;pointer-events:auto}
-.sticky-left{display:flex;align-items:center;gap:10px}
-.sticky-city{font-size:15px;font-weight:700}
-.sticky-cond{font-size:12px;color:var(--muted)}
-.sticky-temp{font-size:20px;font-weight:600}
+.compact-header.show{display:flex}
+.ch-temp{font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.ch-city{font-size:15px;font-weight:600;color:var(--muted)}
+.ch-cond{font-size:14px;font-weight:500;color:var(--muted)}
 
 .app{
-  position:relative;z-index:2;max-width:480px;margin:0 auto;
-  padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(28px + env(safe-area-inset-bottom,0px));
+  position:relative;z-index:2;max-width:460px;margin:0 auto;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(104px + env(safe-area-inset-bottom,0px));
   display:flex;flex-direction:column;gap:14px;
 }
 
-.top-row{display:flex;align-items:center;gap:8px}
-.city-bar{display:flex;gap:8px;overflow-x:auto;padding:2px 0;scrollbar-width:none;flex:1}
-.city-bar::-webkit-scrollbar{display:none}
-.city-chip{
-  flex-shrink:0;min-height:36px;background:var(--chip);border:1px solid var(--border);color:var(--fg);
-  padding:0 14px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
-  transition:background .24s var(--ease-out),color .24s ease,transform .18s var(--ease-spring);
-}
-.city-chip:active{transform:scale(0.95)}
-.city-chip.active{background:var(--chip-active);color:var(--chip-active-fg);font-weight:700;border-color:transparent}
-
-.ico-btn{
-  flex-shrink:0;width:36px;height:36px;border-radius:50%;
-  display:inline-flex;align-items:center;justify-content:center;
-  background:var(--chip);border:1px solid var(--border);color:var(--fg);cursor:pointer;
-  transition:background .22s ease,transform .18s var(--ease-spring);
-}
-.ico-btn:active{transform:scale(0.92)}
-.ico-btn.active{background:var(--chip-active);color:var(--chip-active-fg);border-color:transparent}
-.ico-btn svg,.inline-ico{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-
+/* بنرهای وضعیت */
 .notice-banner,.preview-bar,.stale-bar{
   display:none;align-items:center;justify-content:space-between;gap:10px;
-  padding:10px 14px;border-radius:16px;font-size:12.5px;font-weight:600;line-height:1.6;
+  padding:10px 14px;border-radius:18px;font-size:12.5px;font-weight:600;line-height:1.6;
 }
-.notice-banner{background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.48)}
-.preview-bar{background:rgba(15,23,42,0.55);border:1px solid rgba(147,197,253,0.42)}
-.stale-bar{background:rgba(15,23,42,0.38);border:1px solid var(--border);color:var(--muted);font-size:11.5px}
+.notice-banner{background:rgba(245,158,11,0.22);border:1px solid rgba(251,191,36,0.45)}
+.preview-bar{background:rgba(37,99,235,0.28);border:1px solid rgba(147,197,253,0.45)}
+.stale-bar{background:var(--card);border:1px solid var(--card-border);color:var(--muted);font-size:11.5px}
 .notice-banner.show,.preview-bar.show,.stale-bar.show{display:flex}
 .preview-exit{
-  background:var(--chip-active);color:var(--chip-active-fg);border:none;border-radius:999px;
+  background:var(--fg);color:var(--bg1);border:none;border-radius:999px;
   padding:4px 12px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0;
 }
 
-.glass{
-  background:linear-gradient(160deg,var(--surface-strong) 0%,var(--surface) 100%);
-  border:1px solid var(--border);border-top:1px solid var(--rim);
-  border-radius:22px;padding:14px 16px;
-  transition:border-color .35s ease,box-shadow .35s ease;
+.tab-view{display:none;flex-direction:column;gap:14px;animation:fadeUp .28s var(--ease-out)}
+.tab-view.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* بخش هیرو با تایپوگرافی فوق‌نازک و کوهستان محو مشابه طرح مرجع */
+.hero-wrap{
+  position:relative;text-align:center;padding:6px 0 8px;overflow:hidden;border-radius:26px;
 }
-
-.cmp-card{display:none;flex-direction:column;gap:12px}
-.cmp-card.open{display:flex}
-.cmp-select{
-  background:var(--chip);color:var(--fg);border:1px solid var(--border);
-  border-radius:10px;padding:5px 10px;font-family:inherit;font-size:12.5px;font-weight:600;outline:none;
+.hero-top-meta{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 4px;margin-bottom:6px;
 }
-.cmp-select option{background:#0f172a;color:#fff}
-.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cmp-col{background:rgba(0,0,0,0.12);border:1px solid var(--divider);border-radius:16px;padding:12px 10px;text-align:center}
-body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
-.cmp-name{font-size:13.5px;font-weight:700;margin-bottom:4px}
-.cmp-temp{font-size:30px;font-weight:300;line-height:1.1}
-.cmp-meta{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.65}
-
-.hero{text-align:center;padding:8px 8px 4px;transition:opacity .25s ease,transform .25s var(--ease-out)}
-.hero.compressed{opacity:0.35;transform:scale(0.95)}
-.city-title{font-size:28px;font-weight:700;letter-spacing:-0.3px;text-shadow:0 2px 14px rgba(0,0,0,0.22)}
-.date-sub{font-size:12.5px;color:var(--muted);margin-top:3px;font-weight:400;text-shadow:0 1px 8px rgba(0,0,0,0.18)}
-.hero-temp-wrap{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 4px}
-.hero-svg{width:58px;height:58px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.18))}
-
-.temp-roll-wrap{height:78px;overflow:hidden;display:inline-flex;align-items:center}
-.temp-main{
-  font-size:74px;font-weight:200;line-height:1;letter-spacing:-2px;
-  direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;
-  text-shadow:0 4px 18px rgba(0,0,0,0.20);
-  transition:transform .32s var(--ease-out),opacity .26s ease;
-}
-.temp-main.rolling{transform:translateY(-14px);opacity:0}
-
-.cond-line{font-size:16px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,0.18)}
-.minmax-line{font-size:13px;color:var(--muted);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:12px}
-.pills-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
-.tip-pill{
+.city-pill-btn{
   display:inline-flex;align-items:center;gap:6px;
-  padding:6px 12px;border-radius:999px;background:var(--chip);border:1px solid var(--border);
-  font-size:12px;font-weight:500;
+  background:var(--card);border:1px solid var(--card-border);color:var(--fg);
+  padding:6px 14px;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;
 }
-.report-btn{
+.date-badge{font-size:12px;color:var(--muted);font-weight:500}
+
+.hero-stage{
+  position:relative;padding:12px 0 18px;
+}
+.mountain-bg{
+  position:absolute;left:-6%;right:-6%;bottom:6px;width:112%;height:110px;
+  opacity:0.22;pointer-events:none;z-index:0;
+}
+body.mode-light .mountain-bg{opacity:0.32}
+
+.big-temp-wrap{
+  position:relative;z-index:1;display:inline-flex;align-items:flex-start;justify-content:center;
+  direction:ltr;unicode-bidi:isolate;margin:4px 0 8px;
+}
+.big-temp{
+  font-size:138px;font-weight:100;line-height:0.92;letter-spacing:-6px;
+  font-variant-numeric:tabular-nums;
+  transition:transform .28s var(--ease-out),opacity .22s ease;
+}
+.big-temp.rolling{transform:translateY(-12px);opacity:0}
+.big-deg{
+  width:22px;height:22px;border:2px solid currentColor;border-radius:50%;
+  margin-top:10px;margin-left:4px;opacity:0.85;
+}
+
+.hero-cond-row{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:18px;font-weight:600;margin-top:4px;
+}
+.hero-mini-svg{width:28px;height:28px}
+.hero-sub-row{
+  position:relative;z-index:1;font-size:13px;color:var(--muted);margin-top:4px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.hero-actions{
+  position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;
+}
+.soft-pill{
   display:inline-flex;align-items:center;gap:6px;
-  padding:6px 14px;border-radius:999px;background:var(--chip-active);color:var(--chip-active-fg);
+  padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);
+  font-size:12px;font-weight:500;color:var(--fg);
+}
+.action-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);
   border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;
-  transition:transform .18s var(--ease-spring);
 }
-.report-btn:active{transform:scale(0.95)}
+.action-pill:active{transform:scale(0.96)}
 
-.card-head{
+/* کارت استاندارد Material You */
+.m-card{
+  background:var(--card);border:1px solid var(--card-border);
+  border-radius:26px;padding:16px 18px;
+}
+.m-head{
   display:flex;justify-content:space-between;align-items:center;
-  font-size:12.5px;font-weight:600;color:var(--muted);
-  margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--divider);
+  font-size:13px;font-weight:700;margin-bottom:10px;
 }
-.head-label{display:inline-flex;align-items:center;gap:6px}
+.m-head-muted{font-size:12px;color:var(--muted);font-weight:500}
 
-.hourly-row{display:flex;gap:16px;overflow-x:auto;padding:4px 2px;scrollbar-width:none}
+/* کارت نمودار بارش کپسولی (مشابه تصویر اول) */
+.rain-summary-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.rain-summary-sub{font-size:12.5px;color:var(--muted);margin:4px 0 14px}
+.rain-bars-wrap{
+  display:grid;grid-template-columns:repeat(12,1fr);gap:5px;align-items:end;
+  height:62px;padding:4px 0;direction:ltr;
+}
+.r-bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.r-bar{
+  width:100%;min-height:8px;border-radius:999px;
+  background:var(--tile-bg);transition:height .45s var(--ease-out),background .3s ease;
+}
+.r-bar.active{background:var(--accent)}
+.r-lbl{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* پیش‌بینی ساعتی */
+.hourly-row{display:flex;gap:14px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .hourly-row::-webkit-scrollbar{display:none}
-.h-item{flex-shrink:0;min-width:50px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
-.h-time{font-size:12px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
-.h-svg{width:30px;height:30px}
-.h-pop{font-size:11px;color:var(--accent);font-weight:600;min-height:15px}
-.h-temp{font-size:14.5px;font-weight:700}
+.h-item{
+  flex-shrink:0;min-width:52px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+}
+.h-time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.h-svg{width:28px;height:28px}
+.h-pop{font-size:10.5px;color:var(--accent);font-weight:700;min-height:14px}
+.h-temp{font-size:14px;font-weight:700}
 
+/* پیش‌بینی روزانه */
 .daily-list{display:flex;flex-direction:column;gap:12px}
 .d-row{display:grid;grid-template-columns:1.05fr 0.85fr 1.45fr;align-items:center;font-size:13.5px;font-weight:500}
 .d-mid{display:flex;align-items:center;gap:6px;justify-content:center}
-.d-svg{width:26px;height:26px}
+.d-svg{width:24px;height:24px}
 .d-pop{font-size:11px;color:var(--accent);font-weight:600;min-width:28px}
 .d-temps{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
-.bar-wrap{width:58px;height:4.5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}
-.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#facc15);transition:margin-left .5s var(--ease-out),width .5s var(--ease-out)}
+.bar-wrap{width:58px;height:5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#facc15)}
 
-.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.m-box{padding:13px 14px}
-.m-lbl{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;align-items:center;gap:6px}
-.m-val{font-size:21px;font-weight:700;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
-.m-sub{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
-.aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
-
-.compass-dial{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center}
-.compass-needle{width:14px;height:14px;transition:transform .75s var(--ease-spring)}
-
-.sun-strip{display:flex;justify-content:space-around;align-items:center;padding:12px 16px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.sun-item{display:flex;align-items:center;gap:7px}
-.sun-lbl{font-size:12px;color:var(--muted);font-weight:500}
-
-.footer-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 2px 0}
-.mini-btn{
-  display:inline-flex;align-items:center;gap:6px;min-height:34px;
-  background:var(--chip);border:1px solid var(--border);color:var(--fg);
-  padding:0 12px;border-radius:999px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+/* تب ۲: کاشی‌های هندسی Material You (مشابه تصاویر جزئیات) */
+.geo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g-tile{
+  position:relative;aspect-ratio:1/1;background:var(--card);border:1px solid var(--card-border);
+  border-radius:30px;padding:14px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;
 }
-.safe-dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981}
-.ch-btn{
-  display:inline-flex;align-items:center;gap:6px;min-height:34px;
-  background:var(--chip);border:1px solid var(--border);color:var(--fg);
-  text-decoration:none;padding:0 14px;border-radius:999px;font-weight:600;font-size:12px;
-}
-.copyright{text-align:center;font-size:11px;color:var(--muted);opacity:0.84;padding:8px 6px 4px;line-height:1.6;cursor:pointer}
+.g-tile.circle{border-radius:50%}
+.g-tile-lbl{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:5px;z-index:2}
+.g-tile-val{font-size:30px;font-weight:600;line-height:1.1;z-index:2;font-variant-numeric:tabular-nums}
+.g-tile-sub{font-size:11.5px;color:var(--muted);z-index:2;display:flex;align-items:center;gap:5px}
 
-.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:center;justify-content:center;padding:16px}
+/* موج آب در کاشی رطوبت */
+.hum-wave{
+  position:absolute;left:0;right:0;bottom:0;background:var(--tile-bg);
+  transition:height .6s var(--ease-out);z-index:0;border-top:2px solid var(--card-border);
+}
+.dew-chip{
+  display:inline-flex;align-items:center;gap:5px;z-index:2;margin-top:2px;
+  background:var(--accent);color:var(--accent-fg);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;
+}
+
+/* حلقه دایره‌ای احتمال بارش و فشار هوا */
+.ring-svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);z-index:1;pointer-events:none}
+.ring-bg{fill:none;stroke:var(--tile-bg);stroke-width:6}
+.ring-fg{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .7s var(--ease-out)}
+
+/* پس‌زمینه هندسی ستاره‌ای / ابری در کاشی‌های AQI و ابر */
+.shape-bg{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);fill:var(--tile-bg);z-index:0;pointer-events:none}
+.aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.compass-needle{width:16px;height:16px;transition:transform .7s var(--ease-spring)}
+
+/* تب ۳: فعالیت‌ها (مشابه تصویر فعالیت‌ها با امتیاز و خط زمانی) */
+.act-banner{
+  background:var(--card);border:1px solid var(--card-border);border-radius:24px;
+  padding:14px 16px;display:flex;align-items:center;gap:12px;
+}
+.act-card{
+  background:var(--card);border:1px solid var(--card-border);border-radius:26px;
+  padding:16px 18px;display:flex;flex-direction:column;gap:12px;
+}
+.act-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.act-title{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.act-status{font-size:15px;font-weight:700;margin-top:2px}
+.act-score{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr}
+.act-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:18px;direction:ltr}
+.act-dot{height:8px;border-radius:999px;transition:height .35s ease}
+.act-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums}
+.act-meta{font-size:11.5px;color:var(--muted)}
+
+/* تب ۴: نجوم (مشابه تصویر طلوع/غروب، ماه و رویدادها) */
+.astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border)}
+.astro-cell{background:var(--card);padding:14px 16px}
+.astro-lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.astro-val{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.astro-sub{font-size:11px;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+
+.moon-card{
+  background:var(--card);border:1px solid var(--card-border);border-radius:26px;
+  padding:16px 18px;display:flex;align-items:center;gap:16px;
+}
+.moon-disc{width:54px;height:54px;flex-shrink:0}
+.moon-title{font-size:18px;font-weight:700}
+.moon-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+
+.events-list{display:flex;flex-direction:column;gap:2px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border)}
+.ev-row{
+  background:var(--card);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.ev-left{display:flex;align-items:center;gap:10px}
+.ev-name{font-size:13.5px;font-weight:600}
+.ev-date{font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* نوار ناوبری کپسولی شناور پایین + دکمه همبرگری (دقیقاً مشابه اسکرین‌شات‌ها) */
+.bottom-dock{
+  position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  z-index:35;display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:0 16px;pointer-events:none;
+}
+.nav-pill{
+  pointer-events:auto;display:flex;align-items:center;gap:4px;
+  background:var(--pill-bg);color:var(--pill-fg);
+  padding:6px;border-radius:999px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.28);
+}
+.nav-btn{
+  width:52px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  transition:background .22s var(--ease-out),color .22s ease,transform .15s ease;
+}
+.nav-btn:active{transform:scale(0.92)}
+.nav-btn.active{background:var(--pill-active-bg);color:var(--pill-active-fg)}
+.nav-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+.menu-sq-btn{
+  pointer-events:auto;width:54px;height:54px;border-radius:18px;border:none;
+  background:var(--menu-bg);color:var(--menu-fg);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  box-shadow:0 12px 32px rgba(0,0,0,0.24);
+  transition:transform .16s var(--ease-spring);
+}
+.menu-sq-btn:active{transform:scale(0.92)}
+.menu-sq-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+/* شیت منوی همبرگری + مودال‌ها */
+.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.65);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.modal-bg.center{align-items:center}
 .modal-bg.open{display:flex}
-.modal-box{
-  width:100%;max-width:410px;max-height:88vh;overflow-y:auto;
-  background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);border-radius:24px;padding:20px;
-  box-shadow:0 24px 50px rgba(0,0,0,0.48);
+.sheet-box,.modal-box{
+  width:100%;max-width:430px;max-height:86vh;overflow-y:auto;
+  background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.12);
+  border-radius:28px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,0.48);
 }
-body.mode-light .modal-box{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,0.12)}
-.modal-title{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.title-grp{display:inline-flex;align-items:center;gap:8px}
-.shield-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.16);color:#10b981}
+body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,0.1)}
+
+.sheet-title{font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sec-lbl{font-size:12px;font-weight:700;opacity:0.78;margin:14px 0 8px}
+
+.city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.city-opt{
+  min-height:36px;padding:6px 8px;border-radius:12px;
+  border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);
+  color:inherit;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;
+}
+.city-opt.active{background:#2563eb;color:#fff;border-color:transparent}
+
+.mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.sheet-links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.sheet-row-btn{
+  display:flex;align-items:center;justify-content:space-between;text-decoration:none;
+  width:100%;min-height:42px;padding:0 14px;border-radius:14px;
+  border:1px solid rgba(148,163,184,0.22);background:rgba(148,163,184,0.08);
+  color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.safe-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block}
+.copyright-btn{
+  text-align:center;font-size:11.5px;opacity:0.72;margin-top:16px;padding:6px;cursor:pointer;
+}
+
+/* مقایسه دو شهر داخل شیت */
+.cmp-box{margin-top:10px;padding:12px;border-radius:16px;background:rgba(148,163,184,0.10)}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.cmp-col{background:rgba(15,23,42,0.18);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;line-height:1.65}
+body.mode-light .cmp-col{background:rgba(15,23,42,0.05)}
+.cmp-select{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:600}
+.cmp-select option{background:#0f172a;color:#fff}
+
+/* استایل‌های مودال حریم خصوصی و ادمین */
 .modal-intro{font-size:12.5px;line-height:1.75;opacity:0.86;margin-bottom:10px}
 .modal-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.72;opacity:0.92}
 .modal-close{margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -894,7 +1037,6 @@ body.mode-light .adm-input{background:#f1f5f9}
 <body class="theme-clear-day">
 <canvas id="gl-bg" aria-hidden="true"></canvas>
 <canvas id="fx-fg" aria-hidden="true"></canvas>
-<div class="top-scrim" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
@@ -907,25 +1049,17 @@ body.mode-light .adm-input{background:#f1f5f9}
   </defs>
 </svg>
 
-<header class="sticky-bar" id="sticky-bar" aria-hidden="true">
-  <div class="sticky-left">
-    <span class="sticky-city" id="sticky-city">شیراز</span>
-    <span class="sticky-cond" id="sticky-cond">صاف</span>
-  </div>
-  <div class="sticky-temp" id="sticky-temp">--°</div>
-</header>
-
 <main class="app">
-  <div class="top-row">
-    <div class="city-bar" id="city-bar"></div>
-    <button class="ico-btn" id="cmp-btn" type="button" aria-label="مقایسه دو شهر" title="مقایسه دو شهر">
-      <svg viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M6 7l-3 7h6l-3-7zm12 0l-3 7h6l-3-7z"/></svg>
-    </button>
-    <button class="ico-btn" id="mode-btn" type="button" aria-label="تغییر حالت نمایش" title="حالت نمایش"></button>
-  </div>
+  <!-- هدر فشرده برای تب‌های جزئیات، فعالیت‌ها و نجوم -->
+  <header class="compact-header" id="compact-header">
+    <span class="ch-temp" id="ch-temp">--°</span>
+    <span id="ch-icon"></span>
+    <span class="ch-cond" id="ch-cond">...</span>
+    <span class="ch-city" id="ch-city">شیراز</span>
+  </header>
 
   <div class="notice-banner" id="notice-banner">
-    <span class="head-label">
+    <span style="display:flex;align-items:center;gap:7px">
       <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
       <span id="notice-text"></span>
     </span>
@@ -940,148 +1074,288 @@ body.mode-light .adm-input{background:#f1f5f9}
     <button class="preview-exit" id="preview-exit" type="button">بازگشت به واقعی</button>
   </div>
 
-  <section class="glass cmp-card" id="cmp-card">
-    <div class="card-head" style="margin-bottom:0;padding-bottom:8px">
-      <span>مقایسه دو شهر فارس</span>
-      <select class="cmp-select" id="cmp-select" aria-label="انتخاب شهر دوم"></select>
+  <!-- ===================== تب ۱: امروز و پیش‌بینی ===================== -->
+  <section class="tab-view active" id="tab-today">
+    <div class="hero-wrap">
+      <div class="hero-top-meta">
+        <button class="city-pill-btn" id="open-city-sheet" type="button">
+          <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+          <span id="city-name">شیراز</span>
+        </button>
+        <span class="date-badge" id="date-sub">...</span>
+      </div>
+
+      <div class="hero-stage">
+        <svg class="mountain-bg" viewBox="0 0 400 120" preserveAspectRatio="none">
+          <path d="M0 120 L0 72 L52 34 L104 78 L158 26 L218 82 L276 38 L334 74 L400 42 L400 120 Z" fill="currentColor" opacity="0.35"/>
+          <path d="M0 120 L0 88 L78 52 L145 92 L225 46 L298 88 L362 58 L400 78 L400 120 Z" fill="currentColor" opacity="0.55"/>
+        </svg>
+
+        <div class="big-temp-wrap">
+          <div class="big-temp" id="temp-main">--</div>
+          <span class="big-deg" aria-hidden="true"></span>
+        </div>
+
+        <div class="hero-cond-row">
+          <span id="hero-icon-box"></span>
+          <span id="cond-line">در حال دریافت...</span>
+        </div>
+        <div class="hero-sub-row" id="minmax-line"></div>
+
+        <div class="hero-actions">
+          <span class="soft-pill" id="wear-pill">...</span>
+          <button class="action-pill" id="quick-report-btn" type="button">
+            <svg class="inline-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="report-btn-txt">کپی گزارش هوا</span>
+          </button>
+        </div>
+      </div>
     </div>
-    <div class="cmp-grid" id="cmp-grid"></div>
+
+    <!-- کارت وضعیت بارش ساعتی با ستون‌های کپسولی -->
+    <div class="m-card wx-collider">
+      <div class="rain-summary-title">
+        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><path d="M8 19v2m4-4v4m4-2v2"/></svg>
+        <span id="rain-title">وضعیت بارش ساعات آینده</span>
+      </div>
+      <div class="rain-summary-sub" id="rain-sub">بررسی احتمال بارش در ۱۲ ساعت پیش‌رو</div>
+      <div class="rain-bars-wrap" id="rain-bars"></div>
+    </div>
+
+    <!-- پیش‌بینی ساعتی -->
+    <div class="m-card wx-collider">
+      <div class="m-head">
+        <span>پیش‌بینی ساعتی</span>
+        <span class="m-head-muted" id="upd-time">آپدیت ۱۰ دقیقه‌ای</span>
+      </div>
+      <div class="hourly-row" id="hourly-row"></div>
+    </div>
+
+    <!-- پیش‌بینی روزهای آینده -->
+    <div class="m-card wx-collider">
+      <div class="m-head">
+        <span>روزهای آینده</span>
+        <span class="m-head-muted">احتمال بارش</span>
+      </div>
+      <div class="daily-list" id="daily-list"></div>
+    </div>
   </section>
 
-  <section class="hero" id="hero-section">
-    <h1 class="city-title" id="city-name">شیراز</h1>
-    <div class="date-sub" id="date-sub">...</div>
-    <div class="hero-temp-wrap">
-      <div id="hero-icon-box"></div>
-      <div class="temp-roll-wrap"><div class="temp-main" id="temp-main">--°</div></div>
-    </div>
-    <div class="cond-line" id="cond-line">در حال دریافت...</div>
-    <div class="minmax-line" id="minmax-line"></div>
-    <div class="pills-wrap">
-      <span class="tip-pill" id="wear-pill">...</span>
-      <button class="report-btn" id="quick-report-btn" type="button">
-        <svg class="inline-ico" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <span id="report-btn-txt">کپی گزارش هوا</span>
-      </button>
-    </div>
-  </section>
+  <!-- ===================== تب ۲: جزئیات هندسی ===================== -->
+  <section class="tab-view" id="tab-details">
+    <div class="geo-grid">
+      <!-- رطوبت + نقطه شبنم -->
+      <div class="g-tile wx-collider">
+        <div class="hum-wave" id="hum-wave" style="height:40%"></div>
+        <div class="g-tile-lbl">رطوبت هوا</div>
+        <div class="g-tile-val" id="d-hum">--٪</div>
+        <div class="dew-chip" id="d-dew">نقطه شبنم --°</div>
+      </div>
 
-  <section class="glass wx-collider">
-    <div class="card-head">
-      <span class="head-label">
-        <svg class="inline-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        پیش‌بینی ساعتی
-      </span>
-      <span id="upd-time">آپدیت ۱۰ دقیقه‌ای</span>
-    </div>
-    <div class="hourly-row" id="hourly-row"></div>
-  </section>
+      <!-- شاخص آلودگی هوا (ستاره‌ای Material You) -->
+      <div class="g-tile circle wx-collider">
+        <svg class="shape-bg" viewBox="0 0 100 100">
+          <path d="M50 4 L60 14 L74 11 L79 25 L92 31 L89 45 L97 57 L87 68 L88 82 L74 86 L65 97 L50 92 L35 97 L26 86 L12 82 L13 68 L3 57 L11 45 L8 31 L21 25 L26 11 L40 14 Z"/>
+        </svg>
+        <div class="g-tile-lbl">آلودگی هوا (AQI)</div>
+        <div class="g-tile-val" id="d-aqi">--</div>
+        <div class="g-tile-sub"><span class="aqi-dot" id="d-aqi-dot"></span><span id="d-aqi-sub">...</span></div>
+      </div>
 
-  <section class="glass wx-collider">
-    <div class="card-head">
-      <span class="head-label">
-        <svg class="inline-ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-        روزهای آینده
-      </span>
-      <span>احتمال بارش</span>
-    </div>
-    <div class="daily-list" id="daily-list"></div>
-  </section>
+      <!-- احتمال بارش (حلقه دایره‌ای) -->
+      <div class="g-tile circle wx-collider">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42"/>
+          <circle class="ring-fg" id="pop-ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)"/>
+        </svg>
+        <div class="g-tile-lbl">احتمال بارش</div>
+        <div class="g-tile-val" id="d-pop">--٪</div>
+        <div class="g-tile-sub">بیشینه امروز</div>
+      </div>
 
-  <section class="metrics">
-    <div class="glass m-box wx-collider">
-      <div class="m-lbl">
-        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M3 12h13a3 3 0 1 0-3-3M3 18h9a3 3 0 1 1-3 3M3 6h7a2 2 0 1 0-2-2"/></svg>
-        آلودگی هوا (AQI)
+      <!-- میزان بارش (mm) -->
+      <div class="g-tile wx-collider">
+        <div class="g-tile-lbl">میزان بارندگی</div>
+        <div class="g-tile-val"><span id="d-precip" class="t-ltr">0</span> <span style="font-size:13px;font-weight:500">mm</span></div>
+        <div class="g-tile-sub">بارش فعلی</div>
       </div>
-      <div class="m-val" id="m-aqi">--</div>
-      <div class="m-sub"><span class="aqi-dot" id="m-aqi-dot"></span><span id="m-aqi-sub">...</span></div>
-    </div>
-    <div class="glass m-box wx-collider">
-      <div class="m-lbl">
-        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/></svg>
-        دمای حسی
+
+      <!-- فشار هوا (حلقه دایره‌ای) -->
+      <div class="g-tile circle wx-collider">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle class="ring-bg" cx="50" cy="50" r="42"/>
+          <circle class="ring-fg" id="press-ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="130" transform="rotate(135 50 50)"/>
+        </svg>
+        <div class="g-tile-lbl">فشار هوا</div>
+        <div class="g-tile-val" id="d-press">----</div>
+        <div class="g-tile-sub">hPa</div>
       </div>
-      <div class="m-val" id="m-feels">--°</div>
-      <div class="m-sub">حس واقعی روی پوست</div>
-    </div>
-    <div class="glass m-box wx-collider">
-      <div class="m-lbl">
-        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 2.7l5.7 6.3a8 8 0 1 1-11.4 0z"/></svg>
-        رطوبت
+
+      <!-- پوشش ابر (شکل ابری چهاربرگ) -->
+      <div class="g-tile circle wx-collider">
+        <svg class="shape-bg" viewBox="0 0 100 100">
+          <circle cx="34" cy="36" r="28"/><circle cx="66" cy="36" r="28"/>
+          <circle cx="34" cy="64" r="28"/><circle cx="66" cy="64" r="28"/>
+        </svg>
+        <div class="g-tile-lbl">پوشش ابر</div>
+        <div class="g-tile-val" id="d-cloud">--٪</div>
+        <div class="g-tile-sub">آسمان فعلی</div>
       </div>
-      <div class="m-val" id="m-hum">--٪</div>
-      <div class="m-sub">رطوبت نسبی هوا</div>
-    </div>
-    <div class="glass m-box wx-collider">
-      <div class="m-lbl">
-        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M9.6 4.6A2 2 0 1 1 11 8H2m10.6 11.4A2 2 0 1 0 14 16H2m15.7-8.3A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-        سرعت باد
-      </div>
-      <div class="m-val">
-        <span id="m-wind">--</span>
-        <span class="compass-dial" aria-hidden="true">
+
+      <!-- سرعت و جهت باد -->
+      <div class="g-tile wx-collider">
+        <div class="g-tile-lbl">سرعت باد</div>
+        <div class="g-tile-val" style="display:flex;align-items:center;gap:6px">
+          <span id="d-wind">--</span>
           <svg class="compass-needle" id="m-warrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg>
-        </span>
+        </div>
+        <div class="g-tile-sub" id="d-wdir">کیلومتر/ساعت</div>
       </div>
-      <div class="m-sub" id="m-wdir">کیلومتر بر ساعت</div>
+
+      <!-- مدت آفتاب و روشنایی روز -->
+      <div class="g-tile wx-collider">
+        <div class="g-tile-lbl">روشنایی روز</div>
+        <div class="g-tile-val" style="font-size:24px" id="d-daylight">--</div>
+        <div class="g-tile-sub" id="d-sunshine">آفتاب: --</div>
+      </div>
     </div>
   </section>
 
-  <section class="glass sun-strip wx-collider">
-    <div class="sun-item">
-      <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 2v4m-7.1 4.9l2.8 2.8M2 18h20M19.1 10.9l-2.8 2.8M7 18a5 5 0 0 1 10 0"/></svg>
-      <span class="sun-lbl">طلوع</span>
-      <span id="m-sr" class="t-ltr">--:--</span>
+  <!-- ===================== تب ۳: فعالیت‌های روزانه ===================== -->
+  <section class="tab-view" id="tab-activities">
+    <div class="act-banner wx-collider">
+      <svg class="inline-ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24"><path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"/></svg>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);font-weight:600">چتر لازم است؟</div>
+        <div style="font-size:14.5px;font-weight:700;margin-top:2px" id="act-umbrella">...</div>
+      </div>
     </div>
-    <div class="sun-item">
-      <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 6v4m-7.1.9l2.8 2.8M2 18h20M19.1 10.9l-2.8 2.8M7 18a5 5 0 0 1 10 0"/></svg>
-      <span class="sun-lbl">غروب</span>
-      <span id="m-ss" class="t-ltr">--:--</span>
-    </div>
+    <div id="activities-list" style="display:flex;flex-direction:column;gap:12px"></div>
   </section>
 
-  <footer class="footer-bar">
-    <button class="mini-btn" id="privacy-btn" type="button">
-      <span class="safe-dot"></span>
-      <span>حریم خصوصی</span>
-    </button>
-    <a class="ch-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener">کانال تعطیلی فارس</a>
-  </footer>
+  <!-- ===================== تب ۴: نجوم و شب یلدا ===================== -->
+  <section class="tab-view" id="tab-astro">
+    <div class="astro-grid wx-collider">
+      <div class="astro-cell">
+        <div class="astro-lbl">طلوع آفتاب</div>
+        <div class="astro-val t-ltr" id="a-sr">--:--</div>
+        <div class="astro-sub" id="a-daylen">طول روز: --</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-lbl">غروب آفتاب</div>
+        <div class="astro-val t-ltr" id="a-ss">--:--</div>
+        <div class="astro-sub" id="a-nightlen">طول شب: --</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-lbl">ساعت طلایی (عکاسی)</div>
+        <div class="astro-val t-ltr" style="font-size:15px" id="a-golden">--:--</div>
+        <div class="astro-sub">پیش از غروب</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-lbl">ساعت آبی</div>
+        <div class="astro-val t-ltr" style="font-size:15px" id="a-blue">--:--</div>
+        <div class="astro-sub">پس از غروب</div>
+      </div>
+    </div>
 
-  <div class="copyright" id="copyright-trigger">
-    © All rights reserved by <b>Parsa Juju</b>
-  </div>
+    <div class="moon-card wx-collider">
+      <svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);font-weight:600">فاز فعلی ماه</div>
+        <div class="moon-title" id="moon-phase">...</div>
+        <div class="moon-sub" id="moon-sub">...</div>
+      </div>
+    </div>
+
+    <div class="events-list wx-collider" id="astro-events"></div>
+  </section>
 </main>
 
-<div class="modal-bg" id="privacy-modal">
+<!-- نوار ناوبری کپسولی شناور پایین + دکمه همبرگری -->
+<nav class="bottom-dock" aria-label="ناوبری اصلی">
+  <div class="nav-pill">
+    <button class="nav-btn active" data-tab="today" type="button" aria-label="امروز">
+      <svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="details" type="button" aria-label="جزئیات">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="activities" type="button" aria-label="فعالیت‌ها">
+      <svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2 2v4m4-7l-2.5-3.5L9 11l-3 3m10-2l3-2"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="astro" type="button" aria-label="نجوم">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4m2-2h-4"/></svg>
+    </button>
+  </div>
+  <button class="menu-sq-btn" id="menu-open-btn" type="button" aria-label="منو و شهرها">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+</nav>
+
+<!-- شیت منوی همبرگری (شهرها، تم، مقایسه، کانال، حریم خصوصی، پنل ادمین) -->
+<div class="modal-bg" id="menu-sheet">
+  <div class="sheet-box">
+    <div class="sheet-title">
+      <span>شهرها و تنظیمات</span>
+      <button type="button" id="menu-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
+    </div>
+
+    <div class="sec-lbl">انتخاب شهر (۱۶ شهر استان فارس)</div>
+    <div class="city-grid" id="city-grid"></div>
+
+    <div class="sec-lbl">حالت نمایش ظاهر</div>
+    <div class="mode-row">
+      <button class="city-opt" data-mode="sky" type="button">آسمان زنده</button>
+      <button class="city-opt" data-mode="light" type="button">روشن</button>
+      <button class="city-opt" data-mode="dark" type="button">تیره</button>
+    </div>
+
+    <div class="sec-lbl">مقایسه سریع با شهر دوم</div>
+    <div class="cmp-box">
+      <select class="cmp-select" id="cmp-select" aria-label="انتخاب شهر دوم"></select>
+      <div class="cmp-grid" id="cmp-grid"></div>
+    </div>
+
+    <div class="sheet-links">
+      <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener">
+        <span>کانال تعطیلی فارس (@TatiliFars)</span>
+        <span>↗</span>
+      </a>
+      <button class="sheet-row-btn" id="privacy-btn" type="button">
+        <span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span> بیانیه حریم خصوصی و امنیت</span>
+        <span>‹</span>
+      </button>
+    </div>
+
+    <div class="copyright-btn" id="copyright-trigger">
+      © All rights reserved by <b>Parsa Juju</b>
+    </div>
+  </div>
+</div>
+
+<!-- مودال حریم خصوصی -->
+<div class="modal-bg center" id="privacy-modal">
   <div class="modal-box">
-    <div class="modal-title">
-      <span class="title-grp">
-        <span class="shield-badge">
-          <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 3l7 4v5c0 5-3.5 8.5-7 9-3.5-.5-7-4-7-9V7l7-4z"/></svg>
-        </span>
-        بیانیه حریم خصوصی و امنیت
-      </span>
+    <div class="sheet-title">
+      <span>بیانیه حریم خصوصی و امنیت</span>
+      <span class="safe-dot"></span>
     </div>
     <div class="modal-intro">حفظ حریم خصوصی و امنیت داده‌های شما اولویت اصلی ماست:</div>
     <ul class="modal-list">
       <li>• <b>عدم دسترسی به سخت‌افزار:</b> هیچ دسترسی به دوربین، میکروفون، مخاطبین، پیام‌ها، گالری یا موقعیت مکانی (GPS) شما نداریم.</li>
       <li>• <b>ذخیره‌سازی محلی:</b> شهر انتخابی و تنظیمات نمایش روی حافظه گوشی شما می‌ماند.</li>
-      <li>• <b>ارتباط امن:</b> تمام ارتباطات رمزنگاری‌شده (HTTPS) است.</li>
+      <li>• <b>ارتباط امن:</b> تمام ارتباطات رمزنگاری‌شده (HTTPS) و محافظت‌شده است.</li>
     </ul>
     <button class="modal-close" id="privacy-close" type="button">متوجه شدم</button>
   </div>
 </div>
 
-<div class="modal-bg" id="admin-modal">
+<!-- مودال پنل مدیریت مخفی -->
+<div class="modal-bg center" id="admin-modal">
   <div class="modal-box">
-    <div class="modal-title">
-      <span class="title-grp">
-        <svg class="inline-ico" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        پنل مدیریت
-      </span>
-      <button type="button" id="admin-x" aria-label="بستن" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
+    <div class="sheet-title">
+      <span>پنل مدیریت</span>
+      <button type="button" id="admin-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
     </div>
 
     <div id="admin-login-view">
@@ -1130,24 +1404,15 @@ const IS_BALE_HOST = ${JSON.stringify(Boolean(isBaleClient))};
 const INITIAL_STALE = ${JSON.stringify(Boolean(isStale))};
 
 const HEADER_COLORS = {
-  "theme-clear-day": "#0d3d85",
-  "theme-clear-night": "#040814",
-  "theme-partly-day": "#18457d",
-  "theme-partly-night": "#081020",
-  "theme-cloudy": "#243140",
-  "theme-cloudy-night": "#0c1320",
-  "theme-drizzle": "#152738",
-  "theme-rain": "#0c1622",
-  "theme-heavy-rain": "#08101a",
-  "theme-hail": "#121e2b",
-  "theme-storm": "#060911",
-  "theme-snow": "#263d54",
-  "theme-sleet": "#1b2c3d",
-  "theme-fog": "#2c3640",
-  "theme-dust": "#4d3720",
-  "theme-windstorm": "#1b2530",
-  "mode-dark": "#05070b",
-  "mode-light": "#e6edf5",
+  "theme-clear-day": "#0d3d85", "theme-clear-night": "#050a14",
+  "theme-partly-day": "#1a467a", "theme-partly-night": "#081020",
+  "theme-cloudy": "#243140", "theme-cloudy-night": "#0c1320",
+  "theme-drizzle": "#152738", "theme-rain": "#0b1420",
+  "theme-heavy-rain": "#08101a", "theme-hail": "#121e2b",
+  "theme-storm": "#060911", "theme-snow": "#263d54",
+  "theme-sleet": "#1b2c3d", "theme-fog": "#2c3640",
+  "theme-dust": "#4d3720", "theme-windstorm": "#1b2530",
+  "mode-dark": "#0a1019", "mode-light": "#c9d1dc",
 };
 
 const FX_PRESETS = [
@@ -1177,22 +1442,16 @@ const QUALITY_OPTIONS = [
   { key: "low", label: "سبک" },
 ];
 
-const MODE_ICONS = {
-  sky: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m11.4-11.4l1.4-1.4"/></svg>',
-  dark: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-  light: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.2 4.2l1.4 1.4m12.8 12.8l1.4 1.4M1 12h2m18 0h2M4.2 19.8l1.4-1.4m12.8-12.8l1.4-1.4"/></svg>',
-};
-
 let appData = INITIAL_DATA;
 let selectedCityId = localStorage.getItem("tf_city") || "shiraz";
 let compareCityId = localStorage.getItem("tf_cmp_city") || "marvdasht";
-let displayMode = localStorage.getItem("tf_mode") || "sky";
+let displayMode = localStorage.getItem("tf_mode") || "dark";
+let activeTab = "today";
 let lastThemeCls = "theme-clear-day";
 let previewScene = null;
 let adminToken = sessionStorage.getItem("tf_adm_tok") || "";
 let lastAdminStatus = null;
 let lastRenderedTemp = null;
-let lastRenderedAqi = null;
 let windJitterTimer = 0;
 let baseWindDir = 0;
 let baseWindSpeed = 0;
@@ -1214,6 +1473,12 @@ function fmtTempText(n) {
   const num = Number(n);
   if (Number.isNaN(num)) return "--°";
   return (num < 0 ? "−" : "") + Math.abs(num) + "°";
+}
+
+function fmtTempNoDeg(n) {
+  const num = Number(n);
+  if (Number.isNaN(num)) return "--";
+  return (num < 0 ? "−" : "") + Math.abs(num);
 }
 
 function makeTempSpan(n) {
@@ -1293,22 +1558,22 @@ function setNoticeUI(txt) {
 }
 setNoticeUI(INITIAL_NOTICE);
 
+/* ==================== موتور گرافیک هوشمند ۳‌سطحی (WebGL + ذرات) ==================== */
 const WeatherEngine = (() => {
   const glCanvas = document.getElementById("gl-bg");
   const fxCanvas = document.getElementById("fx-fg");
   const ctx = fxCanvas.getContext("2d", { alpha: true });
 
   const TIER_CFG = {
-    2: { name: "بالا", glScale: 0.72, dprMax: 1.5, density: 1.0, fpsCap: 60, useGl: true, splashes: true },
-    1: { name: "متعادل", glScale: 0.48, dprMax: 1.05, density: 0.58, fpsCap: 60, useGl: true, splashes: true },
-    0: { name: "سبک", glScale: 0.32, dprMax: 0.85, density: 0.25, fpsCap: 30, useGl: false, splashes: false },
+    2: { name: "بالا", glScale: 0.7, dprMax: 1.5, density: 1.0, fpsCap: 60, useGl: true, splashes: true },
+    1: { name: "متعادل", glScale: 0.46, dprMax: 1.05, density: 0.56, fpsCap: 60, useGl: true, splashes: true },
+    0: { name: "سبک", glScale: 0.30, dprMax: 0.85, density: 0.25, fpsCap: 30, useGl: false, splashes: false },
   };
 
-  /* پارامترهای ۱۶ وضعیت هوا با ابر حجمی واقعی در روز و شب + نور کنترل‌شده خورشید */
   const SCENE_PARAMS = {
-    "clear-day":    { top:[0.05,0.24,0.52], mid:[0.12,0.38,0.72], bot:[0.31,0.58,0.86], cloud:0.12, fog:0.04, sun:0.55, night:0.0, dust:0.0, spd:0.15 },
+    "clear-day":    { top:[0.05,0.24,0.52], mid:[0.12,0.38,0.72], bot:[0.31,0.58,0.86], cloud:0.12, fog:0.04, sun:0.48, night:0.0, dust:0.0, spd:0.15 },
     "clear-night":  { top:[0.02,0.03,0.08], mid:[0.04,0.08,0.19], bot:[0.09,0.16,0.33], cloud:0.05, fog:0.04, sun:0.00, night:1.0, dust:0.0, spd:0.10 },
-    "partly-day":   { top:[0.10,0.27,0.49], mid:[0.20,0.42,0.65], bot:[0.42,0.59,0.77], cloud:0.58, fog:0.08, sun:0.32, night:0.0, dust:0.0, spd:0.22 },
+    "partly-day":   { top:[0.10,0.27,0.49], mid:[0.20,0.42,0.65], bot:[0.42,0.59,0.77], cloud:0.58, fog:0.08, sun:0.30, night:0.0, dust:0.0, spd:0.22 },
     "partly-night": { top:[0.03,0.06,0.13], mid:[0.07,0.14,0.26], bot:[0.14,0.23,0.39], cloud:0.58, fog:0.08, sun:0.00, night:1.0, dust:0.0, spd:0.20 },
     "cloudy":       { top:[0.14,0.19,0.25], mid:[0.23,0.30,0.39], bot:[0.35,0.43,0.52], cloud:0.94, fog:0.16, sun:0.00, night:0.0, dust:0.0, spd:0.26 },
     "cloudy-night": { top:[0.05,0.08,0.13], mid:[0.10,0.15,0.23], bot:[0.16,0.23,0.34], cloud:0.96, fog:0.14, sun:0.00, night:1.0, dust:0.0, spd:0.24 },
@@ -1332,7 +1597,6 @@ const WeatherEngine = (() => {
 
   let W = window.innerWidth;
   let H = window.innerHeight;
-  let scrollYNorm = 0;
   let dpr = 1;
   let rafId = 0;
   let lastTs = 0;
@@ -1343,9 +1607,7 @@ const WeatherEngine = (() => {
   let fpsAccum = 0;
   let fpsFrames = 0;
   let slowWindows = 0;
-  let fastWindows = 0;
 
-  let colliders = [];
   let gl = null;
   let glProg = null;
   let glUni = null;
@@ -1356,11 +1618,10 @@ const WeatherEngine = (() => {
   let nextFlashAt = 3.2;
 
   let drops = [];
-  let splashes = [];
+  let glassBeads = [];
   let hailStones = [];
   let flakes = [];
   let stars = [];
-  let shootStar = null;
   let dustGrains = [];
   let windStreaks = [];
 
@@ -1375,9 +1636,7 @@ const WeatherEngine = (() => {
     if (qualityPref === "high") return 2;
     if (qualityPref === "medium") return 1;
     if (qualityPref === "low") return 0;
-    try {
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0;
-    } catch {}
+    try { if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return 0; } catch {}
     const cores = navigator.hardwareConcurrency || 4;
     const mem = navigator.deviceMemory || 4;
     if (cores <= 2 || mem <= 2) return 0;
@@ -1394,7 +1653,6 @@ const WeatherEngine = (() => {
         "precision mediump float;",
         "varying vec2 v_uv;",
         "uniform float u_t;",
-        "uniform float u_scroll;",
         "uniform vec2 u_res;",
         "uniform vec3 u_top,u_mid,u_bot;",
         "uniform float u_cloud,u_fog,u_sun,u_night,u_dust,u_spd,u_flash,u_flashX;",
@@ -1408,8 +1666,7 @@ const WeatherEngine = (() => {
         "  vec3 col=mix(u_bot,u_mid,smoothstep(0.0,0.55,uv.y));",
         "  col=mix(col,u_top,smoothstep(0.45,1.0,uv.y));",
         "  float t=u_t*u_spd;",
-        "  /* ابر حجمی دولایه با سایه‌روشن واقعی در روز و نور مهتابی در شب */",
-        "  vec2 cUv=vec2(p.x*1.25-t*0.18,p.y*1.95+u_scroll*0.07);",
+        "  vec2 cUv=vec2(p.x*1.25-t*0.18,p.y*1.95);",
         "  float c1=fbm(cUv);",
         "  float c2=fbm(cUv*1.85+vec2(t*0.11,-t*0.04));",
         "  float density=c1*0.65+c2*0.35;",
@@ -1423,29 +1680,22 @@ const WeatherEngine = (() => {
         "  vec3 nightLo=vec3(0.10,0.15,0.24);",
         "  vec3 cloudCol=mix(mix(dayLo,dayHi,shade),mix(nightLo,nightHi,shade),u_night);",
         "  cloudCol=mix(cloudCol,vec3(0.80,0.64,0.45),u_dust*0.75);",
-        "  float cloudAlpha=cloudMask*u_cloud*mix(0.62,0.76,u_night);",
-        "  col=mix(col,cloudCol,cloudAlpha);",
-        "  /* تابش نرم و کنترل‌شده خورشید که متن‌های بالا را ناخوانا نکند */",
+        "  col=mix(col,cloudCol,cloudMask*u_cloud*mix(0.60,0.74,u_night));",
         "  if(u_sun>0.01){",
-        "    vec2 sunPos=vec2(0.42*asp,1.02-u_scroll*0.05);",
+        "    vec2 sunPos=vec2(0.42*asp,1.02);",
         "    float sd=length(p-sunPos);",
-        "    float glow=exp(-sd*2.4)*0.24+exp(-sd*6.5)*0.16;",
-        "    float ang=atan(p.y-sunPos.y,p.x-sunPos.x)+u_scroll*0.22+sin(u_t*0.25)*0.07;",
-        "    float rays=pow(0.5+0.5*cos(ang*5.0),4.0)*exp(-sd*1.9)*0.09;",
-        "    col+=vec3(1.0,0.93,0.76)*(glow+rays)*u_sun;",
+        "    float glow=exp(-sd*2.4)*0.22+exp(-sd*6.5)*0.14;",
+        "    col+=vec3(1.0,0.93,0.76)*glow*u_sun;",
         "  }",
         "  if(u_fog>0.05){",
-        "    vec2 fUv1=vec2(p.x*0.95+u_t*0.035,uv.y*1.6-u_scroll*0.16);",
-        "    vec2 fUv2=vec2(p.x*1.5-u_t*0.025,uv.y*2.2-u_scroll*0.28);",
-        "    float fg=fbm(fUv1)*0.6+fbm(fUv2)*0.4;",
+        "    float fg=fbm(vec2(p.x*1.1+u_t*0.03,uv.y*1.7));",
         "    float fogGrad=smoothstep(0.92,0.04,uv.y);",
         "    vec3 fogCol=mix(vec3(0.76,0.81,0.86),vec3(0.76,0.60,0.40),u_dust);",
-        "    col=mix(col,fogCol,(0.20+fg*0.54)*fogGrad*u_fog);",
+        "    col=mix(col,fogCol,(0.18+fg*0.52)*fogGrad*u_fog);",
         "  }",
         "  if(u_flash>0.01){",
         "    vec2 lp=vec2((u_flashX-0.5)*asp,0.82);",
-        "    float ld=length(p-lp);",
-        "    float lGlow=exp(-ld*2.2)*(0.55+0.45*cloudMask);",
+        "    float lGlow=exp(-length(p-lp)*2.2)*(0.55+0.45*cloudMask);",
         "    col+=vec3(0.78,0.89,1.0)*lGlow*u_flash*0.85;",
         "  }",
         "  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);",
@@ -1456,13 +1706,11 @@ const WeatherEngine = (() => {
         const sh = gl.createShader(type);
         gl.shaderSource(sh, src);
         gl.compileShader(sh);
-        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
-        return sh;
+        return gl.getShaderParameter(sh, gl.COMPILE_STATUS) ? sh : null;
       }
       const vs = compile(gl.VERTEX_SHADER, vsSrc);
       const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
       if (!vs || !fs) return;
-
       glProg = gl.createProgram();
       gl.attachShader(glProg, vs);
       gl.attachShader(glProg, fs);
@@ -1478,7 +1726,6 @@ const WeatherEngine = (() => {
 
       glUni = {
         t: gl.getUniformLocation(glProg, "u_t"),
-        scroll: gl.getUniformLocation(glProg, "u_scroll"),
         res: gl.getUniformLocation(glProg, "u_res"),
         top: gl.getUniformLocation(glProg, "u_top"),
         mid: gl.getUniformLocation(glProg, "u_mid"),
@@ -1493,15 +1740,7 @@ const WeatherEngine = (() => {
         flashX: gl.getUniformLocation(glProg, "u_flashX"),
       };
       glReady = true;
-
-      glCanvas.addEventListener("webglcontextlost", (e) => {
-        e.preventDefault();
-        glReady = false;
-        glCanvas.style.display = "none";
-      });
-    } catch {
-      glReady = false;
-    }
+    } catch { glReady = false; }
   }
 
   function applyTierClasses() {
@@ -1518,76 +1757,28 @@ const WeatherEngine = (() => {
     fxCanvas.width = Math.max(1, Math.floor(W * dpr));
     fxCanvas.height = Math.max(1, Math.floor(H * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
     if (glReady && cfg.useGl) {
       glCanvas.width = Math.max(64, Math.floor(W * cfg.glScale));
       glCanvas.height = Math.max(64, Math.floor(H * cfg.glScale));
       gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     }
-    updateColliders();
-  }
-
-  function updateColliders() {
-    const els = document.querySelectorAll(".wx-collider");
-    const list = [];
-    for (let i = 0; i < els.length; i++) {
-      const r = els[i].getBoundingClientRect();
-      if (r.width > 20 && r.bottom > 0 && r.top < H) {
-        list.push({ left: r.left + 16, right: r.right - 16, top: r.top });
-      }
-    }
-    colliders = list;
   }
 
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   function createDrop(randomY, mode) {
-    const depth = rand(0.32, 1.0);
-    const isDrizzle = mode === "drizzle";
+    const depth = rand(0.35, 1.0);
     const isHeavy = mode === "heavy-rain" || mode === "storm";
-    const speed = isDrizzle
-      ? rand(260, 410) * (0.6 + depth * 0.5)
-      : isHeavy
-        ? rand(820, 1180) * (0.65 + depth * 0.5)
-        : rand(520, 780) * (0.6 + depth * 0.5);
-    const windRatio = mode === "storm" ? -0.24 : mode === "heavy-rain" ? -0.18 : isDrizzle ? -0.08 : -0.13;
+    const speed = mode === "drizzle" ? rand(250, 390) : isHeavy ? rand(760, 1080) : rand(480, 720);
     return {
-      x: rand(-W * 0.1, W * 1.22),
-      y: randomY ? rand(-H * 0.2, H) : rand(-H * 0.35, -18),
-      vy: speed,
-      vx: speed * windRatio,
-      len: isDrizzle ? rand(11, 19) * depth : isHeavy ? rand(24, 42) * depth : rand(18, 32) * depth,
-      w: isDrizzle ? 0.75 + depth * 0.35 : isHeavy ? 1.0 + depth * 0.85 : 0.85 + depth * 0.65,
-      alpha: isDrizzle ? rand(0.14, 0.36) * depth : rand(0.22, 0.62) * depth,
-      canCollide: depth > 0.65 && Math.random() < (isHeavy ? 0.48 : isDrizzle ? 0.28 : 0.38),
+      x: rand(-W * 0.1, W * 1.15),
+      y: randomY ? rand(-H * 0.2, H) : rand(-H * 0.3, -15),
+      vy: speed * (0.65 + depth * 0.45),
+      vx: -speed * (isHeavy ? 0.18 : 0.10),
+      len: (isHeavy ? 26 : 16) * depth,
+      w: 0.8 + depth * 0.65,
+      alpha: rand(0.18, 0.50) * depth,
     };
-  }
-
-  function createHail(randomY) {
-    const depth = rand(0.45, 1.0);
-    const speed = rand(680, 960) * (0.7 + depth * 0.4);
-    return {
-      x: rand(-W * 0.05, W * 1.15),
-      y: randomY ? rand(-H * 0.2, H) : rand(-H * 0.3, -12),
-      vx: -speed * rand(0.14, 0.22),
-      vy: speed,
-      r: 2.0 + depth * 2.4,
-      bounced: false,
-      alpha: 0.55 + depth * 0.4,
-    };
-  }
-
-  function spawnSplash(x, y, heavy) {
-    if (!TIER_CFG[tier].splashes || splashes.length > (tier === 2 ? 40 : 20)) return;
-    splashes.push({ type: "ring", x, y, r: 1.5, maxR: heavy ? rand(11, 16) : rand(7, 11), life: 0, maxLife: rand(0.22, 0.32) });
-    for (let i = 0; i < 2; i++) {
-      splashes.push({
-        type: "dot", x: x + rand(-1.5, 1.5), y: y - 1,
-        vx: (i === 0 ? -1 : 1) * rand(18, 52),
-        vy: rand(-84, -38),
-        r: rand(0.9, 1.5), life: 0, maxLife: rand(0.24, 0.38),
-      });
-    }
   }
 
   function initParticles(newScene) {
@@ -1596,92 +1787,75 @@ const WeatherEngine = (() => {
     const d = TIER_CFG[tier].density;
 
     drops = [];
-    splashes = [];
+    glassBeads = [];
     hailStones = [];
     flakes = [];
     stars = [];
-    shootStar = null;
     dustGrains = [];
     windStreaks = [];
     flashVal = 0;
     nextFlashAt = rand(2.2, 4.8);
 
-    if (scene === "drizzle" || scene === "rain" || scene === "heavy-rain" || scene === "storm" || scene === "sleet") {
-      const baseCount = scene === "drizzle" ? 34 : scene === "heavy-rain" ? 115 : scene === "storm" ? 96 : scene === "sleet" ? 42 : 64;
-      const rc = Math.max(14, Math.round(baseCount * d));
+    if (["drizzle", "rain", "heavy-rain", "storm", "sleet"].includes(scene)) {
+      const rc = Math.max(12, Math.round((scene === "heavy-rain" ? 90 : scene === "storm" ? 80 : 52) * d));
       for (let i = 0; i < rc; i++) drops.push(createDrop(true, scene === "sleet" ? "rain" : scene));
+      /* قطرات ظریف روی شیشه صفحه مشابه اسکرین‌شات‌های بارانی */
+      const bc = Math.max(6, Math.round(18 * d));
+      for (let i = 0; i < bc; i++) {
+        glassBeads.push({
+          x: rand(16, W - 16), y: rand(20, H - 40),
+          r: rand(2.2, 5.2), vy: rand(6, 22), slide: Math.random() < 0.45,
+          alpha: rand(0.18, 0.42),
+        });
+      }
     }
-
     if (scene === "hail") {
-      const hc = Math.max(14, Math.round(48 * d));
-      for (let i = 0; i < hc; i++) hailStones.push(createHail(true));
-      const rc = Math.max(10, Math.round(32 * d));
-      for (let i = 0; i < rc; i++) drops.push(createDrop(true, "rain"));
+      const hc = Math.max(12, Math.round(40 * d));
+      for (let i = 0; i < hc; i++) hailStones.push({ x: rand(0, W), y: rand(-H * 0.2, H), vx: -rand(90, 160), vy: rand(620, 880), r: rand(2.2, 4.2), alpha: rand(0.5, 0.88) });
     }
-
     if (scene === "snow" || scene === "sleet") {
-      const fc = Math.max(12, Math.round((scene === "sleet" ? 30 : 54) * d));
-      for (let i = 0; i < fc; i++) {
-        const depth = rand(0.3, 1.0);
-        flakes.push({
-          x: rand(0, W), y: rand(0, H),
-          r: 1.4 + depth * 3.8,
-          blur: depth > 0.78,
-          vy: (scene === "sleet" ? 55 : 22) + depth * 42,
-          swayAmp: rand(10, 28) * depth,
-          swaySpd: rand(0.55, 1.4),
-          phase: rand(0, Math.PI * 2),
-          alpha: 0.30 + depth * 0.56,
-        });
-      }
+      const fc = Math.max(12, Math.round(46 * d));
+      for (let i = 0; i < fc; i++) flakes.push({ x: rand(0, W), y: rand(0, H), r: rand(1.6, 4.2), vy: rand(22, 58), sway: rand(10, 24), phase: rand(0, 6.28), alpha: rand(0.3, 0.8) });
     }
-
     if (scene === "clear-night" || scene === "partly-night") {
-      const sc = Math.max(16, Math.round((scene === "clear-night" ? 58 : 26) * d));
-      for (let i = 0; i < sc; i++) {
-        stars.push({
-          x: rand(0, W), y: rand(0, H * 0.56),
-          r: Math.random() < 0.16 ? rand(1.4, 2.2) : rand(0.7, 1.3),
-          phase: rand(0, Math.PI * 2),
-          spd: rand(0.5, 1.9),
-          base: rand(0.24, 0.86),
-        });
-      }
+      const sc = Math.max(14, Math.round(48 * d));
+      for (let i = 0; i < sc; i++) stars.push({ x: rand(0, W), y: rand(0, H * 0.52), r: rand(0.7, 1.8), phase: rand(0, 6.28), spd: rand(0.6, 1.8), base: rand(0.25, 0.82) });
     }
-
     if (scene === "dust" || scene === "windstorm") {
-      const gc = Math.max(14, Math.round((scene === "windstorm" ? 46 : 38) * d));
-      for (let i = 0; i < gc; i++) {
-        dustGrains.push({
-          x: rand(0, W), y: rand(0, H),
-          vx: scene === "windstorm" ? rand(240, 480) : rand(75, 165),
-          vy: scene === "windstorm" ? rand(-45, 45) : rand(8, 28),
-          r: rand(0.9, 2.1), alpha: rand(0.20, 0.50),
-        });
-      }
+      const gc = Math.max(12, Math.round(36 * d));
+      for (let i = 0; i < gc; i++) dustGrains.push({ x: rand(0, W), y: rand(0, H), vx: scene === "windstorm" ? rand(240, 440) : rand(80, 160), vy: rand(-20, 25), r: rand(1, 2), alpha: rand(0.2, 0.48) });
     }
-
     if (scene === "windstorm") {
-      const wc = Math.max(6, Math.round(16 * d));
-      for (let i = 0; i < wc; i++) {
-        windStreaks.push({
-          x: rand(-W * 0.4, W),
-          y: rand(H * 0.08, H * 0.88),
-          len: rand(75, 165),
-          vx: rand(340, 620),
-          amp: rand(12, 34),
-          freq: rand(0.015, 0.03),
-          phase: rand(0, Math.PI * 2),
-          alpha: rand(0.14, 0.34),
-        });
-      }
+      const wc = Math.max(6, Math.round(14 * d));
+      for (let i = 0; i < wc; i++) windStreaks.push({ x: rand(-W * 0.3, W), y: rand(H * 0.1, H * 0.85), len: rand(80, 150), vx: rand(340, 560), amp: rand(14, 30), phase: rand(0, 6.28), alpha: rand(0.14, 0.30) });
     }
   }
 
   function lerp(a, b, k) { return a + (b - a) * k; }
 
-  function stepUniformBlend(dt) {
-    const k = Math.min(1, dt * 3.6);
+  function loop(ts) {
+    if (!running) return;
+    rafId = requestAnimationFrame(loop);
+    if (!lastTs) { lastTs = ts; return; }
+    const rawDt = (ts - lastTs) / 1000;
+    if (rawDt < (1 / TIER_CFG[tier].fpsCap) * 0.85) return;
+    lastTs = ts;
+    const dt = Math.min(rawDt, 0.05);
+    timeSec += dt;
+
+    if (qualityPref === "auto" && rawDt > 0 && rawDt < 0.25) {
+      fpsAccum += rawDt; fpsFrames += 1;
+      if (fpsAccum >= 1.8) {
+        fpsCurrent = Math.round(fpsFrames / fpsAccum);
+        fpsAccum = 0; fpsFrames = 0;
+        if (fpsCurrent < 34 && tier > 0) {
+          slowWindows += 1;
+          if (slowWindows >= 2) { slowWindows = 0; tier -= 1; applyTierClasses(); resize(); initParticles(scene); }
+        } else slowWindows = 0;
+      }
+    }
+
+    const k = Math.min(1, dt * 3.5);
     for (let i = 0; i < 3; i++) {
       curP.top[i] = lerp(curP.top[i], targetP.top[i], k);
       curP.mid[i] = lerp(curP.mid[i], targetP.mid[i], k);
@@ -1693,146 +1867,76 @@ const WeatherEngine = (() => {
     curP.night = lerp(curP.night, targetP.night, k);
     curP.dust = lerp(curP.dust, targetP.dust, k);
     curP.spd = lerp(curP.spd, targetP.spd, k);
-  }
 
-  function stepStormFlash(dt) {
-    if (scene !== "storm") {
-      flashVal = Math.max(0, flashVal - dt * 5);
-      document.body.classList.remove("wx-flash");
-      return;
-    }
-    nextFlashAt -= dt;
-    if (nextFlashAt <= 0) {
-      flashVal = 1.0;
-      flashX = rand(0.18, 0.82);
-      nextFlashAt = rand(4.5, 9.5);
-    }
-    if (flashVal > 0) {
-      flashVal = Math.max(0, flashVal - dt * 2.8);
-      const pulse = flashVal > 0.65 ? 1 : flashVal > 0.45 ? 0.25 : flashVal > 0.22 ? 0.78 : flashVal * 2;
-      document.body.classList.toggle("wx-flash", pulse > 0.55);
+    if (scene === "storm") {
+      nextFlashAt -= dt;
+      if (nextFlashAt <= 0) { flashVal = 1.0; flashX = rand(0.2, 0.8); nextFlashAt = rand(4.5, 9.0); }
+      if (flashVal > 0) { flashVal = Math.max(0, flashVal - dt * 2.8); document.body.classList.toggle("wx-flash", flashVal > 0.45); }
+      else document.body.classList.remove("wx-flash");
     } else {
+      flashVal = 0;
       document.body.classList.remove("wx-flash");
     }
-  }
 
-  function renderWebGL() {
-    if (!glReady || !TIER_CFG[tier].useGl || displayMode !== "sky") return;
-    gl.useProgram(glProg);
-    gl.uniform1f(glUni.t, timeSec);
-    gl.uniform1f(glUni.scroll, scrollYNorm);
-    gl.uniform2f(glUni.res, glCanvas.width, glCanvas.height);
-    gl.uniform3fv(glUni.top, curP.top);
-    gl.uniform3fv(glUni.mid, curP.mid);
-    gl.uniform3fv(glUni.bot, curP.bot);
-    gl.uniform1f(glUni.cloud, curP.cloud);
-    gl.uniform1f(glUni.fog, curP.fog);
-    gl.uniform1f(glUni.sun, curP.sun);
-    gl.uniform1f(glUni.night, curP.night);
-    gl.uniform1f(glUni.dust, curP.dust);
-    gl.uniform1f(glUni.spd, curP.spd);
-    gl.uniform1f(glUni.flash, flashVal);
-    gl.uniform1f(glUni.flashX, flashX);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-  }
+    if (glReady && TIER_CFG[tier].useGl && displayMode === "sky") {
+      gl.useProgram(glProg);
+      gl.uniform1f(glUni.t, timeSec);
+      gl.uniform2f(glUni.res, glCanvas.width, glCanvas.height);
+      gl.uniform3fv(glUni.top, curP.top);
+      gl.uniform3fv(glUni.mid, curP.mid);
+      gl.uniform3fv(glUni.bot, curP.bot);
+      gl.uniform1f(glUni.cloud, curP.cloud);
+      gl.uniform1f(glUni.fog, curP.fog);
+      gl.uniform1f(glUni.sun, curP.sun);
+      gl.uniform1f(glUni.night, curP.night);
+      gl.uniform1f(glUni.dust, curP.dust);
+      gl.uniform1f(glUni.spd, curP.spd);
+      gl.uniform1f(glUni.flash, flashVal);
+      gl.uniform1f(glUni.flashX, flashX);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
 
-  function renderParticles(dt) {
     ctx.clearRect(0, 0, W, H);
     const isLight = displayMode === "light";
 
     if (drops.length) {
-      const isHeavy = scene === "storm" || scene === "heavy-rain";
       ctx.lineCap = "round";
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
-        const prevY = d.y;
-        d.x += d.vx * dt;
-        d.y += d.vy * dt;
-
-        let hit = false;
-        if (d.canCollide && TIER_CFG[tier].splashes && colliders.length) {
-          for (let c = 0; c < colliders.length; c++) {
-            const box = colliders[c];
-            if (prevY <= box.top && d.y >= box.top && d.x >= box.left && d.x <= box.right) {
-              spawnSplash(d.x, box.top, isHeavy);
-              hit = true;
-              break;
-            }
-          }
-        }
-        if (hit || d.y > H + 26 || d.x < -60) {
-          drops[i] = createDrop(false, scene === "sleet" || scene === "hail" ? "rain" : scene);
-          continue;
-        }
-        const tx = d.x - (d.vx / d.vy) * d.len;
-        const ty = d.y - d.len;
-        ctx.strokeStyle = isLight
-          ? "rgba(30,64,120," + (d.alpha * 0.55).toFixed(2) + ")"
-          : "rgba(219,239,254," + d.alpha.toFixed(2) + ")";
+        d.x += d.vx * dt; d.y += d.vy * dt;
+        if (d.y > H + 20 || d.x < -40) { drops[i] = createDrop(false, scene); continue; }
+        ctx.strokeStyle = isLight ? "rgba(51,78,104," + (d.alpha * 0.48).toFixed(2) + ")" : "rgba(219,239,254," + d.alpha.toFixed(2) + ")";
         ctx.lineWidth = d.w;
         ctx.beginPath();
-        ctx.moveTo(tx, ty);
+        ctx.moveTo(d.x - (d.vx / d.vy) * d.len, d.y - d.len);
         ctx.lineTo(d.x, d.y);
         ctx.stroke();
       }
     }
 
-    /* دانه‌های تگرگ با کمانه فیزیکی روی سقف کارت‌ها */
-    if (hailStones.length) {
-      for (let i = 0; i < hailStones.length; i++) {
-        const h = hailStones[i];
-        const prevY = h.y;
-        if (h.bounced) h.vy += 920 * dt;
-        h.x += h.vx * dt;
-        h.y += h.vy * dt;
-
-        if (!h.bounced && TIER_CFG[tier].splashes && colliders.length) {
-          for (let c = 0; c < colliders.length; c++) {
-            const box = colliders[c];
-            if (prevY <= box.top && h.y >= box.top && h.x >= box.left && h.x <= box.right) {
-              h.y = box.top - 1;
-              h.vy = -rand(160, 280);
-              h.vx = rand(-90, 90);
-              h.bounced = true;
-              spawnSplash(h.x, box.top, true);
-              break;
-            }
-          }
-        }
-
-        if (h.y > H + 20 || h.x < -40 || h.x > W + 40) {
-          hailStones[i] = createHail(false);
-          continue;
-        }
-        ctx.fillStyle = isLight
-          ? "rgba(30,64,120," + (h.alpha * 0.65).toFixed(2) + ")"
-          : "rgba(241,248,255," + h.alpha.toFixed(2) + ")";
+    /* رندر قطرات آب روی شیشه */
+    if (glassBeads.length) {
+      for (let i = 0; i < glassBeads.length; i++) {
+        const b = glassBeads[i];
+        if (b.slide) { b.y += b.vy * dt; if (b.y > H + 12) { b.y = -10; b.x = rand(16, W - 16); } }
+        const rg = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 0.2, b.x, b.y, b.r);
+        rg.addColorStop(0, "rgba(255,255,255," + (b.alpha * 1.1).toFixed(2) + ")");
+        rg.addColorStop(0.7, isLight ? "rgba(100,116,139," + (b.alpha * 0.35).toFixed(2) + ")" : "rgba(148,163,184," + (b.alpha * 0.25).toFixed(2) + ")");
+        rg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = rg;
         ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    for (let i = splashes.length - 1; i >= 0; i--) {
-      const sp = splashes[i];
-      sp.life += dt;
-      const p = sp.life / sp.maxLife;
-      if (p >= 1) { splashes.splice(i, 1); continue; }
-      const a = (1 - p) * (isLight ? 0.5 : 0.78);
-      if (sp.type === "ring") {
-        const rx = sp.r + (sp.maxR - sp.r) * (1 - Math.pow(1 - p, 2));
-        ctx.fillStyle = isLight ? "rgba(2,132,199," + (a * 0.45).toFixed(2) + ")" : "rgba(224,242,254," + (a * 0.55).toFixed(2) + ")";
-        ctx.beginPath();
-        ctx.ellipse(sp.x, sp.y, rx, 1.8, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        sp.vy += 380 * dt;
-        sp.x += sp.vx * dt;
-        sp.y += sp.vy * dt;
-        ctx.fillStyle = isLight ? "rgba(2,132,199," + a.toFixed(2) + ")" : "rgba(240,249,255," + a.toFixed(2) + ")";
-        ctx.beginPath();
-        ctx.arc(sp.x, sp.y, sp.r * (1 - p * 0.4), 0, Math.PI * 2);
-        ctx.fill();
+    if (hailStones.length) {
+      for (let i = 0; i < hailStones.length; i++) {
+        const h = hailStones[i];
+        h.x += h.vx * dt; h.y += h.vy * dt;
+        if (h.y > H + 14) { h.y = -12; h.x = rand(0, W * 1.1); }
+        ctx.fillStyle = isLight ? "rgba(30,64,120," + (h.alpha * 0.55).toFixed(2) + ")" : "rgba(241,248,255," + h.alpha.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -1840,23 +1944,10 @@ const WeatherEngine = (() => {
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.y += f.vy * dt;
-        const sx = f.x + Math.sin(timeSec * f.swaySpd + f.phase) * f.swayAmp;
-        if (f.y > H + 16) { f.y = -14; f.x = rand(0, W); }
-        const a = isLight ? f.alpha * 0.45 : f.alpha;
-        if (f.blur) {
-          const rg = ctx.createRadialGradient(sx, f.y, 0, sx, f.y, f.r * 1.6);
-          rg.addColorStop(0, "rgba(255,255,255," + a.toFixed(2) + ")");
-          rg.addColorStop(1, "rgba(255,255,255,0)");
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.arc(sx, f.y, f.r * 1.6, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillStyle = "rgba(248,250,252," + a.toFixed(2) + ")";
-          ctx.beginPath();
-          ctx.arc(sx, f.y, f.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        const sx = f.x + Math.sin(timeSec + f.phase) * f.sway;
+        if (f.y > H + 14) { f.y = -12; f.x = rand(0, W); }
+        ctx.fillStyle = isLight ? "rgba(100,116,139," + (f.alpha * 0.45).toFixed(2) + ")" : "rgba(248,250,252," + f.alpha.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(sx, f.y, f.r, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -1865,60 +1956,21 @@ const WeatherEngine = (() => {
         const s = stars[i];
         const tw = 0.35 + 0.65 * Math.sin(timeSec * s.spd + s.phase);
         ctx.fillStyle = "rgba(255,251,235," + (s.base * tw).toFixed(2) + ")";
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      if (scene === "clear-night" && tier >= 1) {
-        if (!shootStar && Math.random() < dt * 0.08) {
-          shootStar = { x: rand(W * 0.5, W * 0.95), y: rand(H * 0.05, H * 0.22), vx: -rand(340, 460), vy: rand(140, 220), life: 0, maxLife: rand(0.5, 0.78) };
-        }
-        if (shootStar) {
-          shootStar.x += shootStar.vx * dt;
-          shootStar.y += shootStar.vy * dt;
-          shootStar.life += dt;
-          const p = shootStar.life / shootStar.maxLife;
-          if (p >= 1) { shootStar = null; }
-          else {
-            const a = Math.sin(p * Math.PI) * 0.85;
-            const tx = shootStar.x - shootStar.vx * 0.13;
-            const ty = shootStar.y - shootStar.vy * 0.13;
-            const sg = ctx.createLinearGradient(shootStar.x, shootStar.y, tx, ty);
-            sg.addColorStop(0, "rgba(255,255,255," + a.toFixed(2) + ")");
-            sg.addColorStop(1, "rgba(186,230,253,0)");
-            ctx.strokeStyle = sg;
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(shootStar.x, shootStar.y);
-            ctx.lineTo(tx, ty);
-            ctx.stroke();
-          }
-        }
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    /* خطوط چرخان و خمیده باد در طوفان و گردباد */
     if (windStreaks.length) {
       ctx.lineCap = "round";
       for (let i = 0; i < windStreaks.length; i++) {
         const w = windStreaks[i];
         w.x += w.vx * dt;
-        if (w.x - w.len > W + 40) {
-          w.x = -w.len - rand(20, 120);
-          w.y = rand(H * 0.08, H * 0.88);
-        }
-        const y1 = w.y + Math.sin(w.x * w.freq + w.phase) * w.amp;
-        const y2 = w.y + Math.sin((w.x - w.len * 0.5) * w.freq + w.phase) * w.amp * 1.4;
-        const y3 = w.y + Math.sin((w.x - w.len) * w.freq + w.phase) * w.amp;
-        const wg = ctx.createLinearGradient(w.x, y1, w.x - w.len, y3);
-        wg.addColorStop(0, "rgba(226,232,240,0)");
-        wg.addColorStop(0.5, "rgba(226,232,240," + (isLight ? w.alpha * 0.5 : w.alpha).toFixed(2) + ")");
-        wg.addColorStop(1, "rgba(226,232,240,0)");
-        ctx.strokeStyle = wg;
-        ctx.lineWidth = 1.6;
+        if (w.x - w.len > W + 40) { w.x = -w.len - rand(20, 100); w.y = rand(H * 0.1, H * 0.85); }
+        ctx.strokeStyle = isLight ? "rgba(71,85,105," + (w.alpha * 0.6).toFixed(2) + ")" : "rgba(226,232,240," + w.alpha.toFixed(2) + ")";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(w.x, y1);
-        ctx.quadraticCurveTo(w.x - w.len * 0.5, y2, w.x - w.len, y3);
+        ctx.moveTo(w.x, w.y + Math.sin(w.x * 0.02 + w.phase) * w.amp);
+        ctx.lineTo(w.x - w.len, w.y + Math.sin((w.x - w.len) * 0.02 + w.phase) * w.amp);
         ctx.stroke();
       }
     }
@@ -1926,159 +1978,72 @@ const WeatherEngine = (() => {
     if (dustGrains.length) {
       for (let i = 0; i < dustGrains.length; i++) {
         const g = dustGrains[i];
-        g.x += g.vx * dt;
-        g.y += g.vy * dt + (scene === "windstorm" ? Math.sin(timeSec * 4 + i) * 1.2 : 0);
-        if (g.x > W + 12 || g.y > H + 12 || g.y < -12) { g.x = rand(-30, W * 0.2); g.y = rand(0, H); }
-        ctx.fillStyle = scene === "windstorm"
-          ? "rgba(226,232,240," + g.alpha.toFixed(2) + ")"
-          : "rgba(254,240,199," + g.alpha.toFixed(2) + ")";
-        ctx.beginPath();
-        ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
-        ctx.fill();
+        g.x += g.vx * dt; g.y += g.vy * dt;
+        if (g.x > W + 12) { g.x = -12; g.y = rand(0, H); }
+        ctx.fillStyle = "rgba(254,240,199," + g.alpha.toFixed(2) + ")";
+        ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fill();
       }
     }
-  }
-
-  function stepAdaptiveQuality(rawDt) {
-    if (qualityPref !== "auto") return;
-    fpsAccum += rawDt;
-    fpsFrames += 1;
-    if (fpsAccum >= 1.6) {
-      fpsCurrent = Math.round(fpsFrames / fpsAccum);
-      fpsAccum = 0;
-      fpsFrames = 0;
-      if (fpsCurrent < 32 && tier > 0) {
-        downgradeTier();
-      } else if (fpsCurrent < 44 && tier > 0) {
-        slowWindows += 1;
-        fastWindows = 0;
-        if (slowWindows >= 2) { slowWindows = 0; downgradeTier(); }
-      } else if (fpsCurrent >= 56 && tier < 2 && !IS_BALE_HOST) {
-        slowWindows = 0;
-        fastWindows += 1;
-        if (fastWindows >= 6) {
-          fastWindows = 0;
-          tier = Math.min(2, tier + 1);
-          applyTierClasses();
-          resize();
-          initParticles(scene);
-        }
-      } else {
-        slowWindows = 0;
-      }
-    }
-  }
-
-  function downgradeTier() {
-    if (tier <= 0) return;
-    tier -= 1;
-    applyTierClasses();
-    resize();
-    initParticles(scene);
-  }
-
-  function loop(ts) {
-    if (!running) return;
-    rafId = requestAnimationFrame(loop);
-    if (!lastTs) { lastTs = ts; return; }
-    const rawDt = (ts - lastTs) / 1000;
-    const minFrame = 1 / TIER_CFG[tier].fpsCap;
-    if (rawDt < minFrame * 0.85) return;
-
-    lastTs = ts;
-    const dt = Math.min(rawDt, 0.05);
-    timeSec += dt;
-    if (rawDt > 0 && rawDt < 0.25) stepAdaptiveQuality(rawDt);
-
-    stepUniformBlend(dt);
-    stepStormFlash(dt);
-    renderWebGL();
-    renderParticles(dt);
-  }
-
-  function start() {
-    if (running) return;
-    running = true;
-    lastTs = 0;
-    rafId = requestAnimationFrame(loop);
-  }
-
-  function stop() {
-    running = false;
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = 0;
   }
 
   initWebGL();
   applyTierClasses();
   resize();
-
-  let resizeTimer = 0;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { resize(); initParticles(scene); }, 140);
-  });
-
-  let scrollEndTimer = 0;
-  window.addEventListener("scroll", () => {
-    const sy = window.scrollY || 0;
-    scrollYNorm = Math.min(1, sy / 360);
-    const sticky = document.getElementById("sticky-bar");
-    const hero = document.getElementById("hero-section");
-    const showSticky = sy > 155;
-    sticky.classList.toggle("show", showSticky);
-    sticky.setAttribute("aria-hidden", showSticky ? "false" : "true");
-    hero.classList.toggle("compressed", sy > 110);
-    clearTimeout(scrollEndTimer);
-    scrollEndTimer = setTimeout(updateColliders, 120);
-  }, { passive: true });
-
+  window.addEventListener("resize", () => { resize(); initParticles(scene); });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
-    else { updateColliders(); start(); }
+    if (document.hidden) { running = false; if (rafId) cancelAnimationFrame(rafId); }
+    else { running = true; lastTs = 0; rafId = requestAnimationFrame(loop); }
   });
-
-  start();
+  running = true;
+  rafId = requestAnimationFrame(loop);
 
   return {
-    setScene(newScene) {
-      initParticles(newScene);
-      setTimeout(updateColliders, 70);
-    },
+    setScene: initParticles,
     setQuality(pref) {
       qualityPref = pref;
       try { localStorage.setItem("tf_gfx", pref); } catch {}
       tier = detectInitialTier();
-      slowWindows = 0;
-      fastWindows = 0;
-      applyTierClasses();
-      resize();
-      initParticles(scene);
+      applyTierClasses(); resize(); initParticles(scene);
     },
     syncMode: applyTierClasses,
-    refreshColliders: updateColliders,
-    getInfo() {
-      return { pref: qualityPref, tierName: TIER_CFG[tier].name, fps: fpsCurrent, webgl: glReady && TIER_CFG[tier].useGl };
-    },
+    getInfo() { return { pref: qualityPref, tierName: TIER_CFG[tier].name, fps: fpsCurrent, webgl: glReady && TIER_CFG[tier].useGl }; },
   };
 })();
 
+/* ==================== مدیریت تب‌ها و شیت منو ==================== */
+function switchTab(tabName) {
+  activeTab = tabName;
+  document.querySelectorAll(".tab-view").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tabName));
+  document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
+  document.getElementById("compact-header").classList.toggle("show", tabName !== "today");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+const menuSheet = document.getElementById("menu-sheet");
+function openMenuSheet() { menuSheet.classList.add("open"); renderCompare(); }
+function closeMenuSheet() { menuSheet.classList.remove("open"); }
+document.getElementById("menu-open-btn").addEventListener("click", openMenuSheet);
+document.getElementById("open-city-sheet").addEventListener("click", openMenuSheet);
+document.getElementById("menu-close-x").addEventListener("click", closeMenuSheet);
+menuSheet.addEventListener("click", (e) => { if (e.target === menuSheet) closeMenuSheet(); });
+
 function applyDisplayMode() {
   document.body.classList.remove("mode-dark", "mode-light");
-  const btn = document.getElementById("mode-btn");
-  if (displayMode === "dark") { document.body.classList.add("mode-dark"); btn.innerHTML = MODE_ICONS.dark; }
-  else if (displayMode === "light") { document.body.classList.add("mode-light"); btn.innerHTML = MODE_ICONS.light; }
-  else { btn.innerHTML = MODE_ICONS.sky; }
+  if (displayMode === "dark") document.body.classList.add("mode-dark");
+  else if (displayMode === "light") document.body.classList.add("mode-light");
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === displayMode));
   syncTopColor(lastThemeCls);
   WeatherEngine.syncMode();
 }
-applyDisplayMode();
-
-document.getElementById("mode-btn").addEventListener("click", () => {
-  displayMode = displayMode === "sky" ? "dark" : displayMode === "dark" ? "light" : "sky";
-  try { localStorage.setItem("tf_mode", displayMode); } catch {}
-  applyDisplayMode();
+document.querySelectorAll("[data-mode]").forEach((b) => {
+  b.addEventListener("click", () => {
+    displayMode = b.dataset.mode;
+    try { localStorage.setItem("tf_mode", displayMode); } catch {}
+    applyDisplayMode();
+  });
 });
+applyDisplayMode();
 
 function windDirFa(deg) {
   const dirs = ["شمالی", "شمال‌شرقی", "شرقی", "جنوب‌شرقی", "جنوبی", "جنوب‌غربی", "غربی", "شمال‌غربی"];
@@ -2087,8 +2052,8 @@ function windDirFa(deg) {
 
 function getClothingTip(c, sceneKey) {
   if (sceneKey === "hail") return "مراقب تگرگ باشید؛ در فضای سرپوشیده بمانید";
-  if (sceneKey === "windstorm") return "طوفان باد؛ از کنار درختان و تابلوها دوری کنید";
-  if (sceneKey === "heavy-rain" || sceneKey === "storm") return "بارش شدید؛ چتر، بارانی و کفش ضدآب";
+  if (sceneKey === "windstorm") return "طوفان باد؛ احتیاط در فضای باز";
+  if (sceneKey === "heavy-rain" || sceneKey === "storm") return "بارش شدید؛ چتر و کفش ضدآب";
   if (sceneKey === "rain" || sceneKey === "drizzle") return "چتر و بارانی همراه داشته باشید";
   if (sceneKey === "sleet" || sceneKey === "snow" || c.feels <= 4) return "کاپشن و لباس گرم بپوشید";
   if (c.feels <= 12) return "ژاکت یا هودی گرم مناسب است";
@@ -2105,12 +2070,8 @@ function getWeatherSvg(type, cls) {
   const sunC = '<circle cx="43" cy="21" r="10.5" fill="url(#g-sun)"/>';
   const moonC = '<path d="M45 11a10 10 0 1 0 9 14.5A8.5 8.5 0 0 1 45 11z" fill="url(#g-moon)"/>';
   const svgs = {
-    "clear-day": sun,
-    "clear-night": moon,
-    "partly-day": sunC + cl,
-    "partly-night": moonC + cl,
-    "cloudy": cl,
-    "cloudy-night": cd,
+    "clear-day": sun, "clear-night": moon, "partly-day": sunC + cl, "partly-night": moonC + cl,
+    "cloudy": cl, "cloudy-night": cd,
     "drizzle": sunC + cl + '<g stroke="url(#g-rn)" stroke-width="2.4" stroke-linecap="round"><line x1="24" y1="44" x2="21" y2="51"/><line x1="34" y1="44" x2="31" y2="51"/><line x1="44" y1="44" x2="41" y2="51"/></g>',
     "rain": cd + '<g stroke="url(#g-rn)" stroke-width="2.6" stroke-linecap="round"><line x1="22" y1="44" x2="18" y2="54"/><line x1="32" y1="44" x2="28" y2="56"/><line x1="42" y1="44" x2="38" y2="54"/></g>',
     "heavy-rain": cd + '<g stroke="url(#g-rn)" stroke-width="2.8" stroke-linecap="round"><line x1="19" y1="43" x2="14" y2="56"/><line x1="28" y1="43" x2="23" y2="58"/><line x1="37" y1="43" x2="32" y2="56"/><line x1="46" y1="43" x2="41" y2="58"/></g>',
@@ -2133,7 +2094,7 @@ function decodeWeather(code, isDay, aqi, wind) {
   if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "برفی", iconType: "snow", scene: "snow" };
   if ([51, 53, 55].includes(code)) return { label: "نم‌نم باران", iconType: "drizzle", scene: "drizzle" };
   if ([61, 63, 80, 81].includes(code)) return { label: "بارانی", iconType: "rain", scene: "rain" };
-  if ((wind || 0) >= 48) return { label: "طوفان باد و گردباد", iconType: "windstorm", scene: "windstorm" };
+  if ((wind || 0) >= 48) return { label: "طوفان باد", iconType: "windstorm", scene: "windstorm" };
   if ([45, 48].includes(code)) return { label: "مه‌آلود", iconType: "fog", scene: "fog" };
   if (aqi >= 150) return { label: "غبارآلود", iconType: "dust", scene: "dust" };
   if (code === 3) return { label: "تمام ابری", iconType: isDay ? "cloudy" : "cloudy-night", scene: isDay ? "cloudy" : "cloudy-night" };
@@ -2149,19 +2110,6 @@ function aqiMeta(aqi) {
   return { label: "بسیار ناسالم", color: "#a855f7" };
 }
 
-function animateCounter(el, fromVal, toVal) {
-  if (fromVal === null || fromVal === toVal) { el.textContent = String(toVal); return; }
-  const start = performance.now();
-  const dur = 320;
-  function tick(now) {
-    const p = Math.min(1, (now - start) / dur);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = String(Math.round(fromVal + (toVal - fromVal) * eased));
-    if (p < 1) requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-}
-
 function startWindCompass(deg, speed) {
   baseWindDir = deg || 0;
   baseWindSpeed = speed || 0;
@@ -2171,20 +2119,169 @@ function startWindCompass(deg, speed) {
   windJitterTimer = setInterval(() => {
     if (document.hidden) return;
     const amp = Math.min(9, Math.max(1.5, baseWindSpeed * 0.25));
-    const offset = (Math.random() - 0.5) * 2 * amp;
-    arrow.style.transform = "rotate(" + (baseWindDir + offset).toFixed(1) + "deg)";
+    arrow.style.transform = "rotate(" + (baseWindDir + (Math.random() - 0.5) * 2 * amp).toFixed(1) + "deg)";
   }, 1800);
 }
 
-function applySceneVisual(sceneKey, isFrost) {
-  lastThemeCls = "theme-" + sceneKey;
-  const isHighGfx = document.body.classList.contains("gfx-high");
-  document.body.className = lastThemeCls +
-    (displayMode === "dark" ? " mode-dark" : displayMode === "light" ? " mode-light" : "") +
-    (isFrost ? " wx-frost" : "") +
-    (isHighGfx ? " gfx-high" : "");
-  syncTopColor(lastThemeCls);
-  WeatherEngine.setScene(sceneKey);
+function addMinutesToHHMM(hhmm, deltaMin) {
+  const parts = String(hhmm || "17:00").split(":").map(Number);
+  if (parts.length < 2 || Number.isNaN(parts[0])) return "--:--";
+  let total = parts[0] * 60 + parts[1] + deltaMin;
+  total = ((total % 1440) + 1440) % 1440;
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+}
+
+function formatDurationFa(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.round((sec % 3600) / 60);
+  return h + " ساعت و " + m + " دقیقه";
+}
+
+function computeMoonPhase() {
+  const synodic = 29.53058867;
+  const knownNewMoon = Date.UTC(2026, 11, 9, 6, 21, 0);
+  const days = ((Date.now() - knownNewMoon) / 86400000) % synodic;
+  const age = days < 0 ? days + synodic : days;
+  const phase = age / synodic;
+  const illum = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+  const daysToFull = Math.round((14.765 - age + synodic) % synodic);
+  let name = "ماه نو";
+  if (phase < 0.03 || phase > 0.97) name = "ماه نو (محاق)";
+  else if (phase < 0.22) name = "هلال افزاینده";
+  else if (phase < 0.28) name = "تربیع اول";
+  else if (phase < 0.47) name = "محدب افزاینده";
+  else if (phase < 0.53) name = "ماه کامل (بدر)";
+  else if (phase < 0.72) name = "محدب کاهنده";
+  else if (phase < 0.78) name = "تربیع آخر";
+  else name = "هلال کاهنده";
+  return { name, illum, daysToFull, phase };
+}
+
+function renderActivities(c, activeScene) {
+  const rainy = ["drizzle", "rain", "heavy-rain", "storm", "hail", "sleet"].includes(activeScene) || c.pop >= 55;
+  document.getElementById("act-umbrella").textContent = rainy
+    ? "بله، احتمال بارش بالاست؛ حتماً چتر همراه داشته باشید"
+    : "خیر، فعلاً نیازی به چتر نیست";
+
+  const list = document.getElementById("activities-list");
+  list.textContent = "";
+
+  const activities = [
+    {
+      name: "بهترین زمان برای پیاده‌روی و دویدن",
+      calc: (h) => {
+        let s = 10;
+        if (h.p >= 60) s -= 6; else if (h.p >= 30) s -= 3;
+        if (h.tmp < 4 || h.tmp > 34) s -= 4; else if (h.tmp < 10 || h.tmp > 29) s -= 2;
+        if (h.w > 30) s -= 3;
+        if (c.aqi > 150) s -= 5; else if (c.aqi > 100) s -= 2;
+        return Math.max(0, Math.min(10, s));
+      },
+    },
+    {
+      name: "شرایط دوچرخه‌سواری",
+      calc: (h) => {
+        let s = 10;
+        if (h.p >= 50) s -= 7; else if (h.p >= 25) s -= 3;
+        if (h.w > 28) s -= 4; else if (h.w > 18) s -= 2;
+        if (h.tmp < 6 || h.tmp > 33) s -= 3;
+        return Math.max(0, Math.min(10, s));
+      },
+    },
+    {
+      name: "پهن کردن لباس در فضای باز",
+      calc: (h) => {
+        let s = 10;
+        if (h.p >= 40) s -= 8; else if (h.p >= 20) s -= 4;
+        if (c.hum > 78) s -= 3;
+        if (h.tmp < 8) s -= 2;
+        return Math.max(0, Math.min(10, s));
+      },
+    },
+  ];
+
+  activities.forEach((act) => {
+    const hours = c.hourly.slice(0, 10);
+    const scores = hours.map((h) => act.calc(h));
+    const curScore = scores[0] ?? 5;
+    const bestIdx = scores.indexOf(Math.max(...scores));
+    const bestH = hours[bestIdx];
+    const statusText = curScore >= 7 ? "شرایط عالی است"
+      : curScore >= 4 ? "متوسط — بهترین زمان: " + (bestH ? bestH.t : "")
+      : "امروز مناسب نیست";
+
+    const card = document.createElement("div");
+    card.className = "act-card wx-collider";
+
+    const top = document.createElement("div");
+    top.className = "act-top";
+    const left = document.createElement("div");
+    left.innerHTML = '<div class="act-title">' + act.name + '</div><div class="act-status">' + statusText + '</div>';
+    const sc = document.createElement("div");
+    sc.className = "act-score";
+    sc.textContent = curScore + "/10";
+    top.append(left, sc);
+
+    const dots = document.createElement("div");
+    dots.className = "act-dots";
+    scores.forEach((s) => {
+      const dot = document.createElement("div");
+      dot.className = "act-dot";
+      dot.style.height = (6 + Math.round((s / 10) * 10)) + "px";
+      dot.style.background = s >= 7 ? "#34d399" : s >= 4 ? "#fbbf24" : "#f97316";
+      dots.appendChild(dot);
+    });
+
+    const times = document.createElement("div");
+    times.className = "act-times";
+    const t0 = hours[0]?.t || "";
+    const tMid = hours[Math.floor(hours.length / 2)]?.t || "";
+    const tEnd = hours[hours.length - 1]?.t || "";
+    times.innerHTML = "<span>" + t0 + "</span><span>" + tMid + "</span><span>" + tEnd + "</span>";
+
+    const meta = document.createElement("div");
+    meta.className = "act-meta";
+    meta.textContent = fmtTempText(c.temp) + " • احتمال بارش " + c.pop + "٪ • باد " + c.wind + " کیلومتر/ساعت";
+
+    card.append(top, dots, times, meta);
+    list.appendChild(card);
+  });
+}
+
+function renderAstro(c) {
+  document.getElementById("a-sr").textContent = c.sr;
+  document.getElementById("a-ss").textContent = c.ss;
+  const daySec = c.daylightSec || 36600;
+  const nightSec = Math.max(0, 86400 - daySec);
+  document.getElementById("a-daylen").textContent = "طول روز: " + formatDurationFa(daySec);
+  document.getElementById("a-nightlen").textContent = "طول شب: " + formatDurationFa(nightSec);
+  document.getElementById("a-golden").textContent = addMinutesToHHMM(c.ss, -35) + " – " + c.ss;
+  document.getElementById("a-blue").textContent = addMinutesToHHMM(c.ss, 5) + " – " + addMinutesToHHMM(c.ss, 24);
+
+  const m = computeMoonPhase();
+  document.getElementById("moon-phase").textContent = m.name;
+  document.getElementById("moon-sub").textContent = "روشنایی " + m.illum + "٪ • " + (m.daysToFull === 0 ? "امشب ماه کامل است" : m.daysToFull + " روز تا ماه کامل");
+
+  const rx = Math.abs(Math.cos(m.phase * 2 * Math.PI)) * 24;
+  const litRight = m.phase <= 0.5;
+  document.getElementById("moon-svg").innerHTML =
+    '<circle cx="32" cy="32" r="24" fill="rgba(148,163,184,0.22)"/>' +
+    '<path d="M32 8 A24 24 0 0 ' + (litRight ? "1" : "0") + ' 32 56 A' + rx.toFixed(1) + ' 24 0 0 ' + (m.illum > 50 ? (litRight ? "1" : "0") : (litRight ? "0" : "1")) + ' 32 8 Z" fill="#e2e8f0"/>';
+
+  const events = [
+    { name: "انقلاب زمستانی (شب یلدا)", date: "بلندترین شب سال • ۳۰ آذر" },
+    { name: "بارش شهابی دب اصغری", date: "۱ و ۲ دی • آسمان زمستانی فارس" },
+    { name: "بارش شهابی ربعی", date: "۱۳ و ۱۴ دی • بهترین دید نیمه‌شب" },
+    { name: "ماه نو (بهترین شب رصد ستارگان)", date: "۱۸ دی • آسمان کاملاً تاریک" },
+  ];
+  const evBox = document.getElementById("astro-events");
+  evBox.textContent = "";
+  events.forEach((ev) => {
+    const row = document.createElement("div");
+    row.className = "ev-row";
+    row.innerHTML = '<div class="ev-left"><svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.8L19 9.5l-5.2 1.7L12 16l-1.8-4.8L5 9.5l5.2-1.7L12 3z"/></svg><div><div class="ev-name">' + ev.name + '</div><div class="ev-date">' + ev.date + '</div></div></div>';
+    evBox.appendChild(row);
+  });
 }
 
 function renderCompare() {
@@ -2193,36 +2290,15 @@ function renderCompare() {
   const c2 = appData.cities.find((x) => x.id === compareCityId) || appData.cities[1] || appData.cities[0];
   const grid = document.getElementById("cmp-grid");
   grid.textContent = "";
-
   [c1, c2].forEach((c) => {
     const inf = decodeWeather(c.code, c.day, c.aqi, c.wind);
     const col = document.createElement("div");
     col.className = "cmp-col";
-
-    const nm = document.createElement("div");
-    nm.className = "cmp-name";
-    nm.textContent = c.name;
-
-    const tp = document.createElement("div");
-    tp.className = "cmp-temp";
-    tp.appendChild(makeTempSpan(c.temp));
-
-    const mt = document.createElement("div");
-    mt.className = "cmp-meta";
-    mt.append(inf.label, document.createElement("br"), "کمینه ", makeTempSpan(c.min), " / بیشینه ", makeTempSpan(c.max), document.createElement("br"), "باد " + c.wind + " | AQI " + c.aqi);
-
-    col.append(nm, tp, mt);
+    col.innerHTML = "<b>" + c.name + "</b><br><span class='t-ltr' style='font-size:22px;font-weight:700'>" + fmtTempText(c.temp) + "</span><br>" + inf.label + "<br>باد " + c.wind + " | AQI " + c.aqi;
     grid.appendChild(col);
   });
-  setTimeout(WeatherEngine.refreshColliders, 60);
 }
 
-document.getElementById("cmp-btn").addEventListener("click", () => {
-  const open = document.getElementById("cmp-card").classList.toggle("open");
-  document.getElementById("cmp-btn").classList.toggle("active", open);
-  if (open) renderCompare();
-  else setTimeout(WeatherEngine.refreshColliders, 60);
-});
 document.getElementById("cmp-select").addEventListener("change", (e) => {
   compareCityId = e.target.value;
   try { localStorage.setItem("tf_cmp_city", compareCityId); } catch {}
@@ -2234,149 +2310,161 @@ function renderCity(cityId) {
   try { localStorage.setItem("tf_city", cityId); } catch {}
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === cityId) || appData.cities[0];
-  document.querySelectorAll(".city-chip").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
+  document.querySelectorAll(".city-opt[data-id]").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
 
   const info = decodeWeather(c.code, c.day, c.aqi, c.wind);
   const activeScene = previewScene || info.scene;
   const isFrost = activeScene === "snow" || activeScene === "hail" || activeScene === "sleet" || c.temp <= 0;
-  applySceneVisual(activeScene, isFrost);
 
+  lastThemeCls = "theme-" + activeScene;
+  const isHighGfx = document.body.classList.contains("gfx-high");
+  document.body.className = lastThemeCls +
+    (displayMode === "dark" ? " mode-dark" : displayMode === "light" ? " mode-light" : "") +
+    (isFrost ? " wx-frost" : "") +
+    (isHighGfx ? " gfx-high" : "");
+  syncTopColor(lastThemeCls);
+  WeatherEngine.setScene(activeScene);
+
+  /* هیرو و هدر فشرده */
   document.getElementById("city-name").textContent = c.name;
   document.getElementById("date-sub").textContent = appData.dateFa;
-  document.getElementById("hero-icon-box").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-svg");
+  document.getElementById("hero-icon-box").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-mini-svg");
+  document.getElementById("cond-line").textContent = info.label;
 
   const tempEl = document.getElementById("temp-main");
   if (lastRenderedTemp !== null && lastRenderedTemp !== c.temp) {
     tempEl.classList.add("rolling");
-    setTimeout(() => {
-      tempEl.textContent = fmtTempText(c.temp);
-      tempEl.classList.remove("rolling");
-    }, 150);
+    setTimeout(() => { tempEl.textContent = fmtTempNoDeg(c.temp); tempEl.classList.remove("rolling"); }, 140);
   } else {
-    tempEl.textContent = fmtTempText(c.temp);
+    tempEl.textContent = fmtTempNoDeg(c.temp);
   }
   lastRenderedTemp = c.temp;
 
-  document.getElementById("sticky-city").textContent = c.name;
-  document.getElementById("sticky-cond").textContent = info.label;
-  const stTemp = document.getElementById("sticky-temp");
-  stTemp.textContent = "";
-  stTemp.appendChild(makeTempSpan(c.temp));
+  document.getElementById("ch-temp").textContent = fmtTempText(c.temp);
+  document.getElementById("ch-icon").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-mini-svg");
+  document.getElementById("ch-cond").textContent = info.label;
+  document.getElementById("ch-city").textContent = "• " + c.name;
 
-  document.getElementById("cond-line").textContent = info.label;
   const mm = document.getElementById("minmax-line");
   mm.textContent = "";
-  const hi = document.createElement("span");
-  hi.append("بیشینه ", makeTempSpan(c.max));
-  const lo = document.createElement("span");
-  lo.append("کمینه ", makeTempSpan(c.min));
-  mm.append(hi, lo);
+  const hi = document.createElement("span"); hi.append("بیشینه ", makeTempSpan(c.max));
+  const lo = document.createElement("span"); lo.append("کمینه ", makeTempSpan(c.min));
+  const fl = document.createElement("span"); fl.append("دمای حسی ", makeTempSpan(c.feels));
+  mm.append(hi, "•", lo, "•", fl);
 
   document.getElementById("wear-pill").textContent = getClothingTip(c, activeScene);
 
-  const aqiEl = document.getElementById("m-aqi");
-  animateCounter(aqiEl, lastRenderedAqi, c.aqi);
-  lastRenderedAqi = c.aqi;
-  const aq = aqiMeta(c.aqi);
-  document.getElementById("m-aqi-dot").style.background = aq.color;
-  document.getElementById("m-aqi-sub").textContent = aq.label;
+  /* نمودار بارش ۱۲ ساعته */
+  const maxPop = Math.max(...c.hourly.map((h) => h.p || 0));
+  document.getElementById("rain-title").textContent = maxPop >= 40 ? "احتمال بارش در ساعات آینده" : "آسمان پایدار در ساعات پیش‌رو";
+  document.getElementById("rain-sub").textContent = maxPop >= 40
+    ? "بیشترین احتمال بارش تا " + maxPop + "٪ در ۱۲ ساعت آینده"
+    : "احتمال بارش قابل‌توجهی ثبت نشده است";
 
-  const feelsEl = document.getElementById("m-feels");
-  feelsEl.textContent = "";
-  feelsEl.appendChild(makeTempSpan(c.feels));
-  document.getElementById("m-hum").textContent = c.hum + "٪";
-  document.getElementById("m-wind").textContent = String(c.wind);
-  startWindCompass(c.wdir, c.wind);
-  document.getElementById("m-wdir").textContent = "کیلومتر/ساعت | " + windDirFa(c.wdir || 0);
-  document.getElementById("m-sr").textContent = c.sr || "--:--";
-  document.getElementById("m-ss").textContent = c.ss || "--:--";
+  const rb = document.getElementById("rain-bars");
+  rb.textContent = "";
+  c.hourly.slice(0, 12).forEach((h, i) => {
+    const col = document.createElement("div");
+    col.className = "r-bar-col";
+    const bar = document.createElement("div");
+    bar.className = "r-bar" + (h.p >= 25 ? " active" : "");
+    bar.style.height = Math.max(14, Math.min(100, h.p)) + "%";
+    const lbl = document.createElement("div");
+    lbl.className = "r-lbl";
+    lbl.textContent = i % 3 === 0 ? h.t.slice(0, 2) : "";
+    col.append(bar, lbl);
+    rb.appendChild(col);
+  });
 
+  /* پیش‌بینی ساعتی */
   const hRow = document.getElementById("hourly-row");
   hRow.textContent = "";
   c.hourly.forEach((h, idx) => {
-    const hInfo = decodeWeather(h.c, h.d, 40, 0);
+    const hInfo = decodeWeather(h.c, h.d, 40, h.w);
     const item = document.createElement("div");
     item.className = "h-item";
-
-    const tDiv = document.createElement("div");
-    tDiv.className = "h-time";
-    tDiv.textContent = idx === 0 ? "اکنون" : h.t;
-
-    const svgWrap = document.createElement("div");
-    svgWrap.innerHTML = getWeatherSvg(hInfo.iconType, "h-svg");
-
-    const pDiv = document.createElement("div");
-    pDiv.className = "h-pop";
-    pDiv.textContent = h.p >= 15 ? h.p + "٪" : "";
-
-    const tmpDiv = document.createElement("div");
-    tmpDiv.className = "h-temp";
-    tmpDiv.appendChild(makeTempSpan(h.tmp));
-
+    const tDiv = document.createElement("div"); tDiv.className = "h-time"; tDiv.textContent = idx === 0 ? "اکنون" : h.t;
+    const svgWrap = document.createElement("div"); svgWrap.innerHTML = getWeatherSvg(hInfo.iconType, "h-svg");
+    const pDiv = document.createElement("div"); pDiv.className = "h-pop"; pDiv.textContent = h.p >= 15 ? h.p + "٪" : "";
+    const tmpDiv = document.createElement("div"); tmpDiv.className = "h-temp"; tmpDiv.appendChild(makeTempSpan(h.tmp));
     item.append(tDiv, svgWrap.firstChild, pDiv, tmpDiv);
     hRow.appendChild(item);
   });
 
+  /* پیش‌بینی روزهای آینده */
   const dList = document.getElementById("daily-list");
   dList.textContent = "";
   const weekMin = Math.min(...c.daily.map((d) => d.min));
   const weekMax = Math.max(...c.daily.map((d) => d.max));
   const span = Math.max(1, weekMax - weekMin);
-
   c.daily.forEach((d) => {
     const dInfo = decodeWeather(d.c, 1, 40, 0);
     const leftPct = Math.round(((d.min - weekMin) / span) * 100);
     const widthPct = Math.max(18, Math.round(((d.max - d.min) / span) * 100));
-
-    const row = document.createElement("div");
-    row.className = "d-row";
-
-    const dayDiv = document.createElement("div");
-    dayDiv.textContent = d.day;
-
-    const mid = document.createElement("div");
-    mid.className = "d-mid";
-    const sWrap = document.createElement("div");
-    sWrap.innerHTML = getWeatherSvg(dInfo.iconType, "d-svg");
-    const pop = document.createElement("span");
-    pop.className = "d-pop";
-    pop.textContent = d.p >= 15 ? d.p + "٪" : "";
+    const row = document.createElement("div"); row.className = "d-row";
+    const dayDiv = document.createElement("div"); dayDiv.textContent = d.day;
+    const mid = document.createElement("div"); mid.className = "d-mid";
+    const sWrap = document.createElement("div"); sWrap.innerHTML = getWeatherSvg(dInfo.iconType, "d-svg");
+    const pop = document.createElement("span"); pop.className = "d-pop"; pop.textContent = d.p >= 15 ? d.p + "٪" : "";
     mid.append(sWrap.firstChild, pop);
-
-    const temps = document.createElement("div");
-    temps.className = "d-temps";
-    const minS = makeTempSpan(d.min);
-    minS.style.opacity = "0.75";
-    const barW = document.createElement("div");
-    barW.className = "bar-wrap";
-    const barF = document.createElement("div");
-    barF.className = "bar-fill";
-    barF.style.marginLeft = leftPct + "%";
-    barF.style.width = Math.min(100 - leftPct, widthPct) + "%";
+    const temps = document.createElement("div"); temps.className = "d-temps";
+    const minS = makeTempSpan(d.min); minS.style.opacity = "0.75";
+    const barW = document.createElement("div"); barW.className = "bar-wrap";
+    const barF = document.createElement("div"); barF.className = "bar-fill";
+    barF.style.marginLeft = leftPct + "%"; barF.style.width = Math.min(100 - leftPct, widthPct) + "%";
     barW.appendChild(barF);
-    const maxS = makeTempSpan(d.max);
-    temps.append(minS, barW, maxS);
-
+    temps.append(minS, barW, makeTempSpan(d.max));
     row.append(dayDiv, mid, temps);
     dList.appendChild(row);
   });
 
-  if (document.getElementById("cmp-card").classList.contains("open")) renderCompare();
-  setTimeout(WeatherEngine.refreshColliders, 70);
+  /* تب ۲: جزئیات هندسی */
+  document.getElementById("d-hum").textContent = c.hum + "٪";
+  document.getElementById("hum-wave").style.height = Math.max(15, Math.min(92, c.hum)) + "%";
+  document.getElementById("d-dew").textContent = "نقطه شبنم " + fmtTempText(c.dew);
+
+  document.getElementById("d-aqi").textContent = String(c.aqi);
+  const aq = aqiMeta(c.aqi);
+  document.getElementById("d-aqi-dot").style.background = aq.color;
+  document.getElementById("d-aqi-sub").textContent = aq.label;
+
+  document.getElementById("d-pop").textContent = c.pop + "٪";
+  document.getElementById("pop-ring").style.strokeDashoffset = String(Math.round(264 * (1 - c.pop / 100)));
+
+  document.getElementById("d-precip").textContent = String(c.precip);
+  document.getElementById("d-press").textContent = String(c.press);
+  const pressNorm = Math.max(0.1, Math.min(1, (c.press - 950) / 100));
+  document.getElementById("press-ring").style.strokeDashoffset = String(Math.round(264 * (1 - pressNorm * 0.75)));
+
+  document.getElementById("d-cloud").textContent = c.cloud + "٪";
+  document.getElementById("d-wind").textContent = String(c.wind);
+  startWindCompass(c.wdir, c.wind);
+  document.getElementById("d-wdir").textContent = "کیلومتر/ساعت | " + windDirFa(c.wdir);
+
+  const dlH = Math.floor((c.daylightSec || 36600) / 3600);
+  const dlM = Math.round(((c.daylightSec || 36600) % 3600) / 60);
+  const snH = Math.floor((c.sunshineSec || 24000) / 3600);
+  document.getElementById("d-daylight").textContent = dlH + "س " + dlM + "د";
+  document.getElementById("d-sunshine").textContent = "آفتاب مفید: " + snH + " ساعت";
+
+  /* تب ۳ و تب ۴ */
+  renderActivities(c, activeScene);
+  renderAstro(c);
+  renderCompare();
 }
 
-function buildCityBar() {
-  const bar = document.getElementById("city-bar");
+function buildCityMenu() {
+  const grid = document.getElementById("city-grid");
   const sel = document.getElementById("cmp-select");
-  bar.textContent = "";
+  grid.textContent = "";
   sel.textContent = "";
   appData.cities.forEach((c) => {
     const btn = document.createElement("button");
-    btn.className = "city-chip";
+    btn.className = "city-opt";
     btn.dataset.id = c.id;
     btn.textContent = c.name;
-    btn.onclick = () => renderCity(c.id);
-    bar.appendChild(btn);
+    btn.onclick = () => { renderCity(c.id); closeMenuSheet(); };
+    grid.appendChild(btn);
 
     const opt = document.createElement("option");
     opt.value = c.id;
@@ -2418,18 +2506,18 @@ document.getElementById("quick-report-btn").addEventListener("click", async () =
   } catch {}
 });
 
+/* مودال حریم خصوصی */
 const pModal = document.getElementById("privacy-modal");
 function closePrivacy() {
   pModal.classList.remove("open");
   try { localStorage.setItem("tf_privacy_v2", "1"); } catch {}
 }
-document.getElementById("privacy-btn").addEventListener("click", () => pModal.classList.add("open"));
+document.getElementById("privacy-btn").addEventListener("click", () => { closeMenuSheet(); pModal.classList.add("open"); });
 document.getElementById("privacy-close").addEventListener("click", closePrivacy);
 pModal.addEventListener("click", (e) => { if (e.target === pModal) closePrivacy(); });
-try {
-  if (!localStorage.getItem("tf_privacy_v2")) setTimeout(() => pModal.classList.add("open"), 450);
-} catch {}
+try { if (!localStorage.getItem("tf_privacy_v2")) setTimeout(() => pModal.classList.add("open"), 450); } catch {}
 
+/* پنل مدیریت مخفی */
 const admModal = document.getElementById("admin-modal");
 const admLoginView = document.getElementById("admin-login-view");
 const admPanelView = document.getElementById("admin-panel-view");
@@ -2529,6 +2617,7 @@ document.getElementById("copy-ids-btn").addEventListener("click", async () => {
 });
 
 async function openAdminModal() {
+  closeMenuSheet();
   admLoginErr.textContent = "";
   admActionMsg.textContent = "";
   admModal.classList.add("open");
@@ -2569,10 +2658,7 @@ async function submitAdminLogin() {
       body: JSON.stringify({ password }),
     });
     const json = await res.json();
-    if (!res.ok || !json.ok) {
-      admLoginErr.textContent = json.error || "ورود ناموفق بود.";
-      return;
-    }
+    if (!res.ok || !json.ok) { admLoginErr.textContent = json.error || "ورود ناموفق بود."; return; }
     adminToken = json.token;
     sessionStorage.setItem("tf_adm_tok", adminToken);
     admLoginView.style.display = "none";
@@ -2580,9 +2666,7 @@ async function submitAdminLogin() {
     renderAdminStats(json.status);
     buildQualityButtons();
     buildFxTestButtons();
-  } catch {
-    admLoginErr.textContent = "خطا در ارتباط با سرور.";
-  }
+  } catch { admLoginErr.textContent = "خطا در ارتباط با سرور."; }
 }
 
 document.getElementById("admin-login-btn").addEventListener("click", submitAdminLogin);
@@ -2591,10 +2675,7 @@ admPassInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitA
 document.getElementById("admin-refresh-btn").addEventListener("click", async () => {
   admActionMsg.textContent = "در حال دریافت دیتای زنده...";
   try {
-    const res = await fetch("/api/admin/refresh", {
-      method: "POST",
-      headers: { "X-Admin-Token": adminToken },
-    });
+    const res = await fetch("/api/admin/refresh", { method: "POST", headers: { "X-Admin-Token": adminToken } });
     const json = await res.json();
     if (json.ok && json.data) {
       appData = json.data;
@@ -2603,12 +2684,8 @@ document.getElementById("admin-refresh-btn").addEventListener("click", async () 
       renderCity(selectedCityId);
       renderAdminStats(json.status);
       admActionMsg.textContent = "اطلاعات با موفقیت به‌روزرسانی شد.";
-    } else {
-      admActionMsg.textContent = json.error || "به‌روزرسانی انجام نشد.";
-    }
-  } catch {
-    admActionMsg.textContent = "خطا در ارتباط.";
-  }
+    } else admActionMsg.textContent = json.error || "به‌روزرسانی انجام نشد.";
+  } catch { admActionMsg.textContent = "خطا در ارتباط."; }
 });
 
 async function saveAdminNotice(text) {
@@ -2624,17 +2701,11 @@ async function saveAdminNotice(text) {
       setNoticeUI(json.notice);
       document.getElementById("admin-notice-input").value = json.notice;
       admActionMsg.textContent = json.notice ? "اعلان ثبت شد." : "اعلان حذف شد.";
-    } else {
-      admActionMsg.textContent = json.error || "ذخیره انجام نشد.";
-    }
-  } catch {
-    admActionMsg.textContent = "خطا در ارتباط.";
-  }
+    } else admActionMsg.textContent = json.error || "ذخیره انجام نشد.";
+  } catch { admActionMsg.textContent = "خطا در ارتباط."; }
 }
 
-document.getElementById("admin-notice-save").addEventListener("click", () => {
-  saveAdminNotice(document.getElementById("admin-notice-input").value);
-});
+document.getElementById("admin-notice-save").addEventListener("click", () => saveAdminNotice(document.getElementById("admin-notice-input").value));
 document.getElementById("admin-notice-clear").addEventListener("click", () => saveAdminNotice(""));
 document.getElementById("admin-logout-btn").addEventListener("click", () => {
   adminToken = "";
@@ -2644,7 +2715,7 @@ document.getElementById("admin-logout-btn").addEventListener("click", () => {
 
 if (appData && Array.isArray(appData.cities)) {
   try { localStorage.setItem("tf_cache", JSON.stringify(appData)); } catch {}
-  buildCityBar();
+  buildCityMenu();
   document.getElementById("upd-time").textContent = "آپدیت " + appData.updatedAt;
   renderCity(selectedCityId);
 }
@@ -2700,7 +2771,7 @@ async function handleBotUpdate(env, update, appUrl) {
       chat_id: msg.chat.id,
       text:
         "🌤 <b>هواشناسی زنده شهرهای فارس</b>\n\n" +
-        "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، مقایسه شهرها و شاخص آلودگی هوا، روی دکمه زیر بزنید.\n\n" +
+        "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، جزئیات کامل، امتیاز فعالیت‌ها و نجوم، روی دکمه زیر بزنید.\n\n" +
         "🔒 <b>بیانیه حریم خصوصی و امنیت شما:</b>\n" +
         "• هیچ دسترسی به دوربین، میکروفون، مخاطبین یا موقعیت مکانی (GPS) شما نداریم.\n" +
         "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) است.\n\n" +
@@ -2738,7 +2809,7 @@ async function handleBaleUpdate(env, update, appUrl) {
       chat_id: msg.chat.id,
       text:
         "🌤 هواشناسی زنده شهرهای فارس\n\n" +
-        "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، مقایسه شهرها و شاخص آلودگی هوا، روی دکمه زیر بزنید.\n\n" +
+        "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، جزئیات کامل، امتیاز فعالیت‌ها و نجوم، روی دکمه زیر بزنید.\n\n" +
         "🔒 بیانیه حریم خصوصی و امنیت شما:\n" +
         "• هیچ دسترسی به دوربین، میکروفون، مخاطبین یا موقعیت مکانی (GPS) شما نداریم.\n" +
         "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) است.\n\n" +
