@@ -21,6 +21,7 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v11";
 const KV_DATA_KEY = "miniapp_data_v11";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
+const KV_USERS_KEY = "miniapp_users_v1";
 
 const ADMIN_MAX_FAILS = 5;
 const ADMIN_LOCK_MS = 15 * 60 * 1000;
@@ -31,6 +32,7 @@ const memBruteMap = new Map();
 let memWeatherCache = null;
 let inFlightWeather = null;
 let memNotice = null;
+let memUsersStats = null;
 let isolateReqCount = 0;
 
 function timingSafeEqual(a, b) {
@@ -80,13 +82,19 @@ async function verifyBoundToken(secret, scope, fp, token) {
 }
 
 async function verifyTelegramInitData(initData, botToken) {
-  if (!initData || !botToken) return { valid: false };
+  if (!initData || !botToken) return { valid: false, userId: null };
   try {
     const params = new URLSearchParams(initData);
     const hash = params.get("hash");
     const authDate = Number(params.get("auth_date") || "0");
-    if (!hash || !authDate) return { valid: false };
-    if (Math.abs(Math.floor(Date.now() / 1000) - authDate) > 7200) return { valid: false };
+    if (!hash || !authDate) return { valid: false, userId: null };
+    if (Math.abs(Math.floor(Date.now() / 1000) - authDate) > 7200) return { valid: false, userId: null };
+
+    let userId = null;
+    try {
+      const userObj = JSON.parse(params.get("user") || "{}");
+      if (userObj && userObj.id) userId = String(userObj.id);
+    } catch {}
 
     params.delete("hash");
     const dataCheckString = [...params.entries()]
@@ -96,9 +104,9 @@ async function verifyTelegramInitData(initData, botToken) {
 
     const secretKey = await hmacSha256Raw("WebAppData", botToken);
     const computedHash = bufToHex(await hmacSha256Raw(secretKey, dataCheckString));
-    return { valid: timingSafeEqual(computedHash, hash) };
+    return { valid: timingSafeEqual(computedHash, hash), userId };
   } catch {
-    return { valid: false };
+    return { valid: false, userId: null };
   }
 }
 
@@ -114,6 +122,76 @@ function checkRateLimit(key, maxPerMin = 40) {
   }
   memRateMap.set(key, rec);
   return rec.count <= maxPerMin;
+}
+
+/* ==================== سیستم آمار و آیدی عددی کاربران ==================== */
+async function loadUsersStats(env) {
+  if (memUsersStats) return memUsersStats;
+  const fallback = { tg: {}, bale: {}, webVisits: 0 };
+  if (env.BOT_KV) {
+    try {
+      const raw = await env.BOT_KV.get(KV_USERS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        memUsersStats = {
+          tg: parsed.tg && typeof parsed.tg === "object" ? parsed.tg : {},
+          bale: parsed.bale && typeof parsed.bale === "object" ? parsed.bale : {},
+          webVisits: Number(parsed.webVisits || 0),
+        };
+        return memUsersStats;
+      }
+    } catch {}
+  }
+  memUsersStats = fallback;
+  return memUsersStats;
+}
+
+async function trackUserVisit(env, platform, rawUid) {
+  const stats = await loadUsersStats(env);
+  let changed = false;
+  const now = Math.floor(Date.now() / 1000);
+
+  if (platform === "tg" || platform === "bale") {
+    const uid = String(rawUid || "").replace(/[^\d]/g, "").slice(0, 20);
+    if (uid) {
+      const bucket = stats[platform];
+      const prev = bucket[uid] || 0;
+      if (!prev || now - prev > 3600) {
+        if (Object.keys(bucket).length < 5000 || bucket[uid]) {
+          bucket[uid] = now;
+          changed = true;
+        }
+      }
+    }
+  } else if (platform === "web") {
+    stats.webVisits = (stats.webVisits || 0) + 1;
+    changed = true;
+  }
+
+  if (changed && env.BOT_KV) {
+    try {
+      await env.BOT_KV.put(KV_USERS_KEY, JSON.stringify(stats));
+    } catch {}
+  }
+  return stats;
+}
+
+function summarizeUsersStats(stats) {
+  const tgIds = Object.keys(stats?.tg || {}).sort((a, b) => (stats.tg[b] || 0) - (stats.tg[a] || 0));
+  const baleIds = Object.keys(stats?.bale || {}).sort((a, b) => (stats.bale[b] || 0) - (stats.bale[a] || 0));
+  return {
+    tgCount: tgIds.length,
+    baleCount: baleIds.length,
+    totalUsers: tgIds.length + baleIds.length,
+    webVisits: Number(stats?.webVisits || 0),
+    tgIds: tgIds.slice(0, 300),
+    baleIds: baleIds.slice(0, 300),
+  };
+}
+
+function isAdminNumericId(cfg, uid) {
+  if (!cfg.ADMIN_IDS.length || !uid) return false;
+  return cfg.ADMIN_IDS.includes(String(uid).trim());
 }
 
 async function getAdminLockState(env, ip) {
@@ -198,6 +276,10 @@ function getConfig(env) {
   const webhookSecret = String(env.WEBHOOK_SECRET || "").trim();
   const baleSecret = String(env.BALE_WEBHOOK_SECRET || webhookSecret).trim();
   const adminPass = String(env.ADMIN_PASS || "").trim();
+  const adminIds = String(env.ADMIN_ID || "")
+    .split(/[,\s]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
   const signingKey = webhookSecret || botToken || adminPass || "ephemeral-node-key";
   return {
     BOT_TOKEN: botToken,
@@ -205,6 +287,7 @@ function getConfig(env) {
     WEBHOOK_SECRET: webhookSecret,
     BALE_SECRET: baleSecret,
     ADMIN_PASS: adminPass,
+    ADMIN_IDS: adminIds,
     SIGNING_KEY: signingKey,
     ADMIN_SIGNING_KEY: adminPass ? `${adminPass}:${signingKey}` : "",
   };
@@ -584,42 +667,23 @@ body.mode-light{
   --fg:#0f172a;--muted:#475569;--accent:#0284c7;--divider:rgba(15,23,42,0.08);
 }
 
-/* لایه‌های پس‌زمینه شیدر WebGL و ذرات 2D */
-#gl-bg,#fx-fg{
-  position:fixed;inset:0;width:100%;height:100%;
-  pointer-events:none;display:block;
-}
+#gl-bg,#fx-fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 #gl-bg{z-index:0}
 #fx-fg{z-index:1}
 
-/* افکت شیشه‌ای واقعی فقط در سطح گرافیک بالا */
-body.gfx-high .glass{
-  backdrop-filter:blur(14px) saturate(135%);
-  -webkit-backdrop-filter:blur(14px) saturate(135%);
-}
-/* افکت یخ‌زدگی ظریف روی لبه کارت‌ها در دمای زیر صفر یا برفی */
-body.wx-frost .glass{
-  border-top-color:rgba(224,242,254,0.82);
-  box-shadow:inset 0 2px 10px rgba(224,242,254,0.24),0 8px 24px rgba(0,0,0,0.08);
-}
-/* بازتاب نور صاعقه روی لبه کارت‌ها */
-body.wx-flash .glass{
-  border-top-color:rgba(224,242,254,0.92);
-  box-shadow:inset 0 1px 14px rgba(186,230,253,0.34);
-}
+body.gfx-high .glass{backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%)}
+body.wx-frost .glass{border-top-color:rgba(224,242,254,0.82);box-shadow:inset 0 2px 10px rgba(224,242,254,0.24),0 8px 24px rgba(0,0,0,0.08)}
+body.wx-flash .glass{border-top-color:rgba(224,242,254,0.92);box-shadow:inset 0 1px 14px rgba(186,230,253,0.34)}
 
 .t-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
 
-/* هدر فشرده شناور هنگام اسکرول (ایده ۱۰) */
 .sticky-bar{
   position:fixed;top:0;left:0;right:0;z-index:25;
   display:flex;align-items:center;justify-content:space-between;
   max-width:480px;margin:0 auto;padding:10px 16px;
-  background:rgba(10,18,32,0.58);
-  border-bottom:1px solid var(--border);
+  background:rgba(10,18,32,0.58);border-bottom:1px solid var(--border);
   transform:translateY(-110%);opacity:0;
-  transition:transform .32s var(--ease-out),opacity .26s ease;
-  pointer-events:none;
+  transition:transform .32s var(--ease-out),opacity .26s ease;pointer-events:none;
 }
 body.gfx-high .sticky-bar{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 body.mode-light .sticky-bar{background:rgba(248,250,252,0.86)}
@@ -697,7 +761,6 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 .hero-temp-wrap{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 4px}
 .hero-svg{width:58px;height:58px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.16))}
 
-/* شمارشگر عمودی نرم دما (ایده ۸) */
 .temp-roll-wrap{height:78px;overflow:hidden;display:inline-flex;align-items:center}
 .temp-main{
   font-size:74px;font-weight:200;line-height:1;letter-spacing:-2px;
@@ -745,11 +808,7 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 .d-pop{font-size:11px;color:var(--accent);font-weight:600;min-width:28px}
 .d-temps{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
 .bar-wrap{width:58px;height:4.5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}
-.bar-fill{
-  height:100%;border-radius:99px;
-  background:linear-gradient(90deg,#38bdf8,#facc15);
-  transition:margin-left .5s var(--ease-out),width .5s var(--ease-out);
-}
+.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#38bdf8,#facc15);transition:margin-left .5s var(--ease-out),width .5s var(--ease-out)}
 
 .metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .m-box{padding:13px 14px}
@@ -758,20 +817,10 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 .m-sub{font-size:11.5px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px}
 .aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 
-/* قطب‌نمای فنری باد (ایده ۹) */
-.compass-dial{
-  width:24px;height:24px;border-radius:50%;border:1px solid var(--border);
-  display:inline-flex;align-items:center;justify-content:center;
-}
-.compass-needle{
-  width:14px;height:14px;
-  transition:transform .75s var(--ease-spring);
-}
+.compass-dial{width:24px;height:24px;border-radius:50%;border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center}
+.compass-needle{width:14px;height:14px;transition:transform .75s var(--ease-spring)}
 
-.sun-strip{
-  display:flex;justify-content:space-around;align-items:center;
-  padding:12px 16px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
-}
+.sun-strip{display:flex;justify-content:space-around;align-items:center;padding:12px 16px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .sun-item{display:flex;align-items:center;gap:7px}
 .sun-lbl{font-size:12px;color:var(--muted);font-weight:500}
 
@@ -787,60 +836,42 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
   background:var(--chip);border:1px solid var(--border);color:var(--fg);
   text-decoration:none;padding:0 14px;border-radius:999px;font-weight:600;font-size:12px;
 }
-.copyright{
-  text-align:center;font-size:11px;color:var(--muted);opacity:0.78;
-  padding:8px 6px 4px;line-height:1.6;cursor:pointer;
-}
+.copyright{text-align:center;font-size:11px;color:var(--muted);opacity:0.78;padding:8px 6px 4px;line-height:1.6;cursor:pointer}
 
-/* مودال‌ها */
-.modal-bg{
-  position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);
-  display:none;align-items:center;justify-content:center;padding:16px;
-}
+.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:center;justify-content:center;padding:16px}
 .modal-bg.open{display:flex}
 .modal-box{
   width:100%;max-width:410px;max-height:88vh;overflow-y:auto;
-  background:#0f172a;color:#f8fafc;
-  border:1px solid rgba(255,255,255,0.14);border-radius:24px;padding:20px;
+  background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);border-radius:24px;padding:20px;
   box-shadow:0 24px 50px rgba(0,0,0,0.48);
 }
 body.mode-light .modal-box{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,0.12)}
 .modal-title{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .title-grp{display:inline-flex;align-items:center;gap:8px}
-.shield-badge{
-  display:inline-flex;align-items:center;justify-content:center;
-  width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.16);color:#10b981;
-}
+.shield-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:rgba(16,185,129,0.16);color:#10b981}
 .modal-intro{font-size:12.5px;line-height:1.75;opacity:0.86;margin-bottom:10px}
 .modal-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.72;opacity:0.92}
-.modal-close{
-  margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;
-  background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
-}
-.modal-sec{
-  margin-top:10px;width:100%;min-height:38px;padding:8px;border-radius:12px;
-  border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;
-  font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
-}
-.adm-input{
-  width:100%;min-height:42px;padding:10px 12px;border-radius:12px;
-  border:1px solid rgba(148,163,184,0.34);background:rgba(15,23,42,0.28);color:inherit;
-  font-family:inherit;font-size:13px;margin-top:6px;outline:none;
-}
+.modal-close{margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.modal-sec{margin-top:10px;width:100%;min-height:38px;padding:8px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.adm-input{width:100%;min-height:42px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.34);background:rgba(15,23,42,0.28);color:inherit;font-family:inherit;font-size:13px;margin-top:6px;outline:none}
 body.mode-light .adm-input{background:#f1f5f9}
 .adm-err{color:#f87171;font-size:12px;margin-top:6px;min-height:18px}
 .adm-stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:12px}
 .adm-tile{background:rgba(148,163,184,0.12);border-radius:12px;padding:9px 10px;line-height:1.6}
-.adm-sec-title{font-size:12.5px;font-weight:700;margin:14px 0 8px;opacity:0.9}
+.adm-sec-title{font-size:12.5px;font-weight:700;margin:14px 0 8px;opacity:0.9;display:flex;align-items:center;justify-content:space-between}
 .fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.fx-test-btn{
-  min-height:36px;padding:6px 5px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);
-  background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
-}
+.fx-test-btn{min-height:36px;padding:6px 5px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .fx-test-btn.active{background:#2563eb;color:#fff;border-color:transparent}
 .adm-row{display:flex;gap:8px;margin-top:8px}
 .adm-row button{flex:1;margin-top:0}
+.ids-box{
+  max-height:120px;overflow-y:auto;background:rgba(148,163,184,0.10);
+  border:1px solid rgba(148,163,184,0.2);border-radius:12px;padding:8px 10px;
+  font-size:11.5px;line-height:1.7;direction:ltr;text-align:left;user-select:text;-webkit-user-select:text;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.copy-mini{background:rgba(37,99,235,0.22);color:#93c5fd;border:none;border-radius:8px;padding:3px 9px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 </style>
 </head>
 <body class="theme-clear-day">
@@ -858,7 +889,6 @@ body.mode-light .adm-input{background:#f1f5f9}
   </defs>
 </svg>
 
-<!-- هدر فشرده هنگام اسکرول -->
 <header class="sticky-bar" id="sticky-bar" aria-hidden="true">
   <div class="sticky-left">
     <span class="sticky-city" id="sticky-city">شیراز</span>
@@ -1020,9 +1050,8 @@ body.mode-light .adm-input{background:#f1f5f9}
     <div class="modal-intro">حفظ حریم خصوصی و امنیت داده‌های شما اولویت اصلی ماست:</div>
     <ul class="modal-list">
       <li>• <b>عدم دسترسی به سخت‌افزار:</b> هیچ دسترسی به دوربین، میکروفون، مخاطبین، پیام‌ها، گالری یا موقعیت مکانی (GPS) شما نداریم.</li>
-      <li>• <b>عدم جمع‌آوری داده:</b> هیچ اطلاعات هویتی یا شماره تلفنی روی سرور ذخیره نمی‌شود.</li>
-      <li>• <b>ذخیره‌سازی محلی:</b> تنها شهر انتخابی و تنظیمات نمایش روی حافظه گوشی شما می‌ماند.</li>
-      <li>• <b>ارتباط امن:</b> تمام ارتباطات رمزنگاری‌شده (HTTPS) و بدون ردیاب است.</li>
+      <li>• <b>ذخیره‌سازی محلی:</b> شهر انتخابی و تنظیمات نمایش روی حافظه گوشی شما می‌ماند.</li>
+      <li>• <b>ارتباط امن:</b> تمام ارتباطات رمزنگاری‌شده (HTTPS) است.</li>
     </ul>
     <button class="modal-close" id="privacy-close" type="button">متوجه شدم</button>
   </div>
@@ -1048,6 +1077,12 @@ body.mode-light .adm-input{background:#f1f5f9}
 
     <div id="admin-panel-view" style="display:none">
       <div class="adm-stat" id="admin-stats"></div>
+
+      <div class="adm-sec-title">
+        <span>آیدی عددی کاربران (تلگرام / بله)</span>
+        <button class="copy-mini" id="copy-ids-btn" type="button">کپی لیست</button>
+      </div>
+      <div class="ids-box" id="admin-ids-box">در حال بارگذاری...</div>
 
       <div class="adm-row">
         <button class="modal-close" id="admin-refresh-btn" type="button">به‌روزرسانی زنده هوا</button>
@@ -1135,6 +1170,7 @@ let lastRenderedAqi = null;
 let windJitterTimer = 0;
 let baseWindDir = 0;
 let baseWindSpeed = 0;
+let trackedSession = false;
 
 if (!appData) {
   try {
@@ -1179,6 +1215,33 @@ function syncTopColor(themeCls) {
   } catch {}
 }
 
+function sendVisitTrack() {
+  if (trackedSession) return;
+  let platform = "web";
+  let uid = "";
+  let initData = "";
+  if (window.Telegram?.WebApp?.initDataUnsafe?.user?.id) {
+    platform = "tg";
+    uid = String(window.Telegram.WebApp.initDataUnsafe.user.id);
+    initData = window.Telegram.WebApp.initData || "";
+  } else if (window.Bale?.WebApp?.initDataUnsafe?.user?.id) {
+    platform = "bale";
+    uid = String(window.Bale.WebApp.initDataUnsafe.user.id);
+  } else if (IS_BALE_HOST) {
+    platform = "bale";
+  }
+  trackedSession = true;
+  fetch("/api/track", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Page-Token": PAGE_TOKEN,
+      ...(initData ? { "X-Tg-Init-Data": initData } : {}),
+    },
+    body: JSON.stringify({ platform, uid }),
+  }).catch(() => {});
+}
+
 function initHostApp() {
   if (window.Telegram?.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
   if (window.Bale?.WebApp) {
@@ -1186,8 +1249,10 @@ function initHostApp() {
     const chLink = document.getElementById("ch-link");
     if (chLink) chLink.href = "https://ble.ir/TatiliFars";
   }
+  sendVisitTrack();
 }
 initHostApp();
+setTimeout(sendVisitTrack, 900);
 
 function setNoticeUI(txt) {
   const box = document.getElementById("notice-banner");
@@ -1202,9 +1267,6 @@ function setNoticeUI(txt) {
 }
 setNoticeUI(INITIAL_NOTICE);
 
-/* =====================================================================
-   موتور ترکیبی WebGL Volumetric Shader + 2D Physics Particles + Auto-FPS
-   ===================================================================== */
 const WeatherEngine = (() => {
   const glCanvas = document.getElementById("gl-bg");
   const fxCanvas = document.getElementById("fx-fg");
@@ -1216,7 +1278,6 @@ const WeatherEngine = (() => {
     0: { name: "سبک", glScale: 0.32, dprMax: 0.85, density: 0.25, fpsCap: 30, useGl: false, splashes: false },
   };
 
-  /* پارامترهای شیدر برای هر ۱۱ وضعیت هوا (برای گذار نرم ۰.۸ ثانیه‌ای) */
   const SCENE_PARAMS = {
     "clear-day":    { top:[0.05,0.27,0.59], mid:[0.15,0.45,0.83], bot:[0.40,0.69,0.96], cloud:0.14, fog:0.06, sun:0.95, storm:0.0, dust:0.0, spd:0.16 },
     "clear-night":  { top:[0.02,0.03,0.08], mid:[0.04,0.08,0.19], bot:[0.09,0.16,0.33], cloud:0.06, fog:0.04, sun:0.00, storm:0.0, dust:0.0, spd:0.10 },
@@ -1344,7 +1405,7 @@ const WeatherEngine = (() => {
         "  }",
         "  gl_FragColor=vec4(clamp(col,0.0,1.0),1.0);",
         "}"
-      ].join("\n");
+      ].join("\\n");
 
       function compile(type, src) {
         const sh = gl.createShader(type);
@@ -1459,8 +1520,7 @@ const WeatherEngine = (() => {
   function spawnSplash(x, y, heavy) {
     if (!TIER_CFG[tier].splashes || splashes.length > (tier === 2 ? 36 : 18)) return;
     splashes.push({ type: "ring", x, y, r: 1.5, maxR: heavy ? rand(10, 15) : rand(7, 11), life: 0, maxLife: rand(0.22, 0.32) });
-    const count = heavy ? 2 : 2;
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < 2; i++) {
       splashes.push({
         type: "dot", x: x + rand(-1.5, 1.5), y: y - 1,
         vx: (i === 0 ? -1 : 1) * rand(18, 46),
@@ -1556,7 +1616,6 @@ const WeatherEngine = (() => {
     }
     if (flashVal > 0) {
       flashVal = Math.max(0, flashVal - dt * 2.8);
-      /* چشمک دوتایی واقعی پشت ابر */
       const pulse = flashVal > 0.65 ? 1 : flashVal > 0.45 ? 0.25 : flashVal > 0.22 ? 0.78 : flashVal * 2;
       document.body.classList.toggle("wx-flash", pulse > 0.55);
     } else {
@@ -1917,7 +1976,6 @@ function aqiMeta(aqi) {
   return { label: "بسیار ناسالم", color: "#a855f7" };
 }
 
-/* انیمیشن شمارش نرم عدد AQI */
 function animateCounter(el, fromVal, toVal) {
   if (fromVal === null || fromVal === toVal) { el.textContent = String(toVal); return; }
   const start = performance.now();
@@ -1931,7 +1989,6 @@ function animateCounter(el, fromVal, toVal) {
   requestAnimationFrame(tick);
 }
 
-/* لرزش ظریف قطب‌نمای باد متناسب با سرعت باد واقعی */
 function startWindCompass(deg, speed) {
   baseWindDir = deg || 0;
   baseWindSpeed = speed || 0;
@@ -2015,7 +2072,6 @@ function renderCity(cityId) {
   document.getElementById("date-sub").textContent = appData.dateFa;
   document.getElementById("hero-icon-box").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-svg");
 
-  /* انیمیشن عمودی تغییر دما */
   const tempEl = document.getElementById("temp-main");
   if (lastRenderedTemp !== null && lastRenderedTemp !== c.temp) {
     tempEl.classList.add("rolling");
@@ -2028,7 +2084,6 @@ function renderCity(cityId) {
   }
   lastRenderedTemp = c.temp;
 
-  /* همگام‌سازی هدر فشرده اسکرول */
   document.getElementById("sticky-city").textContent = c.name;
   document.getElementById("sticky-cond").textContent = info.label;
   const stTemp = document.getElementById("sticky-temp");
@@ -2046,7 +2101,6 @@ function renderCity(cityId) {
 
   document.getElementById("wear-pill").textContent = getClothingTip(c, activeScene);
 
-  /* شاخص آلودگی هوا */
   const aqiEl = document.getElementById("m-aqi");
   animateCounter(aqiEl, lastRenderedAqi, c.aqi);
   lastRenderedAqi = c.aqi;
@@ -2064,7 +2118,6 @@ function renderCity(cityId) {
   document.getElementById("m-sr").textContent = c.sr || "--:--";
   document.getElementById("m-ss").textContent = c.ss || "--:--";
 
-  /* پیش‌بینی ساعتی */
   const hRow = document.getElementById("hourly-row");
   hRow.textContent = "";
   c.hourly.forEach((h, idx) => {
@@ -2091,7 +2144,6 @@ function renderCity(cityId) {
     hRow.appendChild(item);
   });
 
-  /* پیش‌بینی روزهای آینده */
   const dList = document.getElementById("daily-list");
   dList.textContent = "";
   const weekMin = Math.min(...c.daily.map((d) => d.min));
@@ -2193,7 +2245,6 @@ document.getElementById("quick-report-btn").addEventListener("click", async () =
   } catch {}
 });
 
-/* مودال حریم خصوصی */
 const pModal = document.getElementById("privacy-modal");
 function closePrivacy() {
   pModal.classList.remove("open");
@@ -2206,7 +2257,7 @@ try {
   if (!localStorage.getItem("tf_privacy_v2")) setTimeout(() => pModal.classList.add("open"), 450);
 } catch {}
 
-/* پنل مدیریت مخفی */
+/* پنل مدیریت مخفی + آمار کاربران */
 const admModal = document.getElementById("admin-modal");
 const admLoginView = document.getElementById("admin-login-view");
 const admPanelView = document.getElementById("admin-panel-view");
@@ -2268,12 +2319,15 @@ function renderAdminStats(st) {
   if (!st) return;
   lastAdminStatus = st;
   const g = WeatherEngine.getInfo();
+  const u = st.users || { tgCount: 0, baleCount: 0, totalUsers: 0, webVisits: 0, tgIds: [], baleIds: [] };
   const el = document.getElementById("admin-stats");
   el.textContent = "";
   const tiles = [
-    ["آخرین آپدیت", (st.updatedAt || "-") + " (" + (st.cacheSource || "-") + ")"],
+    ["کاربران تلگرام", String(u.tgCount) + " نفر"],
+    ["کاربران بله", String(u.baleCount) + " نفر"],
+    ["مجموع کاربران", String(u.totalUsers) + " نفر (وب: " + u.webVisits + ")"],
     ["گرافیک زنده", g.tierName + " | " + g.fps + " FPS" + (g.webgl ? " (GL)" : "")],
-    ["درخواست نود", String(st.requests || 0)],
+    ["آخرین آپدیت", (st.updatedAt || "-") + " (" + (st.cacheSource || "-") + ")"],
     ["اتصالات", "TG:" + (st.hasTg ? "فعال" : "خاموش") + " | KV:" + (st.hasKv ? "فعال" : "خاموش")],
   ];
   tiles.forEach(([k, v]) => {
@@ -2284,8 +2338,23 @@ function renderAdminStats(st) {
     t.append(k, document.createElement("br"), b);
     el.appendChild(t);
   });
+
+  const idsBox = document.getElementById("admin-ids-box");
+  const tgLine = "TG (" + u.tgCount + "): " + (u.tgIds.length ? u.tgIds.join(", ") : "-");
+  const baleLine = "Bale (" + u.baleCount + "): " + (u.baleIds.length ? u.baleIds.join(", ") : "-");
+  idsBox.textContent = tgLine + "\\n" + baleLine;
   document.getElementById("admin-notice-input").value = st.notice || "";
 }
+
+document.getElementById("copy-ids-btn").addEventListener("click", async () => {
+  const txt = document.getElementById("admin-ids-box").textContent || "";
+  try {
+    await navigator.clipboard.writeText(txt);
+    const btn = document.getElementById("copy-ids-btn");
+    btn.textContent = "کپی شد";
+    setTimeout(() => { btn.textContent = "کپی لیست"; }, 1400);
+  } catch {}
+});
 
 async function openAdminModal() {
   admLoginErr.textContent = "";
@@ -2412,6 +2481,22 @@ if (appData && Array.isArray(appData.cities)) {
 </html>`;
 }
 
+async function formatStatsMessage(env) {
+  const stats = await loadUsersStats(env);
+  const s = summarizeUsersStats(stats);
+  const tgPreview = s.tgIds.slice(0, 40).join(", ") || "—";
+  const balePreview = s.baleIds.slice(0, 40).join(", ") || "—";
+  return (
+    `📊 آمار کاربران هواشناسی فارس\n\n` +
+    `• کاربران تلگرام: ${s.tgCount} نفر\n` +
+    `• کاربران بله: ${s.baleCount} نفر\n` +
+    `• مجموع کاربران یکتا: ${s.totalUsers} نفر\n` +
+    `• بازدید مرورگر (وب): ${s.webVisits}\n\n` +
+    `آیدی‌های تلگرام:\n${tgPreview}\n\n` +
+    `آیدی‌های بله:\n${balePreview}`
+  );
+}
+
 async function handleBotUpdate(env, update, appUrl) {
   const cfg = getConfig(env);
   if (!cfg.BOT_TOKEN) return;
@@ -2428,9 +2513,16 @@ async function handleBotUpdate(env, update, appUrl) {
   const msg = update.message;
   if (!msg || !msg.chat || msg.chat.type !== "private") return;
   const uid = String(msg.from?.id || msg.chat.id);
+  await trackUserVisit(env, "tg", uid);
   if (!checkRateLimit(`tg:${uid}`, 8)) return;
 
   const text = (msg.text || "").trim();
+  if ((text === "/stats" || text === "/amar") && isAdminNumericId(cfg, uid)) {
+    const report = await formatStatsMessage(env);
+    await tg(cfg.BOT_TOKEN, "sendMessage", { chat_id: msg.chat.id, text: report });
+    return;
+  }
+
   if (text.startsWith("/start") || text === "/app" || text === "/hava") {
     await tg(cfg.BOT_TOKEN, "sendMessage", {
       chat_id: msg.chat.id,
@@ -2439,8 +2531,7 @@ async function handleBotUpdate(env, update, appUrl) {
         "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، مقایسه شهرها و شاخص آلودگی هوا، روی دکمه زیر بزنید.\n\n" +
         "🔒 <b>بیانیه حریم خصوصی و امنیت شما:</b>\n" +
         "• هیچ دسترسی به دوربین، میکروفون، مخاطبین یا موقعیت مکانی (GPS) شما نداریم.\n" +
-        "• هیچ صدا، تصویر یا اطلاعات هویتی از شما ضبط و ذخیره نمی‌شود.\n" +
-        "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) و بدون ردیاب است.\n\n" +
+        "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) است.\n\n" +
         "© All rights reserved by <b>Parsa Juju</b>",
       parse_mode: "HTML",
       reply_markup: {
@@ -2460,9 +2551,16 @@ async function handleBaleUpdate(env, update, appUrl) {
   const msg = update.message;
   if (!msg || !msg.chat || msg.chat.type !== "private") return;
   const uid = String(msg.from?.id || msg.chat.id);
+  await trackUserVisit(env, "bale", uid);
   if (!checkRateLimit(`bale:${uid}`, 8)) return;
 
   const text = (msg.text || "").trim();
+  if ((text === "/stats" || text === "/amar") && isAdminNumericId(cfg, uid)) {
+    const report = await formatStatsMessage(env);
+    await baleApi(cfg.BALE_TOKEN, "sendMessage", { chat_id: msg.chat.id, text: report });
+    return;
+  }
+
   if (text.startsWith("/start") || text === "/app" || text === "/hava") {
     await baleApi(cfg.BALE_TOKEN, "sendMessage", {
       chat_id: msg.chat.id,
@@ -2471,8 +2569,7 @@ async function handleBaleUpdate(env, update, appUrl) {
         "برای مشاهده دمای لحظه‌ای، پیش‌بینی ساعتی، مقایسه شهرها و شاخص آلودگی هوا، روی دکمه زیر بزنید.\n\n" +
         "🔒 بیانیه حریم خصوصی و امنیت شما:\n" +
         "• هیچ دسترسی به دوربین، میکروفون، مخاطبین یا موقعیت مکانی (GPS) شما نداریم.\n" +
-        "• هیچ صدا، تصویر یا اطلاعات هویتی از شما ضبط و ذخیره نمی‌شود.\n" +
-        "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) و بدون ردیاب است.\n\n" +
+        "• ارتباطات کاملاً رمزنگاری‌شده (HTTPS) است.\n\n" +
         "© All rights reserved by Parsa Juju",
       reply_markup: {
         inline_keyboard: [
@@ -2485,7 +2582,7 @@ async function handleBaleUpdate(env, update, appUrl) {
 }
 
 async function buildAdminStatusObj(env, cfg, cacheSource = "RAM") {
-  const notice = await getAdminNotice(env);
+  const [notice, stats] = await Promise.all([getAdminNotice(env), loadUsersStats(env)]);
   return {
     updatedAt: memWeatherCache?.data?.updatedAt || "هنوز کش نشده",
     cacheSource,
@@ -2494,6 +2591,7 @@ async function buildAdminStatusObj(env, cfg, cacheSource = "RAM") {
     hasBale: Boolean(cfg.BALE_TOKEN),
     hasKv: Boolean(env.BOT_KV),
     notice,
+    users: summarizeUsersStats(stats),
   };
 }
 
@@ -2507,6 +2605,21 @@ export default {
 
     if (request.method !== "GET" && request.method !== "POST") {
       return new Response("Method Not Allowed", { status: 405, headers: securityHeaders() });
+    }
+
+    if (url.pathname === "/api/track" && request.method === "POST") {
+      const pageTok = request.headers.get("X-Page-Token") || "";
+      const initData = request.headers.get("X-Tg-Init-Data") || "";
+      const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, pageTok);
+      const tgCheck = initData ? await verifyTelegramInitData(initData, cfg.BOT_TOKEN) : { valid: false, userId: null };
+      if (!validPage && !tgCheck.valid) return jsonResponse({ ok: false }, 403);
+
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const platform = tgCheck.valid ? "tg" : (body.platform === "bale" ? "bale" : body.platform === "tg" ? "tg" : "web");
+      const uid = tgCheck.userId || body.uid || "";
+      ctx.waitUntil(trackUserVisit(env, platform, uid).catch(() => {}));
+      return jsonResponse({ ok: true });
     }
 
     if (url.pathname.startsWith("/api/admin/")) {
@@ -2575,7 +2688,7 @@ export default {
         const pageTok = request.headers.get("X-Page-Token") || "";
         const initData = request.headers.get("X-Tg-Init-Data") || "";
         const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, pageTok);
-        const tgCheck = initData ? await verifyTelegramInitData(initData, cfg.BOT_TOKEN) : { valid: false };
+        const tgCheck = initData ? await verifyTelegramInitData(initData, cfg.BOT_TOKEN) : { valid: false, userId: null };
 
         if (!validPage && !tgCheck.valid) {
           return jsonResponse({ error: "Forbidden" }, 403);
