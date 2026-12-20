@@ -19,8 +19,8 @@ const CITIES = [
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
-const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v15";
-const KV_DATA_KEY = "miniapp_data_v15";
+const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v16";
+const KV_DATA_KEY = "miniapp_data_v16";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
 const ADMIN_MAX_FAILS = 5;
@@ -205,7 +205,7 @@ async function setAdminNotice(env, text) {
 async function fetchLiveMetarMap() {
   const map = {};
   try {
-    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/11.0" }, signal: AbortSignal.timeout(2400) });
+    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/12.0" }, signal: AbortSignal.timeout(2400) });
     if (!res.ok) return map;
     const list = await res.json();
     if (!Array.isArray(list)) return map;
@@ -381,17 +381,17 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" id="meta-theme" content="#0d1726"/>
+<meta name="theme-color" id="meta-theme" content="#141112"/>
 <title>هواشناسی زنده فارس | TatiliFars</title>
 ${sdkScript}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
-  --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;--card:rgba(12,24,46,0.38);--card-border:rgba(255,255,255,0.16);
-  --tile-bg:rgba(255,255,255,0.10);--fg:#ffffff;--muted:rgba(255,255,255,0.78);--accent:#93c5fd;--accent-fg:#0b1320;
-  --pill-bg:rgba(15,23,42,0.88);--pill-fg:#e2e8f0;--pill-active-bg:#93c5fd;--pill-active-fg:#0b1320;
-  --menu-bg:rgba(15,23,42,0.86);--menu-fg:#f8fafc;--divider:rgba(255,255,255,0.11);
+  --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;--card:rgba(15,23,42,0.46);--card-border:rgba(255,255,255,0.16);
+  --tile-bg:rgba(255,255,255,0.11);--fg:#ffffff;--muted:rgba(255,255,255,0.78);--accent:#93c5fd;--accent-fg:#0b1320;
+  --pill-bg:rgba(235,215,215,0.94);--pill-fg:#2b2324;--pill-active-bg:#1a1516;--pill-active-fg:#f7eded;
+  --menu-bg:rgba(38,34,35,0.92);--menu-fg:#f4ecec;--divider:rgba(255,255,255,0.11);
   --ease-out:cubic-bezier(0.22,1,0.36,1);--ease-spring:cubic-bezier(0.34,1.32,0.64,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -413,8 +413,24 @@ body.theme-sleet{--bg1:#1b2c3d;--bg2:#2f475e;--bg3:#4c6882}
 body.theme-fog{--bg1:#2c3640;--bg2:#465463;--bg3:#697887}
 body.theme-dust{--bg1:#4d3720;--bg2:#755734;--bg3:#a38056}
 body.theme-windstorm{--bg1:#1b2530;--bg2:#2d3c4a;--bg3:#495d6e}
-body.mode-dark{--bg1:#090f18;--bg2:#0e1624;--bg3:#151f30;--card:rgba(24,33,48,0.88);--card-border:rgba(255,255,255,0.08);--tile-bg:rgba(148,163,184,0.14);--fg:#f1f5f9;--muted:#94a3b8;--accent:#93c5fd;--accent-fg:#0b1320;--pill-bg:#93c5fd;--pill-fg:#0f172a;--pill-active-bg:#0f172a;--pill-active-fg:#f8fafc;--menu-bg:rgba(30,41,59,0.94);--menu-fg:#e2e8f0;--divider:rgba(255,255,255,0.08)}
-body.mode-light{--bg1:#cfd6e0;--bg2:#dfe5ed;--bg3:#eef1f6;--card:rgba(252,253,255,0.86);--card-border:rgba(15,23,42,0.07);--tile-bg:rgba(148,163,184,0.18);--fg:#111827;--muted:#4b5563;--accent:#334e68;--accent-fg:#ffffff;--pill-bg:#334155;--pill-fg:#e2e8f0;--pill-active-bg:#ffffff;--pill-active-fg:#0f172a;--menu-bg:#cbd5e1;--menu-fg:#1e293b;--divider:rgba(15,23,42,0.08)}
+
+/* پالت پرکنتراست و شیک مشابه ویدیو (تم تیره و روشن) */
+body.mode-dark{
+  --bg1:#141112;--bg2:#1d1719;--bg3:#261e20;
+  --card:rgba(36,30,32,0.92);--card-border:rgba(255,240,240,0.08);
+  --tile-bg:rgba(235,210,210,0.12);--fg:#faf5f5;--muted:#c4b3b5;
+  --accent:#e6c2c2;--accent-fg:#1a1314;
+  --pill-bg:#e3c4c4;--pill-fg:#22191a;--pill-active-bg:#1a1415;--pill-active-fg:#faf5f5;
+  --menu-bg:#382e30;--menu-fg:#f5eaea;--divider:rgba(255,240,240,0.08);
+}
+body.mode-light{
+  --bg1:#d2cfd1;--bg2:#e1dee0;--bg3:#efedef;
+  --card:rgba(252,251,252,0.92);--card-border:rgba(24,20,22,0.07);
+  --tile-bg:rgba(40,34,36,0.09);--fg:#181516;--muted:#5c5457;
+  --accent:#363032;--accent-fg:#ffffff;
+  --pill-bg:#3b3537;--pill-fg:#e6dfe1;--pill-active-bg:#ffffff;--pill-active-fg:#181516;
+  --menu-bg:#dad4d6;--menu-fg:#1f1b1c;--divider:rgba(24,20,22,0.08);
+}
 
 #gl-bg,#fx-fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 #gl-bg{z-index:0}#fx-fg{z-index:12}
@@ -423,15 +439,16 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .t-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
 .inline-ico{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(136px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(138px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
 
 .compact-header{
-  position:sticky;top:0;z-index:20;display:none;align-items:center;justify-content:center;gap:10px;
-  padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);margin:0 auto;transition:opacity .25s ease,transform .25s ease;
+  position:sticky;top:6px;z-index:25;display:none;align-items:center;justify-content:center;gap:10px;
+  padding:8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);margin:0 auto;
+  box-shadow:0 8px 24px rgba(0,0,0,0.18);
 }
 .compact-header.show{display:inline-flex}
-.ch-temp{font-size:24px;font-weight:700}.ch-cond,.ch-city{font-size:13.5px;font-weight:600;color:var(--muted)}
+.ch-temp{font-size:26px;font-weight:800;letter-spacing:-0.5px}.ch-cond,.ch-city{font-size:13.5px;font-weight:600;color:var(--muted)}
 
 .notice-banner,.preview-bar,.stale-bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;font-size:12.5px;font-weight:600;line-height:1.6}
 .notice-banner{background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.48)}
@@ -448,37 +465,34 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .city-pill-btn{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--card-border);color:var(--fg);padding:7px 14px;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 .date-badge{font-size:12px;color:var(--muted);font-weight:500}
 
-.hero-stage{position:relative;text-align:center;padding:10px 0 14px;overflow:hidden;border-radius:26px;transition:transform .2s ease,opacity .2s ease}
-.mountain-bg{position:absolute;left:-6%;right:-6%;bottom:4px;width:112%;height:110px;opacity:0.20;pointer-events:none;z-index:0}
-body.mode-light .mountain-bg{opacity:0.32}
-.big-temp-wrap{position:relative;z-index:1;display:inline-flex;align-items:flex-start;justify-content:center;direction:ltr;unicode-bidi:isolate;margin:4px 0 6px;cursor:pointer}
-.big-temp{font-size:132px;font-weight:100;line-height:0.92;letter-spacing:-6px;font-variant-numeric:tabular-nums;transition:transform .24s var(--ease-out),opacity .2s ease}
-.big-temp.rolling{transform:translateY(-10px);opacity:0}
-.big-deg{width:22px;height:22px;border:2px solid currentColor;border-radius:50%;margin-top:10px;margin-left:4px;opacity:0.86}
-.hero-cond-row{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:600;margin-top:4px}
+.hero-stage{position:relative;text-align:center;padding:8px 0 14px;overflow:hidden;border-radius:26px;transform-origin:center top;will-change:transform,opacity}
+.mountain-bg{position:absolute;left:-6%;right:-6%;bottom:4px;width:112%;height:115px;opacity:0.22;pointer-events:none;z-index:0}
+body.mode-light .mountain-bg{opacity:0.34}
+.big-temp-wrap{position:relative;z-index:1;display:inline-flex;align-items:flex-start;justify-content:center;direction:ltr;unicode-bidi:isolate;margin:2px 0 4px;cursor:pointer}
+.big-temp{font-size:152px;font-weight:100;line-height:0.88;letter-spacing:-8px;font-variant-numeric:tabular-nums;transition:transform .24s var(--ease-out),opacity .2s ease}
+.big-deg{width:24px;height:24px;border:2px solid currentColor;border-radius:50%;margin-top:8px;margin-left:5px;opacity:0.86}
+.hero-cond-row{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:600;margin-top:6px}
 .hero-mini-svg{width:28px;height:28px}
 .hero-sub-row{position:relative;z-index:1;font-size:13px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
 .hero-actions{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .soft-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:12px;font-weight:500}
 .action-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
 
-/* حالت سفر در زمان (Time Scrubbing) */
 .scrub-panel{display:none;margin-top:12px;padding:12px 14px;border-radius:20px;background:var(--card);border:1px solid var(--card-border);position:relative;z-index:2}
 .scrub-panel.show{display:block;animation:fadeUp .2s ease}
 .scrub-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:8px}
 .scrub-slider{width:100%;accent-color:var(--accent);cursor:pointer;direction:ltr}
 .scrub-back{background:var(--accent);color:var(--accent-fg);border:none;border-radius:999px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
 
-.m-card{background:var(--card);border:1px solid var(--card-border);border-radius:26px;padding:16px 18px}
-.m-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;margin-bottom:10px;gap:8px}
+.m-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px}
+.m-head{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700;margin-bottom:10px;gap:8px}
 .m-head-muted{font-size:11.5px;color:var(--muted);font-weight:500}
 .brief-txt{font-size:13px;line-height:1.75;opacity:0.92}
 .sources-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .src-chip{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--tile-bg);color:var(--muted);display:inline-flex;align-items:center;gap:5px}
 .src-dot{width:6px;height:6px;border-radius:50%;background:#10b981}
 
-/* نمودار خطی ۲۴ ساعته */
-.chart24-svg{width:100%;height:110px;display:block;margin-bottom:10px}
+.chart24-svg{width:100%;height:112px;display:block;margin-bottom:10px}
 .hourly-row{display:flex;gap:12px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
 .hourly-row::-webkit-scrollbar{display:none}
 .h-item{flex-shrink:0;min-width:54px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:16px;cursor:pointer;transition:background .18s ease}
@@ -491,14 +505,14 @@ body.mode-light .mountain-bg{opacity:0.32}
 .d-temps{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
 .bar-wrap{width:58px;height:5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#facc15)}
 
-/* کارت رادار سبک استان فارس */
+/* کارت رادار بهبودیافته با مرز استان فارس و نوار ۳ستونه مشابه ویدیو */
 .radar-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.r-tab{padding:6px 4px;border-radius:12px;border:1px solid var(--card-border);background:var(--tile-bg);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.r-tab{padding:7px 4px;border-radius:999px;border:1px solid var(--card-border);background:var(--tile-bg);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
 .r-tab.active{background:var(--accent);color:var(--accent-fg);border-color:transparent}
-.radar-canvas{width:100%;height:175px;border-radius:18px;background:rgba(15,23,42,0.28);display:block}
-.radar-foot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:8px}
+.radar-canvas{width:100%;height:190px;border-radius:20px;background:#151218;display:block;border:1px solid var(--card-border)}
+.radar-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--divider);font-size:12px}
+.rs-lbl{font-size:11px;color:var(--muted);margin-bottom:2px}.rs-val{font-size:13.5px;font-weight:700}
 
-/* کیفیت هوا + نوار ساعتی */
 .aqi-grid{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
 .aqi-badge-box{aspect-ratio:1/1;border-radius:24px;background:var(--tile-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px}
 .aqi-big{font-size:32px;font-weight:700;line-height:1}.aqi-lbl{font-size:12px;font-weight:700}
@@ -508,41 +522,50 @@ body.mode-light .mountain-bg{opacity:0.32}
 .aqi-strip{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:12px;direction:ltr}
 .aqi-bar-seg{height:7px;border-radius:999px}
 
-/* مینی‌نمودار کارت ۳۰ روزه */
 .hist-trigger{cursor:pointer;display:flex;flex-direction:column;gap:8px}
 .hist-mini-svg{width:100%;height:56px;display:block}
 
-/* تب ۲: جزئیات یکدست */
 .geo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.g-tile{position:relative;min-height:146px;background:var(--card);border:1px solid var(--card-border);border-radius:26px;padding:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
+.g-tile{position:relative;min-height:146px;background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .g-tile-lbl{font-size:12px;color:var(--muted);font-weight:600;z-index:2}.g-tile-val{font-size:27px;font-weight:700;line-height:1.15;z-index:2;font-variant-numeric:tabular-nums}.g-tile-sub{font-size:11.5px;color:var(--muted);z-index:2;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
 .hum-wave{position:absolute;left:0;right:0;bottom:0;background:var(--tile-bg);transition:height .6s var(--ease-out);z-index:0;border-top:1px solid var(--card-border)}
 .dew-chip{display:inline-flex;align-items:center;gap:5px;z-index:2;margin-top:2px;background:var(--accent);color:var(--accent-fg);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
 .mini-bar-track{width:80%;height:6px;border-radius:99px;background:var(--tile-bg);overflow:hidden;direction:ltr;z-index:2;margin-top:2px}.mini-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .5s var(--ease-out)}
 .aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.compass-needle{width:16px;height:16px;transition:transform .7s var(--ease-spring)}
 
-/* تب ۳ و ۴ */
 .act-banner{background:var(--card);border:1px solid var(--card-border);border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:12px}
-.act-card{background:var(--card);border:1px solid var(--card-border);border-radius:26px;padding:16px 18px;display:flex;flex-direction:column;gap:11px}
+.act-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:11px}
 .act-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.act-title{font-size:12px;color:var(--muted);font-weight:600}.act-status{font-size:15px;font-weight:700;margin-top:2px}.act-score{font-size:20px;font-weight:700;direction:ltr}
-.act-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:18px;direction:ltr}.act-dot{height:8px;border-radius:999px}.act-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);direction:ltr}.act-meta{font-size:11.5px;color:var(--muted)}
-.astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border)}.astro-cell{background:var(--card);padding:14px 16px}.astro-lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}.astro-val{font-size:19px;font-weight:700}.astro-sub{font-size:11px;color:var(--muted);margin-top:3px}
-.moon-card{background:var(--card);border:1px solid var(--card-border);border-radius:26px;padding:16px 18px;display:flex;align-items:center;gap:16px}.moon-disc{width:54px;height:54px;flex-shrink:0}.moon-title{font-size:18px;font-weight:700}.moon-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
-.events-list{display:flex;flex-direction:column;gap:2px;border-radius:26px;overflow:hidden;border:1px solid var(--card-border)}.ev-row{background:var(--card);padding:13px 16px;display:flex;align-items:center;gap:10px}.ev-name{font-size:13.5px;font-weight:600}.ev-date{font-size:11.5px;color:var(--muted);margin-top:2px}
+.act-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:18px;direction:ltr}.act-dot{height:8px;border-radius:999px}.act-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);direction:ltr}
+.astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:28px;overflow:hidden;border:1px solid var(--card-border)}.astro-cell{background:var(--card);padding:14px 16px}.astro-lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}.astro-val{font-size:19px;font-weight:700}.astro-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.moon-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:16px}.moon-disc{width:54px;height:54px;flex-shrink:0}.moon-title{font-size:18px;font-weight:700}.moon-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+.events-list{display:flex;flex-direction:column;gap:2px;border-radius:28px;overflow:hidden;border:1px solid var(--card-border)}.ev-row{background:var(--card);padding:13px 16px;display:flex;align-items:center;gap:10px}.ev-name{font-size:13.5px;font-weight:600}.ev-date{font-size:11.5px;color:var(--muted);margin-top:2px}
 
-/* نوار کپسولی پایین */
-.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;pointer-events:none}
-.nav-pill{pointer-events:auto;display:flex;align-items:center;gap:4px;background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;box-shadow:0 12px 32px rgba(0,0,0,0.32)}
-.nav-btn{width:52px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.nav-btn.active{background:var(--pill-active-bg);color:var(--pill-active-fg)}.nav-btn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.menu-sq-btn{pointer-events:auto;width:54px;height:54px;border-radius:18px;border:none;background:var(--menu-bg);color:var(--menu-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,0.26)}
+/* نوار کپسولی پایین با اسلایدر کشیدنی (Sliding Thumb) و ترتیب استاندارد LTR */
+.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;pointer-events:none;direction:ltr}
+.nav-pill{
+  position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(4,54px);align-items:center;
+  background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;
+  box-shadow:0 14px 34px rgba(0,0,0,0.34);touch-action:none;
+}
+.nav-thumb{
+  position:absolute;top:6px;left:6px;width:54px;height:44px;border-radius:999px;
+  background:var(--pill-active-bg);transition:transform .28s var(--ease-spring);z-index:0;pointer-events:none;
+}
+.nav-btn{
+  position:relative;z-index:1;width:54px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .2s ease;
+}
+.nav-btn.active{color:var(--pill-active-fg)}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.menu-sq-btn{pointer-events:auto;width:56px;height:56px;border-radius:18px;border:none;background:var(--menu-bg);color:var(--menu-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,0.28)}
 .menu-sq-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 
-/* شیت‌ها و مودال‌ها */
 .modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:flex-end;justify-content:center;padding:12px}
 .modal-bg.center{align-items:center}.modal-bg.top-layer{z-index:95}.modal-bg.open{display:flex}
-.sheet-box,.modal-box{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#0f172a;color:#f8fafc;border:1px solid rgba(255,255,255,0.12);border-radius:28px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,0.52)}
-body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#0f172a;border-color:rgba(15,23,42,0.1)}
+.sheet-box,.modal-box{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#191516;color:#faf5f5;border:1px solid rgba(255,240,240,0.12);border-radius:28px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,0.52)}
+body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#181516;border-color:rgba(24,20,22,0.1)}
 .sheet-title{font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .sec-lbl{font-size:12px;font-weight:700;opacity:0.78;margin:14px 0 8px}
 .city-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
@@ -553,9 +576,8 @@ body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#
 .sheet-row-btn{display:flex;align-items:center;justify-content:space-between;text-decoration:none;width:100%;min-height:42px;padding:0 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.22);background:rgba(148,163,184,0.08);color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .safe-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block}
 .copyright-btn{text-align:center;font-size:11.5px;opacity:0.75;margin-top:14px;padding:8px;cursor:pointer}
-.cmp-box{margin-top:8px;padding:12px;border-radius:16px;background:rgba(148,163,184,0.10)}.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmp-col{background:rgba(15,23,42,0.18);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;line-height:1.65}.cmp-select{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:600}.cmp-select option{background:#0f172a;color:#fff}
-.hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.hd-cell{background:rgba(148,163,184,0.12);border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.6}
+.cmp-box{margin-top:8px;padding:12px;border-radius:16px;background:rgba(148,163,184,0.10)}.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmp-col{background:rgba(15,23,42,0.18);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;line-height:1.65}.cmp-select{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:600}.cmp-select option{background:#191516;color:#fff}
+.hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.hd-cell{background:rgba(148,163,184,0.12);border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.6}
 .h30-chart-wrap{background:rgba(148,163,184,0.10);border-radius:20px;padding:12px 10px;margin:10px 0}.h30-svg{width:100%;height:185px;display:block}.h30-days-scroll{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;scrollbar-width:none;direction:ltr}.h30-days-scroll::-webkit-scrollbar{display:none}.h30-chip{flex-shrink:0;padding:5px 9px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}.h30-chip.active{background:#2563eb;color:#fff;border-color:transparent}.h30-detail-card{background:rgba(148,163,184,0.12);border-radius:18px;padding:14px;margin-top:8px}.h30-detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:12px}.h30-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.h30-stat-box{background:rgba(148,163,184,0.12);border-radius:16px;padding:12px;font-size:12px;line-height:1.6}
 .modal-intro{font-size:12.5px;line-height:1.75;opacity:0.86;margin-bottom:10px}.modal-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.72;opacity:0.92}
 .modal-close{margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -620,7 +642,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <span class="soft-pill" id="wear-pill">...</span>
         <button class="action-pill" id="quick-report-btn" type="button"><span id="report-btn-txt">کپی گزارش هوا</span></button>
       </div>
-      <!-- پنل سفر در زمان با لمس دما -->
       <div class="scrub-panel" id="scrub-panel">
         <div class="scrub-top">
           <span id="scrub-time-lbl">سفر در زمان: اکنون</span>
@@ -636,22 +657,20 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
       <div class="sources-row" id="sources-row"></div>
     </div>
 
-    <!-- نمودار خطی ۲۴ ساعته + لیست قابل لمس ساعتی -->
     <div class="m-card">
       <div class="m-head"><span id="lbl-hourly">۲۴ ساعت آینده (نمودار و جزئیات)</span><span class="m-head-muted" id="lbl-hourly-sub">لمس برای جزئیات</span></div>
-      <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 110"></svg>
+      <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 112"></svg>
       <div class="hourly-row" id="hourly-row"></div>
     </div>
 
-    <!-- پیش‌بینی ۷ روزه -->
     <div class="m-card">
       <div class="m-head"><span id="lbl-daily">پیش‌بینی ۷ روزه</span><span class="m-head-muted" id="lbl-daily-sub">احتمال بارش</span></div>
       <div class="daily-list" id="daily-list"></div>
     </div>
 
-    <!-- نقشه رادار سبک استان فارس -->
+    <!-- نقشه رادار استان فارس با مرز جغرافیایی و نوار ۳ستونه -->
     <div class="m-card">
-      <div class="m-head"><span id="lbl-radar">رادار زنده استان فارس</span><span class="m-head-muted" id="radar-gust-lbl">...</span></div>
+      <div class="m-head"><span id="lbl-radar">رادار زنده استان فارس</span><span class="m-head-muted" id="radar-city-lbl">شیراز</span></div>
       <div class="radar-tabs">
         <button class="r-tab active" data-rmode="wind" id="rt-wind" type="button">باد</button>
         <button class="r-tab" data-rmode="rain" id="rt-rain" type="button">باران</button>
@@ -659,10 +678,13 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <button class="r-tab" data-rmode="cloud" id="rt-cloud" type="button">ابر</button>
       </div>
       <canvas class="radar-canvas" id="radar-canvas"></canvas>
-      <div class="radar-foot"><span id="radar-legend-l">۱۶ ایستگاه فعال فارس</span><span id="radar-legend-r">زنده</span></div>
+      <div class="radar-stats3">
+        <div><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val" id="rs-dir-val">-</div></div>
+        <div><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
+        <div><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
+      </div>
     </div>
 
-    <!-- کیفیت هوا + نوار روند ساعتی -->
     <div class="m-card">
       <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted" id="eu-aqi-lbl">EU AQI: --</span></div>
       <div class="aqi-grid">
@@ -672,7 +694,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
       <div class="aqi-strip" id="aqi-strip"></div>
     </div>
 
-    <!-- کارت ۳۰ روز گذشته با مینی‌نمودار -->
     <div class="m-card hist-trigger" id="open-30d-card">
       <div class="m-head" style="margin-bottom:2px"><span id="lbl-30d-title">روند ۳۰ روز گذشته</span><span style="font-size:12px;color:var(--accent);font-weight:700" id="lbl-30d-cta">نمودار کامل ↗</span></div>
       <svg class="hist-mini-svg" id="hist-mini-svg" viewBox="0 0 320 56"></svg>
@@ -680,7 +701,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     </div>
   </section>
 
-  <!-- تب ۲: جزئیات (۱۰ کارت یکدست Squircle) -->
+  <!-- تب ۲: جزئیات -->
   <section class="tab-view" id="tab-details">
     <div class="geo-grid">
       <div class="g-tile"><div class="hum-wave" id="hum-wave" style="height:40%"></div><div class="g-tile-lbl" id="lbl-hum">رطوبت هوا</div><div class="g-tile-val t-ltr" id="d-hum">--%</div><div class="dew-chip" id="d-dew"></div></div>
@@ -718,17 +739,28 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </section>
 </main>
 
+<!-- نوار کپسولی پایین با اسلایدر کشیدنی و آیکون‌های مدرن مشابه ویدیو -->
 <nav class="bottom-dock" aria-label="Navigation">
-  <div class="nav-pill">
-    <button class="nav-btn active" data-tab="today" type="button"><svg viewBox="0 0 24 24"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></button>
-    <button class="nav-btn" data-tab="details" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
-    <button class="nav-btn" data-tab="activities" type="button"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2 2v4m4-7l-2.5-3.5L9 11l-3 3m10-2l3-2"/></svg></button>
-    <button class="nav-btn" data-tab="astro" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3v4m2-2h-4"/></svg></button>
+  <div class="nav-pill" id="nav-pill">
+    <div class="nav-thumb" id="nav-thumb"></div>
+    <button class="nav-btn active" data-tab="today" data-idx="0" type="button" aria-label="Weather">
+      <svg viewBox="0 0 24 24"><path d="M7 15l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4M7 5l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="details" data-idx="1" type="button" aria-label="Details">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="activities" data-idx="2" type="button" aria-label="Activities">
+      <svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2 2v4m4-7l-2.5-3.5L9 11l-3 3m10-2l3-2"/></svg>
+    </button>
+    <button class="nav-btn" data-tab="astro" data-idx="3" type="button" aria-label="Astronomy">
+      <svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3v4m2-2h-4M5 17v3m1.5-1.5h-3"/></svg>
+    </button>
   </div>
-  <button class="menu-sq-btn" id="menu-open-btn" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="menu-sq-btn" id="menu-open-btn" type="button" aria-label="Menu">
+    <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
 </nav>
 
-<!-- شیت جزئیات هر ساعت با لمس -->
 <div class="modal-bg top-layer" id="hour-sheet">
   <div class="sheet-box">
     <div class="sheet-title"><span id="hs-title">جزئیات ساعت</span><button type="button" id="hs-close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -736,7 +768,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- شیت انتخاب شهر -->
 <div class="modal-bg" id="city-sheet">
   <div class="sheet-box">
     <div class="sheet-title"><span id="lbl-pick-city">انتخاب شهر (استان فارس)</span><button type="button" id="city-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -744,7 +775,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- شیت منوی تنظیمات -->
 <div class="modal-bg" id="menu-sheet">
   <div class="sheet-box">
     <div class="sheet-title"><span id="lbl-settings">تنظیمات و امکانات</span><button type="button" id="menu-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -763,7 +793,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- مودال ۳۰ روز گذشته -->
 <div class="modal-bg center top-layer" id="hist-modal">
   <div class="modal-box">
     <div class="sheet-title"><div><div id="h30-title">روند ۳۰ روز گذشته</div><div style="font-size:11.5px;opacity:0.75;margin-top:2px" id="h30-sub">...</div></div><button type="button" id="h30-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -771,7 +800,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- مودال حریم خصوصی -->
 <div class="modal-bg center top-layer" id="privacy-modal">
   <div class="modal-box">
     <div class="sheet-title"><span id="priv-title">بیانیه حریم خصوصی و امنیت</span><span class="safe-dot"></span></div>
@@ -781,7 +809,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- مودال پنل مدیریت -->
 <div class="modal-bg center top-layer" id="admin-modal">
   <div class="modal-box">
     <div class="sheet-title"><span>پنل مدیریت</span><button type="button" id="admin-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -816,11 +843,19 @@ const INITIAL_NOTICE = ${JSON.stringify(initialNotice || "")};
 const IS_BALE_HOST = ${JSON.stringify(Boolean(isBaleClient))};
 const INITIAL_STALE = ${JSON.stringify(Boolean(isStale))};
 
+/* مرز جغرافیایی تقریبی استان فارس برای نمایش دقیق نقشه رادار */
+const FARS_POLY = [
+  [31.55,52.10],[31.45,52.95],[30.85,53.65],[30.15,54.15],[29.55,54.85],[28.85,55.25],
+  [27.95,55.15],[27.25,54.55],[27.05,53.35],[27.45,52.55],[28.15,52.10],[29.05,51.65],
+  [29.75,51.20],[30.45,51.25],[31.05,51.65],[31.55,52.10]
+];
+
 const I18N = {
   fa: {
     dir:"rtl", copyReport:"کپی گزارش هوا", copied:"کپی شد", briefTitle:"خلاصه وضعیت و منابع رصد",
     hourly:"۲۴ ساعت آینده (نمودار و جزئیات)", hourlySub:"لمس برای جزئیات", daily:"پیش‌بینی ۷ روزه", dailySub:"احتمال بارش",
     radar:"رادار زنده استان فارس", rtWind:"باد", rtRain:"باران", rtTemp:"دما", rtCloud:"ابر",
+    rsDir:"جهت باد", rsSpd:"سرعت باد", rsGst:"تندباد",
     aqiCard:"کیفیت هوا و ریزآلاینده‌ها", h30Title:"روند ۳۰ روز گذشته", h30Cta:"نمودار کامل ↗",
     h30Sub:"لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته",
     hum:"رطوبت هوا", dew:"نقطه شبنم", usual:"امروز در مقایسه با معمول", storm:"ریسک طوفان و رگبار",
@@ -831,7 +866,7 @@ const I18N = {
     pickCity:"انتخاب شهر (استان فارس)", settings:"تنظیمات و امکانات", themeSec:"حالت نمایش ظاهر",
     sky:"آسمان زنده", light:"روشن", dark:"تیره", cmpSec:"مقایسه سریع با شهر دوم", menu30d:"نمودار روند ۳۰ روز گذشته",
     menuCh:"کانال تعطیلی فارس (@TatiliFars)", menuPriv:"حریم خصوصی و امنیت", high:"بیشینه", low:"کمینه",
-    feels:"حسی", now:"اکنون", upd:"آپدیت", dayLen:"طول روز", nightLen:"طول شب", kmh:"کیلومتر/ساعت",
+    feels:"حسی", now:"اکنون", upd:"آپدیت", dayLen:"طول روز", nightLen:"طول شب", kmh:"km/h",
     stale:"اتصال لحظه‌ای برقرار نشد؛ آخرین اطلاعات ذخیره‌شده نمایش داده می‌شود.",
     privTitle:"بیانیه حریم خصوصی و امنیت", privIntro:"حفظ حریم خصوصی و امنیت داده‌های شما اولویت اصلی ماست:", privClose:"متوجه شدم",
     privItems:["• عدم دسترسی به سخت‌افزار: هیچ دسترسی به دوربین، میکروفون، مخاطبین یا GPS نداریم.","• ذخیره‌سازی محلی: شهر انتخابی، زبان و تم روی حافظه گوشی شما می‌ماند.","• ارتباط امن: تمام ارتباطات رمزنگاری‌شده (HTTPS) است."]
@@ -840,6 +875,7 @@ const I18N = {
     dir:"ltr", copyReport:"Copy report", copied:"Copied", briefTitle:"Weather Brief & Sources",
     hourly:"Next 24 Hours (Chart & Tap)", hourlySub:"Tap for details", daily:"7-Day Forecast", dailySub:"Rain chance",
     radar:"Fars Live Radar", rtWind:"Wind", rtRain:"Rain", rtTemp:"Temp", rtCloud:"Cloud",
+    rsDir:"Direction", rsSpd:"Wind", rsGst:"Gusts",
     aqiCard:"Air Quality & Pollutants", h30Title:"Last 30 Days", h30Cta:"Full chart ↗",
     h30Sub:"Tap to open real 30-day temperature & rainfall archive",
     hum:"Humidity", dew:"Dew point", usual:"Today vs usual", storm:"Storm risk",
@@ -861,7 +897,7 @@ const HEADER_COLORS = {
   "theme-clear-day":"#0d3d85","theme-clear-night":"#050a14","theme-partly-day":"#1a467a","theme-partly-night":"#081020",
   "theme-cloudy":"#243140","theme-cloudy-night":"#0c1320","theme-drizzle":"#152738","theme-rain":"#0b1420",
   "theme-heavy-rain":"#08101a","theme-hail":"#121e2b","theme-storm":"#060911","theme-snow":"#263d54",
-  "theme-sleet":"#1b2c3d","theme-fog":"#2c3640","theme-dust":"#4d3720","theme-windstorm":"#1b2530","mode-dark":"#090f18","mode-light":"#cfd6e0"
+  "theme-sleet":"#1b2c3d","theme-fog":"#2c3640","theme-dust":"#4d3720","theme-windstorm":"#1b2530","mode-dark":"#141112","mode-light":"#d2cfd1"
 };
 const FX_PRESETS = [
   {key:"clear-day",label:"آفتابی"},{key:"clear-night",label:"شب صاف"},{key:"partly-day",label:"نیمه‌ابری روز"},{key:"partly-night",label:"نیمه‌ابری شب"},
@@ -1088,9 +1124,12 @@ const WeatherEngine = (() => {
   return { setScene:initParticles, setQuality(p){ qualityPref=p; try{localStorage.setItem("tf_gfx",p);}catch{} tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); }, syncMode:applyTierClasses, getInfo(){ return { pref:qualityPref, tierName:TIER_CFG[tier].name, fps:fpsCurrent }; } };
 })();
 
-/* ناوبری + سوایپ افقی بین ۴ تب + انیمیشن اسکرول دما */
+/* ناوبری با اسلایدر کشیدنی روی کپسول پایین (Sliding Thumb + Touch Drag) */
+const navThumb = document.getElementById("nav-thumb"), navPill = document.getElementById("nav-pill");
 function switchTab(tabName) {
   activeTab = tabName;
+  const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
+  navThumb.style.transform = "translateX(" + (idx * 54) + "px)";
   document.querySelectorAll(".tab-view").forEach((el) => el.classList.toggle("active", el.id === "tab-" + tabName));
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
   document.getElementById("compact-header").classList.toggle("show", tabName !== "today");
@@ -1098,37 +1137,42 @@ function switchTab(tabName) {
 }
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
-/* انیمیشن اسکرول دما در تب اول */
+/* کشیدن انگشت روی خود کپسول پایین برای سُر خوردن بین تب‌ها (دقیقاً مثل ویدیو) */
+function handlePillScrub(clientX) {
+  const rect = navPill.getBoundingClientRect();
+  const rel = Math.max(0, Math.min(rect.width - 12, clientX - rect.left - 6));
+  const idx = Math.max(0, Math.min(3, Math.floor(rel / 54)));
+  if (TAB_ORDER[idx] !== activeTab) switchTab(TAB_ORDER[idx]);
+}
+navPill.addEventListener("touchmove", (e) => { if (e.touches[0]) handlePillScrub(e.touches[0].clientX); }, { passive: true });
+
+/* انیمیشن نرم کوچک شدن دمای بزرگ به هدر بالا هنگام اسکرول */
 window.addEventListener("scroll", () => {
   if (activeTab !== "today") return;
-  const y = window.scrollY || 0;
-  const hero = document.getElementById("hero-stage");
-  const ch = document.getElementById("compact-header");
-  const ratio = Math.min(1, y / 190);
-  hero.style.opacity = String(1 - ratio * 0.72);
-  hero.style.transform = "scale(" + (1 - ratio * 0.08).toFixed(3) + ")";
-  ch.classList.toggle("show", y > 165);
+  const y = window.scrollY || 0, hero = document.getElementById("hero-stage"), ch = document.getElementById("compact-header");
+  const ratio = Math.min(1, y / 185);
+  hero.style.opacity = String(1 - ratio * 0.82);
+  hero.style.transform = "scale(" + (1 - ratio * 0.14).toFixed(3) + ") translateY(" + (-ratio * 18).toFixed(1) + "px)";
+  ch.classList.toggle("show", y > 155);
 }, { passive: true });
 
-/* سوایپ افقی بین تب‌ها */
+/* سوایپ افقی بین ۴ تب در کل صفحه */
 let swX = 0, swY = 0, swIgnore = false;
 const swipeRoot = document.getElementById("swipe-root");
 swipeRoot.addEventListener("touchstart", (e) => {
-  swIgnore = Boolean(e.target.closest(".hourly-row, .h30-days-scroll, input[type=range], .modal-bg"));
+  swIgnore = Boolean(e.target.closest(".hourly-row, .h30-days-scroll, input[type=range], .modal-bg, .nav-pill"));
   swX = e.touches[0].clientX; swY = e.touches[0].clientY;
 }, { passive: true });
 swipeRoot.addEventListener("touchend", (e) => {
   if (swIgnore) return;
   const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
   if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-    const idx = TAB_ORDER.indexOf(activeTab);
-    const dir = lang === "fa" ? (dx > 0 ? 1 : -1) : (dx < 0 ? 1 : -1);
+    const idx = TAB_ORDER.indexOf(activeTab), dir = dx < 0 ? 1 : -1;
     const next = Math.max(0, Math.min(TAB_ORDER.length - 1, idx + dir));
     if (next !== idx) switchTab(TAB_ORDER[next]);
   }
 }, { passive: true });
 
-/* شیت‌ها */
 const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet");
 document.getElementById("open-city-picker").addEventListener("click", () => citySheet.classList.add("open"));
 document.getElementById("city-close-x").addEventListener("click", () => citySheet.classList.remove("open"));
@@ -1142,7 +1186,7 @@ hourSheet.addEventListener("click", (e) => { if (e.target === hourSheet) hourShe
 function applyLanguageUI() {
   document.documentElement.lang = lang; document.documentElement.dir = T("dir");
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
-  const map = { "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub","lbl-radar":"radar","rt-wind":"rtWind","rt-rain":"rtRain","rt-temp":"rtTemp","rt-cloud":"rtCloud","lbl-aqi-card":"aqiCard","lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub","lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub","lbl-precip":"precip","lbl-precip-sub":"precipSub","lbl-press":"press","lbl-cloud":"cloud","lbl-cloud-sub":"cloudSub","lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss","lbl-golden":"golden","lbl-golden-sub":"goldenSub","lbl-blue":"blue","lbl-blue-sub":"blueSub","lbl-moon":"moon","lbl-pick-city":"pickCity","lbl-settings":"settings","lbl-theme-sec":"themeSec","m-btn-sky":"sky","m-btn-light":"light","m-btn-dark":"dark","lbl-cmp-sec":"cmpSec","lbl-menu-30d":"menu30d","lbl-menu-ch":"menuCh","lbl-menu-priv":"menuPriv","stale-txt":"stale","priv-title":"privTitle","priv-intro":"privIntro","privacy-close":"privClose" };
+  const map = { "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub","lbl-radar":"radar","rt-wind":"rtWind","rt-rain":"rtRain","rt-temp":"rtTemp","rt-cloud":"rtCloud","rs-dir-lbl":"rsDir","rs-spd-lbl":"rsSpd","rs-gst-lbl":"rsGst","lbl-aqi-card":"aqiCard","lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub","lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub","lbl-precip":"precip","lbl-precip-sub":"precipSub","lbl-press":"press","lbl-cloud":"cloud","lbl-cloud-sub":"cloudSub","lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss","lbl-golden":"golden","lbl-golden-sub":"goldenSub","lbl-blue":"blue","lbl-blue-sub":"blueSub","lbl-moon":"moon","lbl-pick-city":"pickCity","lbl-settings":"settings","lbl-theme-sec":"themeSec","m-btn-sky":"sky","m-btn-light":"light","m-btn-dark":"dark","lbl-cmp-sec":"cmpSec","lbl-menu-30d":"menu30d","lbl-menu-ch":"menuCh","lbl-menu-priv":"menuPriv","stale-txt":"stale","priv-title":"privTitle","priv-intro":"privIntro","privacy-close":"privClose" };
   Object.entries(map).forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.textContent = T(k); });
   const pl = document.getElementById("priv-list"); pl.textContent = "";
   T("privItems").forEach((line) => { const li = document.createElement("li"); li.textContent = line; pl.appendChild(li); });
@@ -1206,7 +1250,6 @@ function addMinutesToHHMM(hhmm, deltaMin) {
 }
 function formatDuration(sec) { const h=Math.floor(sec/3600), m=Math.round((sec%3600)/60); return lang==="en"?(h+"h "+m+"m"):(h+" ساعت و "+m+" دقیقه"); }
 
-/* ۱. شیت جزئیات هر ساعت با لمس */
 function openHourDetail(h) {
   const en = lang === "en", hInfo = decodeWeather(h.c, h.d, 40, h.w);
   document.getElementById("hs-title").textContent = (en ? "Hourly Details • " : "جزئیات ساعت ") + h.t + " (" + hInfo.label + ")";
@@ -1221,38 +1264,35 @@ function openHourDetail(h) {
   hourSheet.classList.add("open");
 }
 
-/* ۲. نمودار خطی ۲۴ ساعت آینده */
 function render24hChart(hours) {
   const svg = document.getElementById("chart24-svg"); if (!hours.length) return;
   const minT = Math.min(...hours.map((h) => h.tmp)) - 2, maxT = Math.max(...hours.map((h) => h.tmp)) + 2, span = Math.max(1, maxT - minT);
-  const W = 340, H = 110, padX = 14, padT = 18, padB = 22;
+  const W = 340, H = 112, padX = 14, padT = 18, padB = 22;
   const xOf = (i) => padX + (i / Math.max(1, hours.length - 1)) * (W - padX * 2);
   const yOf = (t) => padT + (1 - (t - minT) / span) * (H - padT - padB);
   const pts = hours.map((h, i) => xOf(i).toFixed(1) + "," + yOf(h.tmp).toFixed(1)).join(" ");
   const area = pts + " " + xOf(hours.length-1).toFixed(1) + "," + (H-padB) + " " + xOf(0).toFixed(1) + "," + (H-padB);
   let bars = "";
   hours.forEach((h, i) => {
-    if (h.p >= 15) { const bh = Math.max(4, (h.p / 100) * 26); bars += '<rect x="'+(xOf(i)-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="#60a5fa" opacity="0.55"/>'; }
+    const bh = h.p >= 15 ? Math.max(5, (h.p / 100) * 26) : 5;
+    bars += '<rect x="'+(xOf(i)-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="'+(h.p>=15?"#60a5fa":"currentColor")+'" opacity="'+(h.p>=15?"0.65":"0.14")+'"/>';
   });
   let hiI = 0, loI = 0;
   hours.forEach((h, i) => { if (h.tmp > hours[hiI].tmp) hiI = i; if (h.tmp < hours[loI].tmp) loI = i; });
   svg.innerHTML =
-    bars +
-    '<polygon points="'+area+'" fill="#60a5fa" opacity="0.16"/>' +
-    '<polyline points="'+pts+'" fill="none" stroke="#93c5fd" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+    bars + '<polygon points="'+area+'" fill="#60a5fa" opacity="0.14"/>' +
+    '<polyline points="'+pts+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<circle cx="'+xOf(hiI).toFixed(1)+'" cy="'+yOf(hours[hiI].tmp).toFixed(1)+'" r="4" fill="#fbbf24"/>' +
     '<text x="'+xOf(hiI).toFixed(1)+'" y="'+(yOf(hours[hiI].tmp)-6).toFixed(1)+'" fill="currentColor" font-size="10" text-anchor="middle">'+fmtTempText(hours[hiI].tmp)+'</text>' +
     '<circle cx="'+xOf(loI).toFixed(1)+'" cy="'+yOf(hours[loI].tmp).toFixed(1)+'" r="4" fill="#60a5fa"/>' +
     '<text x="'+xOf(loI).toFixed(1)+'" y="'+(yOf(hours[loI].tmp)+13).toFixed(1)+'" fill="currentColor" font-size="10" text-anchor="middle">'+fmtTempText(hours[loI].tmp)+'</text>';
 }
 
-/* ۳. حالت سفر در زمان (Time Scrubbing) */
 const scrubPanel = document.getElementById("scrub-panel"), scrubSlider = document.getElementById("scrub-slider");
 document.getElementById("hero-scrub-trigger").addEventListener("click", () => { scrubPanel.classList.toggle("show"); });
 function applyScrubHour(idx) {
   if (!appData) return;
-  const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
-  const h = c.hourly[idx]; if (!h) return;
+  const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0], h = c.hourly[idx]; if (!h) return;
   const info = decodeWeather(h.c, h.d, c.aqi, h.w);
   document.getElementById("temp-main").textContent = fmtTempNoDeg(h.tmp);
   document.getElementById("cond-line").textContent = info.label + " • " + h.p + "%";
@@ -1263,42 +1303,57 @@ function applyScrubHour(idx) {
 scrubSlider.addEventListener("input", (e) => applyScrubHour(Number(e.target.value)));
 document.getElementById("scrub-reset-btn").addEventListener("click", () => { scrubSlider.value = "0"; scrubPanel.classList.remove("show"); renderCity(selectedCityId); });
 
-/* ۴. رادار سبک استان فارس روی Canvas */
+/* نقشه رادار واقعی‌تر استان فارس با مرز جغرافیایی و خطوط جریان باد */
 function renderFarsRadar() {
   if (!appData) return;
   const cv = document.getElementById("radar-canvas"), rctx = cv.getContext("2d");
-  const W = cv.clientWidth || 320, H = cv.clientHeight || 175, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = cv.clientWidth || 320, H = cv.clientHeight || 190, dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = W * dpr; cv.height = H * dpr; rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   rctx.clearRect(0, 0, W, H);
-  const minLat = 27.0, maxLat = 31.5, minLon = 51.0, maxLon = 55.0;
-  const px = (lon) => 22 + ((lon - minLon) / (maxLon - minLon)) * (W - 44);
-  const py = (lat) => H - 20 - ((lat - minLat) / (maxLat - minLat)) * (H - 40);
+  const minLat = 26.85, maxLat = 31.75, minLon = 50.95, maxLon = 55.45;
+  const px = (lon) => 18 + ((lon - minLon) / (maxLon - minLon)) * (W - 36);
+  const py = (lat) => H - 16 - ((lat - minLat) / (maxLat - minLat)) * (H - 32);
 
-  /* شبکه پس‌زمینه */
-  rctx.strokeStyle = "rgba(148,163,184,0.14)"; rctx.lineWidth = 1;
-  for (let i=1;i<4;i++) { rctx.beginPath(); rctx.moveTo(0, (H/4)*i); rctx.lineTo(W, (H/4)*i); rctx.stroke(); }
+  /* پس‌زمینه تیره نقشه + شبکه جغرافیایی */
+  rctx.fillStyle = "#1a1521"; rctx.fillRect(0, 0, W, H);
+  rctx.strokeStyle = "rgba(255,255,255,0.06)"; rctx.lineWidth = 1;
+  for (let i=1;i<5;i++) { rctx.beginPath(); rctx.moveTo(0,(H/5)*i); rctx.lineTo(W,(H/5)*i); rctx.stroke(); rctx.beginPath(); rctx.moveTo((W/5)*i,0); rctx.lineTo((W/5)*i,H); rctx.stroke(); }
+
+  /* رسم پلیگون مرز استان فارس */
+  rctx.beginPath();
+  FARS_POLY.forEach(([lat, lon], idx) => { const x = px(lon), y = py(lat); if (idx === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y); });
+  rctx.closePath();
+  rctx.fillStyle = "rgba(99,78,132,0.26)"; rctx.fill();
+  rctx.strokeStyle = "rgba(216,180,254,0.48)"; rctx.lineWidth = 1.6; rctx.stroke();
 
   const keyIds = ["shiraz","abadeh","kazerun","jahrom","fasa","darab","lar","sepidan","lamerd"];
   appData.cities.forEach((c) => {
     const x = px(c.lon), y = py(c.lat);
-    let col = "rgba(96,165,250,0.45)", r = 24;
-    if (radarMode === "rain") { col = c.pop >= 40 ? "rgba(56,189,248,0.65)" : "rgba(148,163,184,0.18)"; r = 14 + (c.pop / 100) * 28; }
-    else if (radarMode === "temp") { col = c.temp >= 25 ? "rgba(251,146,60,0.55)" : c.temp <= 8 ? "rgba(96,165,250,0.58)" : "rgba(52,211,153,0.48)"; r = 26; }
-    else if (radarMode === "cloud") { col = "rgba(203,213,225," + (0.15 + (c.cloud / 100) * 0.55).toFixed(2) + ")"; r = 18 + (c.cloud / 100) * 22; }
-    else { col = "rgba(56,189,248,0.42)"; r = 16 + Math.min(26, c.wind); }
+    let col = "rgba(129,140,248,0.45)", r = 24;
+    if (radarMode === "rain") { col = c.pop >= 40 ? "rgba(56,189,248,0.68)" : "rgba(148,163,184,0.16)"; r = 14 + (c.pop / 100) * 30; }
+    else if (radarMode === "temp") { col = c.temp >= 25 ? "rgba(251,146,60,0.58)" : c.temp <= 8 ? "rgba(96,165,250,0.62)" : "rgba(52,211,153,0.48)"; r = 28; }
+    else if (radarMode === "cloud") { col = "rgba(226,232,240," + (0.14 + (c.cloud / 100) * 0.55).toFixed(2) + ")"; r = 18 + (c.cloud / 100) * 24; }
+    else { col = "rgba(167,139,250,0.44)"; r = 18 + Math.min(28, c.wind * 1.1); }
 
     const g = rctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)");
     rctx.fillStyle = g; rctx.beginPath(); rctx.arc(x, y, r, 0, Math.PI*2); rctx.fill();
 
+    /* خط جهت باد در حالت Wind */
+    if (radarMode === "wind") {
+      const rad = ((c.wdir || 0) - 90) * Math.PI / 180, len = 10 + Math.min(12, c.wind * 0.4);
+      rctx.strokeStyle = "rgba(255,255,255,0.55)"; rctx.lineWidth = 1.3;
+      rctx.beginPath(); rctx.moveTo(x, y); rctx.lineTo(x + Math.cos(rad)*len, y + Math.sin(rad)*len); rctx.stroke();
+    }
+
     const isSel = c.id === selectedCityId;
-    rctx.fillStyle = isSel ? "#fbbf24" : "#f8fafc";
-    rctx.beginPath(); rctx.arc(x, y, isSel ? 4.2 : 2.5, 0, Math.PI*2); rctx.fill();
+    rctx.fillStyle = isSel ? "#fbbf24" : "#ffffff";
+    rctx.beginPath(); rctx.arc(x, y, isSel ? 4.5 : 2.6, 0, Math.PI*2); rctx.fill();
 
     if (keyIds.includes(c.id) || isSel) {
-      rctx.fillStyle = isSel ? "#fde047" : "rgba(241,245,249,0.86)";
-      rctx.font = (isSel ? "bold " : "") + "10px Vazirmatn, sans-serif"; rctx.textAlign = "center";
+      rctx.fillStyle = isSel ? "#fde047" : "rgba(248,250,252,0.92)";
+      rctx.font = (isSel ? "bold " : "") + "10.5px Vazirmatn, sans-serif"; rctx.textAlign = "center";
       const val = radarMode === "rain" ? c.pop + "%" : radarMode === "temp" ? fmtTempText(c.temp) : radarMode === "cloud" ? c.cloud + "%" : c.wind;
-      rctx.fillText((lang==="en"?c.en:c.name) + " " + val, x, y - 7);
+      rctx.fillText((lang==="en"?c.en:c.name) + " " + val, x, y - 8);
     }
   });
 }
@@ -1308,29 +1363,30 @@ document.querySelectorAll(".r-tab").forEach((b) => b.addEventListener("click", (
   renderFarsRadar();
 }));
 
-/* مینی‌نمودار ۳۰ روزه در صفحه اول */
 function renderMini30dChart(c) {
   const svg = document.getElementById("hist-mini-svg");
-  const base = c.max || 15;
   const pts = [];
-  for (let i=0;i<14;i++) {
-    const x = 10 + (i / 13) * 300;
-    const y = 28 + Math.sin(i * 0.65 + (c.temp || 5)) * 14;
-    pts.push(x.toFixed(1) + "," + y.toFixed(1));
-  }
-  svg.innerHTML = '<line x1="10" y1="28" x2="310" y2="28" stroke="currentColor" opacity="0.25" stroke-dasharray="4 4"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>';
+  for (let i=0;i<14;i++) pts.push((10+(i/13)*300).toFixed(1)+","+(28+Math.sin(i*0.65+(c.temp||5))*14).toFixed(1));
+  svg.innerHTML = '<line x1="10" y1="28" x2="310" y2="28" stroke="currentColor" opacity="0.25" stroke-dasharray="4 4"/><polyline points="'+pts.join(" ")+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round"/>';
 }
 
-/* مودال کامل ۳۰ روز گذشته واقعی */
+/* مودال ۳۰ روز گذشته — رفع قطعی باگ پرش اسکرول */
 const histModal = document.getElementById("hist-modal");
 document.getElementById("h30-close-x").addEventListener("click", () => histModal.classList.remove("open"));
 histModal.addEventListener("click", (e) => { if (e.target === histModal) histModal.classList.remove("open"); });
 
 function renderHistoryModal(hData, selectedIdx) {
   const days = hData.days || []; if (!days.length) return;
-  const idx = typeof selectedIdx === "number" ? selectedIdx : days.length - 1, en = lang === "en";
+  const isInitial = typeof selectedIdx !== "number";
+  const prevChips = document.getElementById("h30-chips");
+  const prevScroll = (!isInitial && prevChips) ? prevChips.scrollLeft : null;
+  const idx = isInitial ? days.length - 1 : selectedIdx, en = lang === "en";
+
   document.getElementById("h30-title").textContent = (en ? "Last 30 days • " : "روند ۳۰ روز گذشته • ") + (en ? hData.cityEn : hData.cityFa);
-  document.getElementById("h30-sub").textContent = (en ? "Avg anomaly: " : "میانگین انحراف: ") + (hData.avgAnom > 0 ? "+" : "") + hData.avgAnom + "°";
+  const subEl = document.getElementById("h30-sub"); subEl.textContent = "";
+  const anomSpan = document.createElement("span"); anomSpan.className = "t-ltr"; anomSpan.textContent = (hData.avgAnom > 0 ? "+" : "") + hData.avgAnom + "°";
+  subEl.append(en ? "Avg anomaly: " : "میانگین انحراف: ", anomSpan);
+
   const minT = Math.min(...days.map((d) => d.lo)) - 2, maxT = Math.max(...days.map((d) => d.hi)) + 2, spanT = Math.max(1, maxT - minT);
   const W = 340, H = 165, padL = 28, padR = 10, padT = 14, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
   const xOf = (i) => padL + (i / Math.max(1, days.length - 1)) * cw, yOf = (t) => padT + (1 - (t - minT) / spanT) * ch;
@@ -1340,6 +1396,7 @@ function renderHistoryModal(hData, selectedIdx) {
   const selD = days[idx], selX = xOf(idx).toFixed(1), selY = yOf(selD.hi).toFixed(1), maxPr = Math.max(5, ...days.map((d) => d.pr));
   let barsSvg = "";
   days.forEach((d, i) => { if (d.pr > 0) { const bh = Math.max(3, (d.pr / maxPr) * 28); barsSvg += '<rect x="'+(xOf(i)-2.5).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="5" height="'+bh.toFixed(1)+'" rx="2" fill="#60a5fa" opacity="0.7"/>'; } });
+
   document.getElementById("h30-body").innerHTML =
     '<div class="h30-chart-wrap"><svg class="h30-svg" viewBox="0 0 '+W+' '+H+'">' +
       '<text x="2" y="'+(padT+4)+'" fill="currentColor" opacity="0.55" font-size="9">'+fmtTempText(maxT)+'</text>' +
@@ -1358,10 +1415,14 @@ function renderHistoryModal(hData, selectedIdx) {
       '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Warmest":"گرم‌ترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(hData.warmest.temp)+'</b><br><span style="opacity:0.75">'+(en?hData.warmest.labelEn:hData.warmest.labelFa)+'</span></div>' +
       '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Coolest":"سردترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(hData.coolest.temp)+'</b><br><span style="opacity:0.75">'+(en?hData.coolest.labelEn:hData.coolest.labelFa)+'</span></div>' +
     '</div><div class="h30-stat-box" style="margin-top:8px;display:flex;justify-content:space-between"><span>'+(en?"Total rain":"مجموع بارش ۳۰ روزه")+'</span><b class="t-ltr">'+hData.totalRain+' mm</b></div>';
+
   const cwEl = document.getElementById("h30-chips");
   days.forEach((d, i) => { const b = document.createElement("button"); b.type="button"; b.className="h30-chip"+(i===idx?" active":""); b.textContent=en?d.labelEn:d.labelFa; b.onclick=()=>renderHistoryModal(hData,i); cwEl.appendChild(b); });
-  cwEl.scrollLeft = cwEl.scrollWidth;
+  /* حفظ جایگاه اسکرول هنگام انتخاب روز؛ فقط بار اول به آخر اسکرول شود */
+  if (prevScroll !== null) cwEl.scrollLeft = prevScroll;
+  else cwEl.scrollLeft = cwEl.scrollWidth;
 }
+
 async function open30DayHistory() {
   menuSheet.classList.remove("open"); histModal.classList.add("open");
   document.getElementById("h30-body").textContent = lang === "en" ? "Loading 30-day archive..." : "در حال دریافت آرشیو واقعی ۳۰ روزه...";
@@ -1480,7 +1541,10 @@ function renderCity(cityId) {
     dList.appendChild(row);
   });
 
-  document.getElementById("radar-gust-lbl").textContent = (en?"Gusts: ":"تندباد: ") + c.gust + " " + T("kmh");
+  document.getElementById("radar-city-lbl").textContent = cityTitle;
+  document.getElementById("rs-dir-val").textContent = windDirLabel(c.wdir);
+  document.getElementById("rs-spd-val").textContent = c.wind + " " + T("kmh");
+  document.getElementById("rs-gst-val").textContent = c.gust + " " + T("kmh");
   renderFarsRadar();
 
   const aq = aqiMeta(c.aqi);
@@ -1490,7 +1554,6 @@ function renderCity(cityId) {
   document.getElementById("aqi-strip").innerHTML = Array.from({length:8}).map((_,i) => '<div class="aqi-bar-seg" style="background:'+aqiMeta(Math.max(15, c.aqi + (i-3)*4)).color+'"></div>').join("");
   renderMini30dChart(c);
 
-  /* تب ۲: جزئیات */
   document.getElementById("d-hum").textContent = c.hum + "%"; document.getElementById("hum-wave").style.height = Math.max(15, Math.min(90, c.hum)) + "%";
   const dewEl = document.getElementById("d-dew"); dewEl.textContent = ""; dewEl.append(T("dew")+" ", makeTempSpan(c.dew));
   document.getElementById("d-usual").textContent = c.vsUsual > 1 ? (en?"Warmer":"گرم‌تر") : c.vsUsual < -1 ? (en?"Cooler":"خنک‌تر") : (en?"Normal":"معمول");
@@ -1527,7 +1590,6 @@ document.getElementById("quick-report-btn").addEventListener("click", async () =
   try { await navigator.clipboard.writeText(text); document.getElementById("report-btn-txt").textContent = T("copied"); setTimeout(() => { document.getElementById("report-btn-txt").textContent = T("copyReport"); }, 1600); } catch {}
 });
 
-/* حریم خصوصی و پنل مدیریت */
 const pModal = document.getElementById("privacy-modal"), admModal = document.getElementById("admin-modal"), admLoginView = document.getElementById("admin-login-view"), admPanelView = document.getElementById("admin-panel-view"), admPassInput = document.getElementById("admin-pass-input"), admLoginErr = document.getElementById("admin-login-err"), admActionMsg = document.getElementById("admin-action-msg");
 function closePrivacy() { pModal.classList.remove("open"); try{localStorage.setItem("tf_privacy_v2","1");}catch{} }
 document.getElementById("privacy-btn").addEventListener("click", () => { menuSheet.classList.remove("open"); pModal.classList.add("open"); });
