@@ -18,8 +18,8 @@ const CITIES = [
 ];
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
-const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v11";
-const KV_DATA_KEY = "miniapp_data_v11";
+const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v12";
+const KV_DATA_KEY = "miniapp_data_v12";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
 
@@ -124,7 +124,6 @@ function checkRateLimit(key, maxPerMin = 40) {
   return rec.count <= maxPerMin;
 }
 
-/* ==================== سیستم آمار و آیدی عددی کاربران ==================== */
 async function loadUsersStats(env) {
   if (memUsersStats) return memUsersStats;
   const fallback = { tg: {}, bale: {}, webVisits: 0 };
@@ -352,7 +351,7 @@ async function fetchLiveMetarMap() {
     const res = await fetch(
       "https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json",
       {
-        headers: { "User-Agent": "TatiliFarsWeather/7.0" },
+        headers: { "User-Agent": "TatiliFarsWeather/8.0" },
         signal: AbortSignal.timeout(2200),
       }
     );
@@ -364,8 +363,10 @@ async function fetchLiveMetarMap() {
       const wx = String(item.wxString || "");
       const raw = String(item.rawOb || "");
       let overrideCode = null;
-      if (/TS/.test(wx) || /\bTS/.test(raw)) overrideCode = 95;
+      if (/GR|GS/.test(wx) || /\b(GR|GS)\b/.test(raw)) overrideCode = 96;
+      else if (/TS/.test(wx) || /\bTS/.test(raw)) overrideCode = 95;
       else if (/SN/.test(wx) || /\b(-|\+)?SN/.test(raw)) overrideCode = 71;
+      else if (/\+RA|\+SHRA/.test(wx) || /\+(SH)?RA/.test(raw)) overrideCode = 65;
       else if (/DZ/.test(wx) || /\b(-|\+)?DZ/.test(raw)) overrideCode = 51;
       else if (/RA|SH/.test(wx) || /\b(-|\+)?(SH)?RA/.test(raw)) overrideCode = 61;
       else if (/FG|BR/.test(wx) || /\b(FG|BR)\b/.test(raw)) overrideCode = 45;
@@ -449,8 +450,12 @@ async function fetchFreshWeatherPayload() {
 
     if (metar.overrideCode !== null && metar.overrideCode !== undefined) {
       liveCode = metar.overrideCode;
+    } else if (curSnow > 0 && curRain > 0) {
+      liveCode = 66;
     } else if (curSnow > 0) {
       liveCode = 71;
+    } else if (curRain >= 5) {
+      liveCode = 65;
     } else if (curRain > 0 || nowHourlyPrecip > 0.05) {
       liveCode = curRain >= 1.5 ? 63 : 51;
     } else if (liveCode <= 3 && nowPop >= 70) {
@@ -613,22 +618,22 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<meta name="theme-color" id="meta-theme" content="#0e4596"/>
+<meta name="theme-color" id="meta-theme" content="#0d3d85"/>
 <title>هواشناسی زنده فارس</title>
 ${sdkScript}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
-  --bg1:#0e4596;--bg2:#2673d1;--bg3:#63acf0;
-  --surface:rgba(255,255,255,0.11);
-  --surface-strong:rgba(255,255,255,0.16);
-  --border:rgba(255,255,255,0.18);
-  --rim:rgba(255,255,255,0.42);
-  --chip:rgba(255,255,255,0.12);
+  --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;
+  --surface:rgba(8,22,48,0.22);
+  --surface-strong:rgba(8,22,48,0.32);
+  --border:rgba(255,255,255,0.20);
+  --rim:rgba(255,255,255,0.36);
+  --chip:rgba(8,22,48,0.28);
   --chip-active:#ffffff;--chip-active-fg:#0b1220;
-  --fg:#ffffff;--muted:rgba(255,255,255,0.74);
-  --accent:#7dd3fc;--divider:rgba(255,255,255,0.12);
+  --fg:#ffffff;--muted:rgba(255,255,255,0.82);
+  --accent:#7dd3fc;--divider:rgba(255,255,255,0.14);
   --ease-out:cubic-bezier(0.22,1,0.36,1);
   --ease-spring:cubic-bezier(0.34,1.32,0.64,1);
 }
@@ -640,17 +645,22 @@ body{
   background:linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);
   transition:background .8s var(--ease-out);
 }
-body.theme-clear-day{--bg1:#0d4496;--bg2:#2472d4;--bg3:#65b0f5}
-body.theme-clear-night{--bg1:#040814;--bg2:#0b1530;--bg3:#162854}
-body.theme-partly-day{--bg1:#1c4d8a;--bg2:#3f7ab8;--bg3:#7aa6d6}
-body.theme-partly-night{--bg1:#070e1d;--bg2:#12203e;--bg3:#22365e}
+body.theme-clear-day{--bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db}
+body.theme-clear-night{--bg1:#040814;--bg2:#0b1530;--bg3:#162854;--surface:rgba(255,255,255,0.08);--surface-strong:rgba(255,255,255,0.12);--chip:rgba(255,255,255,0.10)}
+body.theme-partly-day{--bg1:#18457d;--bg2:#346ba6;--bg3:#6b96c4}
+body.theme-partly-night{--bg1:#081020;--bg2:#132342;--bg3:#233a63;--surface:rgba(255,255,255,0.08);--surface-strong:rgba(255,255,255,0.12);--chip:rgba(255,255,255,0.10)}
 body.theme-cloudy{--bg1:#243140;--bg2:#3b4d63;--bg3:#5a6e85}
+body.theme-cloudy-night{--bg1:#0c1320;--bg2:#182336;--bg3:#283750;--surface:rgba(255,255,255,0.09);--surface-strong:rgba(255,255,255,0.13);--chip:rgba(255,255,255,0.11)}
 body.theme-drizzle{--bg1:#152738;--bg2:#274057;--bg3:#3e5c75}
 body.theme-rain{--bg1:#0c1622;--bg2:#182738;--bg3:#273b52}
+body.theme-heavy-rain{--bg1:#08101a;--bg2:#111f30;--bg3:#1c3047}
+body.theme-hail{--bg1:#121e2b;--bg2:#203447;--bg3:#355169}
 body.theme-storm{--bg1:#060911;--bg2:#111826;--bg3:#1d2638}
 body.theme-snow{--bg1:#263d54;--bg2:#436382;--bg3:#7394b3}
-body.theme-fog{--bg1:#323d48;--bg2:#4e5c6b;--bg3:#748394}
+body.theme-sleet{--bg1:#1b2c3d;--bg2:#2f475e;--bg3:#4c6882}
+body.theme-fog{--bg1:#2c3640;--bg2:#465463;--bg3:#697887}
 body.theme-dust{--bg1:#4d3720;--bg2:#755734;--bg3:#a38056}
+body.theme-windstorm{--bg1:#1b2530;--bg2:#2d3c4a;--bg3:#495d6e}
 
 body.mode-dark{
   --bg1:#05070b;--bg2:#0a0f17;--bg3:#111824;
@@ -661,15 +671,22 @@ body.mode-dark{
 }
 body.mode-light{
   --bg1:#e6edf5;--bg2:#f2f6fb;--bg3:#ffffff;
-  --surface:rgba(255,255,255,0.78);--surface-strong:rgba(255,255,255,0.92);
+  --surface:rgba(255,255,255,0.82);--surface-strong:rgba(255,255,255,0.94);
   --border:rgba(15,23,42,0.08);--rim:rgba(255,255,255,0.96);
-  --chip:rgba(15,23,42,0.06);--chip-active:#0f172a;--chip-active-fg:#ffffff;
+  --chip:rgba(15,23,42,0.07);--chip-active:#0f172a;--chip-active-fg:#ffffff;
   --fg:#0f172a;--muted:#475569;--accent:#0284c7;--divider:rgba(15,23,42,0.08);
 }
 
 #gl-bg,#fx-fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:block}
 #gl-bg{z-index:0}
 #fx-fg{z-index:1}
+
+/* سایه خیلی ظریف بالای صفحه برای خوانایی صددرصدی نوار شهرها در هر نور آسمان */
+.top-scrim{
+  position:fixed;top:0;left:0;right:0;height:96px;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(6,16,36,0.34) 0%,rgba(6,16,36,0) 100%);
+}
+body.mode-light .top-scrim{display:none}
 
 body.gfx-high .glass{backdrop-filter:blur(14px) saturate(135%);-webkit-backdrop-filter:blur(14px) saturate(135%)}
 body.wx-frost .glass{border-top-color:rgba(224,242,254,0.82);box-shadow:inset 0 2px 10px rgba(224,242,254,0.24),0 8px 24px rgba(0,0,0,0.08)}
@@ -681,12 +698,12 @@ body.wx-flash .glass{border-top-color:rgba(224,242,254,0.92);box-shadow:inset 0 
   position:fixed;top:0;left:0;right:0;z-index:25;
   display:flex;align-items:center;justify-content:space-between;
   max-width:480px;margin:0 auto;padding:10px 16px;
-  background:rgba(10,18,32,0.58);border-bottom:1px solid var(--border);
+  background:rgba(10,18,32,0.66);border-bottom:1px solid var(--border);
   transform:translateY(-110%);opacity:0;
   transition:transform .32s var(--ease-out),opacity .26s ease;pointer-events:none;
 }
 body.gfx-high .sticky-bar{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-body.mode-light .sticky-bar{background:rgba(248,250,252,0.86)}
+body.mode-light .sticky-bar{background:rgba(248,250,252,0.88)}
 .sticky-bar.show{transform:translateY(0);opacity:1;pointer-events:auto}
 .sticky-left{display:flex;align-items:center;gap:10px}
 .sticky-city{font-size:15px;font-weight:700}
@@ -704,7 +721,7 @@ body.mode-light .sticky-bar{background:rgba(248,250,252,0.86)}
 .city-bar::-webkit-scrollbar{display:none}
 .city-chip{
   flex-shrink:0;min-height:36px;background:var(--chip);border:1px solid var(--border);color:var(--fg);
-  padding:0 14px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;
+  padding:0 14px;border-radius:999px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
   transition:background .24s var(--ease-out),color .24s ease,transform .18s var(--ease-spring);
 }
 .city-chip:active{transform:scale(0.95)}
@@ -724,9 +741,9 @@ body.mode-light .sticky-bar{background:rgba(248,250,252,0.86)}
   display:none;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-radius:16px;font-size:12.5px;font-weight:600;line-height:1.6;
 }
-.notice-banner{background:rgba(245,158,11,0.20);border:1px solid rgba(251,191,36,0.42)}
-.preview-bar{background:rgba(37,99,235,0.28);border:1px solid rgba(147,197,253,0.42)}
-.stale-bar{background:rgba(148,163,184,0.20);border:1px solid var(--border);color:var(--muted);font-size:11.5px}
+.notice-banner{background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.48)}
+.preview-bar{background:rgba(15,23,42,0.55);border:1px solid rgba(147,197,253,0.42)}
+.stale-bar{background:rgba(15,23,42,0.38);border:1px solid var(--border);color:var(--muted);font-size:11.5px}
 .notice-banner.show,.preview-bar.show,.stale-bar.show{display:flex}
 .preview-exit{
   background:var(--chip-active);color:var(--chip-active-fg);border:none;border-radius:999px;
@@ -748,7 +765,7 @@ body.mode-light .sticky-bar{background:rgba(248,250,252,0.86)}
 }
 .cmp-select option{background:#0f172a;color:#fff}
 .cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.cmp-col{background:rgba(0,0,0,0.08);border:1px solid var(--divider);border-radius:16px;padding:12px 10px;text-align:center}
+.cmp-col{background:rgba(0,0,0,0.12);border:1px solid var(--divider);border-radius:16px;padding:12px 10px;text-align:center}
 body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 .cmp-name{font-size:13.5px;font-weight:700;margin-bottom:4px}
 .cmp-temp{font-size:30px;font-weight:300;line-height:1.1}
@@ -756,21 +773,21 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 
 .hero{text-align:center;padding:8px 8px 4px;transition:opacity .25s ease,transform .25s var(--ease-out)}
 .hero.compressed{opacity:0.35;transform:scale(0.95)}
-.city-title{font-size:28px;font-weight:700;letter-spacing:-0.3px;text-shadow:0 2px 14px rgba(0,0,0,0.14)}
-.date-sub{font-size:12.5px;color:var(--muted);margin-top:3px;font-weight:400}
+.city-title{font-size:28px;font-weight:700;letter-spacing:-0.3px;text-shadow:0 2px 14px rgba(0,0,0,0.22)}
+.date-sub{font-size:12.5px;color:var(--muted);margin-top:3px;font-weight:400;text-shadow:0 1px 8px rgba(0,0,0,0.18)}
 .hero-temp-wrap{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 4px}
-.hero-svg{width:58px;height:58px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.16))}
+.hero-svg{width:58px;height:58px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.18))}
 
 .temp-roll-wrap{height:78px;overflow:hidden;display:inline-flex;align-items:center}
 .temp-main{
   font-size:74px;font-weight:200;line-height:1;letter-spacing:-2px;
   direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;
-  text-shadow:0 4px 18px rgba(0,0,0,0.14);
+  text-shadow:0 4px 18px rgba(0,0,0,0.20);
   transition:transform .32s var(--ease-out),opacity .26s ease;
 }
 .temp-main.rolling{transform:translateY(-14px);opacity:0}
 
-.cond-line{font-size:16px;font-weight:600}
+.cond-line{font-size:16px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,0.18)}
 .minmax-line{font-size:13px;color:var(--muted);margin-top:4px;display:flex;align-items:center;justify-content:center;gap:12px}
 .pills-wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
 .tip-pill{
@@ -827,7 +844,7 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
 .footer-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:2px 2px 0}
 .mini-btn{
   display:inline-flex;align-items:center;gap:6px;min-height:34px;
-  background:transparent;border:1px solid var(--border);color:var(--muted);
+  background:var(--chip);border:1px solid var(--border);color:var(--fg);
   padding:0 12px;border-radius:999px;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
 }
 .safe-dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981}
@@ -836,7 +853,7 @@ body.mode-light .cmp-col{background:rgba(15,23,42,0.04)}
   background:var(--chip);border:1px solid var(--border);color:var(--fg);
   text-decoration:none;padding:0 14px;border-radius:999px;font-weight:600;font-size:12px;
 }
-.copyright{text-align:center;font-size:11px;color:var(--muted);opacity:0.78;padding:8px 6px 4px;line-height:1.6;cursor:pointer}
+.copyright{text-align:center;font-size:11px;color:var(--muted);opacity:0.84;padding:8px 6px 4px;line-height:1.6;cursor:pointer}
 
 .modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:center;justify-content:center;padding:16px}
 .modal-bg.open{display:flex}
@@ -861,7 +878,7 @@ body.mode-light .adm-input{background:#f1f5f9}
 .adm-sec-title{font-size:12.5px;font-weight:700;margin:14px 0 8px;opacity:0.9;display:flex;align-items:center;justify-content:space-between}
 .fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.fx-test-btn{min-height:36px;padding:6px 5px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.fx-test-btn{min-height:36px;padding:6px 5px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
 .fx-test-btn.active{background:#2563eb;color:#fff;border-color:transparent}
 .adm-row{display:flex;gap:8px;margin-top:8px}
 .adm-row button{flex:1;margin-top:0}
@@ -877,6 +894,7 @@ body.mode-light .adm-input{background:#f1f5f9}
 <body class="theme-clear-day">
 <canvas id="gl-bg" aria-hidden="true"></canvas>
 <canvas id="fx-fg" aria-hidden="true"></canvas>
+<div class="top-scrim" aria-hidden="true"></div>
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
@@ -1036,7 +1054,6 @@ body.mode-light .adm-input{background:#f1f5f9}
   </div>
 </main>
 
-<!-- مودال حریم خصوصی -->
 <div class="modal-bg" id="privacy-modal">
   <div class="modal-box">
     <div class="modal-title">
@@ -1057,7 +1074,6 @@ body.mode-light .adm-input{background:#f1f5f9}
   </div>
 </div>
 
-<!-- مودال پنل مدیریت مخفی -->
 <div class="modal-bg" id="admin-modal">
   <div class="modal-box">
     <div class="modal-title">
@@ -1091,7 +1107,7 @@ body.mode-light .adm-input{background:#f1f5f9}
       <div class="adm-sec-title">کیفیت گرافیک و انیمیشن (هوشمند)</div>
       <div class="q-grid" id="quality-grid"></div>
 
-      <div class="adm-sec-title">پیش‌نمایش وضعیت‌های هوا</div>
+      <div class="adm-sec-title">پیش‌نمایش وضعیت‌های هوا (۱۶ حالت)</div>
       <div class="fx-grid" id="fx-test-grid"></div>
 
       <div class="adm-sec-title">اعلان بالای صفحه برای کاربران</div>
@@ -1114,17 +1130,22 @@ const IS_BALE_HOST = ${JSON.stringify(Boolean(isBaleClient))};
 const INITIAL_STALE = ${JSON.stringify(Boolean(isStale))};
 
 const HEADER_COLORS = {
-  "theme-clear-day": "#0d4496",
+  "theme-clear-day": "#0d3d85",
   "theme-clear-night": "#040814",
-  "theme-partly-day": "#1c4d8a",
-  "theme-partly-night": "#070e1d",
+  "theme-partly-day": "#18457d",
+  "theme-partly-night": "#081020",
   "theme-cloudy": "#243140",
+  "theme-cloudy-night": "#0c1320",
   "theme-drizzle": "#152738",
   "theme-rain": "#0c1622",
+  "theme-heavy-rain": "#08101a",
+  "theme-hail": "#121e2b",
   "theme-storm": "#060911",
   "theme-snow": "#263d54",
-  "theme-fog": "#323d48",
+  "theme-sleet": "#1b2c3d",
+  "theme-fog": "#2c3640",
   "theme-dust": "#4d3720",
+  "theme-windstorm": "#1b2530",
   "mode-dark": "#05070b",
   "mode-light": "#e6edf5",
 };
@@ -1132,15 +1153,20 @@ const HEADER_COLORS = {
 const FX_PRESETS = [
   { key: "clear-day", label: "آفتابی" },
   { key: "clear-night", label: "شب صاف" },
-  { key: "partly-day", label: "نیمه‌ابری" },
-  { key: "partly-night", label: "شب ابری" },
-  { key: "cloudy", label: "تمام ابری" },
+  { key: "partly-day", label: "نیمه‌ابری روز" },
+  { key: "partly-night", label: "نیمه‌ابری شب" },
+  { key: "cloudy", label: "تمام ابری روز" },
+  { key: "cloudy-night", label: "تمام ابری شب" },
   { key: "drizzle", label: "نم‌نم باران" },
   { key: "rain", label: "بارانی" },
+  { key: "heavy-rain", label: "بارش شدید" },
+  { key: "hail", label: "تگرگ" },
   { key: "storm", label: "رعدوبرق" },
   { key: "snow", label: "برفی" },
+  { key: "sleet", label: "برف و باران" },
   { key: "fog", label: "مه‌آلود" },
   { key: "dust", label: "غبارآلود" },
+  { key: "windstorm", label: "طوفان و گردباد" },
   { key: "real", label: "حالت واقعی" },
 ];
 
@@ -1206,7 +1232,7 @@ function fmtTempPlain(n) {
 function syncTopColor(themeCls) {
   const color = displayMode === "dark" ? HEADER_COLORS["mode-dark"]
     : displayMode === "light" ? HEADER_COLORS["mode-light"]
-    : (HEADER_COLORS[themeCls] || "#0d4496");
+    : (HEADER_COLORS[themeCls] || "#0d3d85");
   const meta = document.getElementById("meta-theme");
   if (meta) meta.setAttribute("content", color);
   try {
@@ -1278,18 +1304,24 @@ const WeatherEngine = (() => {
     0: { name: "سبک", glScale: 0.32, dprMax: 0.85, density: 0.25, fpsCap: 30, useGl: false, splashes: false },
   };
 
+  /* پارامترهای ۱۶ وضعیت هوا با ابر حجمی واقعی در روز و شب + نور کنترل‌شده خورشید */
   const SCENE_PARAMS = {
-    "clear-day":    { top:[0.05,0.27,0.59], mid:[0.15,0.45,0.83], bot:[0.40,0.69,0.96], cloud:0.14, fog:0.06, sun:0.95, storm:0.0, dust:0.0, spd:0.16 },
-    "clear-night":  { top:[0.02,0.03,0.08], mid:[0.04,0.08,0.19], bot:[0.09,0.16,0.33], cloud:0.06, fog:0.04, sun:0.00, storm:0.0, dust:0.0, spd:0.10 },
-    "partly-day":   { top:[0.11,0.30,0.54], mid:[0.25,0.48,0.72], bot:[0.48,0.65,0.84], cloud:0.46, fog:0.10, sun:0.55, storm:0.0, dust:0.0, spd:0.22 },
-    "partly-night": { top:[0.03,0.05,0.11], mid:[0.07,0.13,0.24], bot:[0.13,0.21,0.37], cloud:0.42, fog:0.08, sun:0.00, storm:0.0, dust:0.0, spd:0.18 },
-    "cloudy":       { top:[0.14,0.19,0.25], mid:[0.23,0.30,0.39], bot:[0.35,0.43,0.52], cloud:0.78, fog:0.16, sun:0.06, storm:0.0, dust:0.0, spd:0.24 },
-    "drizzle":      { top:[0.08,0.15,0.22], mid:[0.15,0.25,0.34], bot:[0.24,0.36,0.46], cloud:0.68, fog:0.22, sun:0.00, storm:0.0, dust:0.0, spd:0.32 },
-    "rain":         { top:[0.05,0.09,0.13], mid:[0.09,0.15,0.22], bot:[0.15,0.23,0.32], cloud:0.82, fog:0.26, sun:0.00, storm:0.0, dust:0.0, spd:0.42 },
-    "storm":        { top:[0.02,0.04,0.07], mid:[0.07,0.09,0.15], bot:[0.11,0.15,0.22], cloud:0.92, fog:0.24, sun:0.00, storm:1.0, dust:0.0, spd:0.56 },
-    "snow":         { top:[0.15,0.24,0.33], mid:[0.26,0.39,0.51], bot:[0.45,0.58,0.70], cloud:0.62, fog:0.30, sun:0.08, storm:0.0, dust:0.0, spd:0.20 },
-    "fog":          { top:[0.20,0.24,0.28], mid:[0.31,0.36,0.42], bot:[0.45,0.51,0.58], cloud:0.50, fog:0.88, sun:0.04, storm:0.0, dust:0.0, spd:0.16 },
-    "dust":         { top:[0.30,0.22,0.13], mid:[0.46,0.34,0.20], bot:[0.64,0.50,0.34], cloud:0.44, fog:0.66, sun:0.22, storm:0.0, dust:1.0, spd:0.40 },
+    "clear-day":    { top:[0.05,0.24,0.52], mid:[0.12,0.38,0.72], bot:[0.31,0.58,0.86], cloud:0.12, fog:0.04, sun:0.55, night:0.0, dust:0.0, spd:0.15 },
+    "clear-night":  { top:[0.02,0.03,0.08], mid:[0.04,0.08,0.19], bot:[0.09,0.16,0.33], cloud:0.05, fog:0.04, sun:0.00, night:1.0, dust:0.0, spd:0.10 },
+    "partly-day":   { top:[0.10,0.27,0.49], mid:[0.20,0.42,0.65], bot:[0.42,0.59,0.77], cloud:0.58, fog:0.08, sun:0.32, night:0.0, dust:0.0, spd:0.22 },
+    "partly-night": { top:[0.03,0.06,0.13], mid:[0.07,0.14,0.26], bot:[0.14,0.23,0.39], cloud:0.58, fog:0.08, sun:0.00, night:1.0, dust:0.0, spd:0.20 },
+    "cloudy":       { top:[0.14,0.19,0.25], mid:[0.23,0.30,0.39], bot:[0.35,0.43,0.52], cloud:0.94, fog:0.16, sun:0.00, night:0.0, dust:0.0, spd:0.26 },
+    "cloudy-night": { top:[0.05,0.08,0.13], mid:[0.10,0.15,0.23], bot:[0.16,0.23,0.34], cloud:0.96, fog:0.14, sun:0.00, night:1.0, dust:0.0, spd:0.24 },
+    "drizzle":      { top:[0.08,0.15,0.22], mid:[0.15,0.25,0.34], bot:[0.24,0.36,0.46], cloud:0.78, fog:0.20, sun:0.00, night:0.0, dust:0.0, spd:0.32 },
+    "rain":         { top:[0.05,0.09,0.13], mid:[0.09,0.15,0.22], bot:[0.15,0.23,0.32], cloud:0.88, fog:0.24, sun:0.00, night:0.2, dust:0.0, spd:0.42 },
+    "heavy-rain":   { top:[0.03,0.06,0.10], mid:[0.07,0.12,0.19], bot:[0.11,0.19,0.28], cloud:0.98, fog:0.30, sun:0.00, night:0.35, dust:0.0, spd:0.55 },
+    "hail":         { top:[0.07,0.12,0.17], mid:[0.13,0.20,0.28], bot:[0.21,0.32,0.41], cloud:0.95, fog:0.22, sun:0.00, night:0.2, dust:0.0, spd:0.52 },
+    "storm":        { top:[0.02,0.04,0.07], mid:[0.07,0.09,0.15], bot:[0.11,0.15,0.22], cloud:1.00, fog:0.24, sun:0.00, night:0.65, dust:0.0, spd:0.60 },
+    "snow":         { top:[0.15,0.24,0.33], mid:[0.26,0.39,0.51], bot:[0.45,0.58,0.70], cloud:0.72, fog:0.28, sun:0.00, night:0.0, dust:0.0, spd:0.20 },
+    "sleet":        { top:[0.11,0.17,0.24], mid:[0.18,0.28,0.37], bot:[0.30,0.41,0.51], cloud:0.84, fog:0.26, sun:0.00, night:0.1, dust:0.0, spd:0.36 },
+    "fog":          { top:[0.17,0.21,0.25], mid:[0.27,0.33,0.39], bot:[0.41,0.47,0.53], cloud:0.60, fog:0.92, sun:0.00, night:0.0, dust:0.0, spd:0.16 },
+    "dust":         { top:[0.30,0.22,0.13], mid:[0.46,0.34,0.20], bot:[0.64,0.50,0.34], cloud:0.48, fog:0.68, sun:0.14, night:0.0, dust:1.0, spd:0.42 },
+    "windstorm":    { top:[0.11,0.15,0.19], mid:[0.18,0.24,0.29], bot:[0.29,0.36,0.43], cloud:0.86, fog:0.32, sun:0.00, night:0.15, dust:0.25, spd:0.88 },
   };
 
   let qualityPref = localStorage.getItem("tf_gfx") || "auto";
@@ -1325,15 +1357,17 @@ const WeatherEngine = (() => {
 
   let drops = [];
   let splashes = [];
+  let hailStones = [];
   let flakes = [];
   let stars = [];
   let shootStar = null;
   let dustGrains = [];
+  let windStreaks = [];
 
   function cloneParams(p) {
     return {
       top: p.top.slice(), mid: p.mid.slice(), bot: p.bot.slice(),
-      cloud: p.cloud, fog: p.fog, sun: p.sun, storm: p.storm, dust: p.dust, spd: p.spd,
+      cloud: p.cloud, fog: p.fog, sun: p.sun, night: p.night, dust: p.dust, spd: p.spd,
     };
   }
 
@@ -1363,7 +1397,7 @@ const WeatherEngine = (() => {
         "uniform float u_scroll;",
         "uniform vec2 u_res;",
         "uniform vec3 u_top,u_mid,u_bot;",
-        "uniform float u_cloud,u_fog,u_sun,u_dust,u_spd,u_flash,u_flashX;",
+        "uniform float u_cloud,u_fog,u_sun,u_night,u_dust,u_spd,u_flash,u_flashX;",
         "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}",
         "float noise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}",
         "float fbm(vec2 p){float v=0.0;float a=0.5;for(int i=0;i<4;i++){v+=a*noise(p);p=p*2.03+vec2(17.1,31.7);a*=0.5;}return v;}",
@@ -1374,28 +1408,39 @@ const WeatherEngine = (() => {
         "  vec3 col=mix(u_bot,u_mid,smoothstep(0.0,0.55,uv.y));",
         "  col=mix(col,u_top,smoothstep(0.45,1.0,uv.y));",
         "  float t=u_t*u_spd;",
-        "  vec2 cUv=vec2(p.x*1.35-t*0.18,p.y*2.1+u_scroll*0.08);",
+        "  /* ابر حجمی دولایه با سایه‌روشن واقعی در روز و نور مهتابی در شب */",
+        "  vec2 cUv=vec2(p.x*1.25-t*0.18,p.y*1.95+u_scroll*0.07);",
         "  float c1=fbm(cUv);",
-        "  float c2=fbm(cUv*1.7+vec2(t*0.09,-t*0.04));",
-        "  float cloudMask=smoothstep(0.36,0.78,c1*0.65+c2*0.35)*smoothstep(0.18,0.85,uv.y);",
-        "  vec3 cloudCol=mix(vec3(0.95,0.97,1.0),vec3(0.45,0.52,0.62),smoothstep(0.45,0.9,u_cloud));",
-        "  cloudCol=mix(cloudCol,vec3(0.84,0.69,0.49),u_dust*0.75);",
-        "  col=mix(col,cloudCol,cloudMask*u_cloud*0.42);",
+        "  float c2=fbm(cUv*1.85+vec2(t*0.11,-t*0.04));",
+        "  float density=c1*0.65+c2*0.35;",
+        "  float cLit=fbm(cUv+vec2(0.10,0.14));",
+        "  float shade=clamp((cLit-c1)*2.4+0.55,0.0,1.0);",
+        "  float lowEdge=mix(0.42,0.22,u_cloud);",
+        "  float cloudMask=smoothstep(lowEdge,lowEdge+0.42,density)*smoothstep(0.06,0.75,uv.y);",
+        "  vec3 dayHi=mix(vec3(0.95,0.97,1.0),vec3(0.68,0.74,0.82),smoothstep(0.5,1.0,u_cloud));",
+        "  vec3 dayLo=mix(vec3(0.58,0.68,0.80),vec3(0.30,0.36,0.45),smoothstep(0.5,1.0,u_cloud));",
+        "  vec3 nightHi=vec3(0.42,0.52,0.68);",
+        "  vec3 nightLo=vec3(0.10,0.15,0.24);",
+        "  vec3 cloudCol=mix(mix(dayLo,dayHi,shade),mix(nightLo,nightHi,shade),u_night);",
+        "  cloudCol=mix(cloudCol,vec3(0.80,0.64,0.45),u_dust*0.75);",
+        "  float cloudAlpha=cloudMask*u_cloud*mix(0.62,0.76,u_night);",
+        "  col=mix(col,cloudCol,cloudAlpha);",
+        "  /* تابش نرم و کنترل‌شده خورشید که متن‌های بالا را ناخوانا نکند */",
         "  if(u_sun>0.01){",
-        "    vec2 sunPos=vec2(0.36*asp,0.92-u_scroll*0.06);",
+        "    vec2 sunPos=vec2(0.42*asp,1.02-u_scroll*0.05);",
         "    float sd=length(p-sunPos);",
-        "    float glow=exp(-sd*2.6)*0.55+exp(-sd*7.5)*0.45;",
-        "    float ang=atan(p.y-sunPos.y,p.x-sunPos.x)+u_scroll*0.25+sin(u_t*0.25)*0.08;",
-        "    float rays=pow(0.5+0.5*cos(ang*5.0),4.0)*exp(-sd*1.8)*0.16;",
-        "    col+=vec3(1.0,0.94,0.78)*(glow+rays)*u_sun;",
+        "    float glow=exp(-sd*2.4)*0.24+exp(-sd*6.5)*0.16;",
+        "    float ang=atan(p.y-sunPos.y,p.x-sunPos.x)+u_scroll*0.22+sin(u_t*0.25)*0.07;",
+        "    float rays=pow(0.5+0.5*cos(ang*5.0),4.0)*exp(-sd*1.9)*0.09;",
+        "    col+=vec3(1.0,0.93,0.76)*(glow+rays)*u_sun;",
         "  }",
         "  if(u_fog>0.05){",
         "    vec2 fUv1=vec2(p.x*0.95+u_t*0.035,uv.y*1.6-u_scroll*0.16);",
         "    vec2 fUv2=vec2(p.x*1.5-u_t*0.025,uv.y*2.2-u_scroll*0.28);",
         "    float fg=fbm(fUv1)*0.6+fbm(fUv2)*0.4;",
         "    float fogGrad=smoothstep(0.92,0.04,uv.y);",
-        "    vec3 fogCol=mix(vec3(0.82,0.86,0.90),vec3(0.76,0.60,0.40),u_dust);",
-        "    col=mix(col,fogCol,(0.22+fg*0.58)*fogGrad*u_fog);",
+        "    vec3 fogCol=mix(vec3(0.76,0.81,0.86),vec3(0.76,0.60,0.40),u_dust);",
+        "    col=mix(col,fogCol,(0.20+fg*0.54)*fogGrad*u_fog);",
         "  }",
         "  if(u_flash>0.01){",
         "    vec2 lp=vec2((u_flashX-0.5)*asp,0.82);",
@@ -1441,6 +1486,7 @@ const WeatherEngine = (() => {
         cloud: gl.getUniformLocation(glProg, "u_cloud"),
         fog: gl.getUniformLocation(glProg, "u_fog"),
         sun: gl.getUniformLocation(glProg, "u_sun"),
+        night: gl.getUniformLocation(glProg, "u_night"),
         dust: gl.getUniformLocation(glProg, "u_dust"),
         spd: gl.getUniformLocation(glProg, "u_spd"),
         flash: gl.getUniformLocation(glProg, "u_flash"),
@@ -1498,33 +1544,47 @@ const WeatherEngine = (() => {
   function createDrop(randomY, mode) {
     const depth = rand(0.32, 1.0);
     const isDrizzle = mode === "drizzle";
-    const isStorm = mode === "storm";
+    const isHeavy = mode === "heavy-rain" || mode === "storm";
     const speed = isDrizzle
       ? rand(260, 410) * (0.6 + depth * 0.5)
-      : isStorm
-        ? rand(760, 1080) * (0.65 + depth * 0.5)
-        : rand(540, 800) * (0.6 + depth * 0.5);
-    const windRatio = isStorm ? -0.22 : isDrizzle ? -0.08 : -0.13;
+      : isHeavy
+        ? rand(820, 1180) * (0.65 + depth * 0.5)
+        : rand(520, 780) * (0.6 + depth * 0.5);
+    const windRatio = mode === "storm" ? -0.24 : mode === "heavy-rain" ? -0.18 : isDrizzle ? -0.08 : -0.13;
     return {
-      x: rand(-W * 0.1, W * 1.18),
+      x: rand(-W * 0.1, W * 1.22),
       y: randomY ? rand(-H * 0.2, H) : rand(-H * 0.35, -18),
       vy: speed,
       vx: speed * windRatio,
-      len: isDrizzle ? rand(11, 19) * depth : rand(18, 34) * depth,
-      w: isDrizzle ? 0.75 + depth * 0.35 : 0.85 + depth * 0.7,
-      alpha: isDrizzle ? rand(0.14, 0.36) * depth : rand(0.20, 0.58) * depth,
-      canCollide: depth > 0.68 && Math.random() < (isStorm ? 0.45 : isDrizzle ? 0.30 : 0.38),
+      len: isDrizzle ? rand(11, 19) * depth : isHeavy ? rand(24, 42) * depth : rand(18, 32) * depth,
+      w: isDrizzle ? 0.75 + depth * 0.35 : isHeavy ? 1.0 + depth * 0.85 : 0.85 + depth * 0.65,
+      alpha: isDrizzle ? rand(0.14, 0.36) * depth : rand(0.22, 0.62) * depth,
+      canCollide: depth > 0.65 && Math.random() < (isHeavy ? 0.48 : isDrizzle ? 0.28 : 0.38),
+    };
+  }
+
+  function createHail(randomY) {
+    const depth = rand(0.45, 1.0);
+    const speed = rand(680, 960) * (0.7 + depth * 0.4);
+    return {
+      x: rand(-W * 0.05, W * 1.15),
+      y: randomY ? rand(-H * 0.2, H) : rand(-H * 0.3, -12),
+      vx: -speed * rand(0.14, 0.22),
+      vy: speed,
+      r: 2.0 + depth * 2.4,
+      bounced: false,
+      alpha: 0.55 + depth * 0.4,
     };
   }
 
   function spawnSplash(x, y, heavy) {
-    if (!TIER_CFG[tier].splashes || splashes.length > (tier === 2 ? 36 : 18)) return;
-    splashes.push({ type: "ring", x, y, r: 1.5, maxR: heavy ? rand(10, 15) : rand(7, 11), life: 0, maxLife: rand(0.22, 0.32) });
+    if (!TIER_CFG[tier].splashes || splashes.length > (tier === 2 ? 40 : 20)) return;
+    splashes.push({ type: "ring", x, y, r: 1.5, maxR: heavy ? rand(11, 16) : rand(7, 11), life: 0, maxLife: rand(0.22, 0.32) });
     for (let i = 0; i < 2; i++) {
       splashes.push({
         type: "dot", x: x + rand(-1.5, 1.5), y: y - 1,
-        vx: (i === 0 ? -1 : 1) * rand(18, 46),
-        vy: rand(-78, -36),
+        vx: (i === 0 ? -1 : 1) * rand(18, 52),
+        vy: rand(-84, -38),
         r: rand(0.9, 1.5), life: 0, maxLife: rand(0.24, 0.38),
       });
     }
@@ -1537,49 +1597,82 @@ const WeatherEngine = (() => {
 
     drops = [];
     splashes = [];
+    hailStones = [];
     flakes = [];
     stars = [];
     shootStar = null;
     dustGrains = [];
+    windStreaks = [];
     flashVal = 0;
     nextFlashAt = rand(2.2, 4.8);
 
-    if (scene === "drizzle" || scene === "rain" || scene === "storm") {
-      const rc = Math.max(14, Math.round((scene === "drizzle" ? 34 : scene === "storm" ? 92 : 64) * d));
-      for (let i = 0; i < rc; i++) drops.push(createDrop(true, scene));
-    } else if (scene === "snow") {
-      const fc = Math.max(14, Math.round(52 * d));
+    if (scene === "drizzle" || scene === "rain" || scene === "heavy-rain" || scene === "storm" || scene === "sleet") {
+      const baseCount = scene === "drizzle" ? 34 : scene === "heavy-rain" ? 115 : scene === "storm" ? 96 : scene === "sleet" ? 42 : 64;
+      const rc = Math.max(14, Math.round(baseCount * d));
+      for (let i = 0; i < rc; i++) drops.push(createDrop(true, scene === "sleet" ? "rain" : scene));
+    }
+
+    if (scene === "hail") {
+      const hc = Math.max(14, Math.round(48 * d));
+      for (let i = 0; i < hc; i++) hailStones.push(createHail(true));
+      const rc = Math.max(10, Math.round(32 * d));
+      for (let i = 0; i < rc; i++) drops.push(createDrop(true, "rain"));
+    }
+
+    if (scene === "snow" || scene === "sleet") {
+      const fc = Math.max(12, Math.round((scene === "sleet" ? 30 : 54) * d));
       for (let i = 0; i < fc; i++) {
         const depth = rand(0.3, 1.0);
         flakes.push({
           x: rand(0, W), y: rand(0, H),
           r: 1.4 + depth * 3.8,
           blur: depth > 0.78,
-          vy: 20 + depth * 42,
+          vy: (scene === "sleet" ? 55 : 22) + depth * 42,
           swayAmp: rand(10, 28) * depth,
           swaySpd: rand(0.55, 1.4),
           phase: rand(0, Math.PI * 2),
-          alpha: 0.28 + depth * 0.56,
+          alpha: 0.30 + depth * 0.56,
         });
       }
-    } else if (scene === "clear-night" || scene === "partly-night") {
-      const sc = Math.max(16, Math.round((scene === "clear-night" ? 58 : 30) * d));
+    }
+
+    if (scene === "clear-night" || scene === "partly-night") {
+      const sc = Math.max(16, Math.round((scene === "clear-night" ? 58 : 26) * d));
       for (let i = 0; i < sc; i++) {
         stars.push({
-          x: rand(0, W), y: rand(0, H * 0.58),
+          x: rand(0, W), y: rand(0, H * 0.56),
           r: Math.random() < 0.16 ? rand(1.4, 2.2) : rand(0.7, 1.3),
           phase: rand(0, Math.PI * 2),
           spd: rand(0.5, 1.9),
           base: rand(0.24, 0.86),
         });
       }
-    } else if (scene === "dust") {
-      const gc = Math.max(12, Math.round(38 * d));
+    }
+
+    if (scene === "dust" || scene === "windstorm") {
+      const gc = Math.max(14, Math.round((scene === "windstorm" ? 46 : 38) * d));
       for (let i = 0; i < gc; i++) {
         dustGrains.push({
           x: rand(0, W), y: rand(0, H),
-          vx: rand(75, 165), vy: rand(8, 28),
-          r: rand(0.9, 2.0), alpha: rand(0.18, 0.48),
+          vx: scene === "windstorm" ? rand(240, 480) : rand(75, 165),
+          vy: scene === "windstorm" ? rand(-45, 45) : rand(8, 28),
+          r: rand(0.9, 2.1), alpha: rand(0.20, 0.50),
+        });
+      }
+    }
+
+    if (scene === "windstorm") {
+      const wc = Math.max(6, Math.round(16 * d));
+      for (let i = 0; i < wc; i++) {
+        windStreaks.push({
+          x: rand(-W * 0.4, W),
+          y: rand(H * 0.08, H * 0.88),
+          len: rand(75, 165),
+          vx: rand(340, 620),
+          amp: rand(12, 34),
+          freq: rand(0.015, 0.03),
+          phase: rand(0, Math.PI * 2),
+          alpha: rand(0.14, 0.34),
         });
       }
     }
@@ -1597,7 +1690,7 @@ const WeatherEngine = (() => {
     curP.cloud = lerp(curP.cloud, targetP.cloud, k);
     curP.fog = lerp(curP.fog, targetP.fog, k);
     curP.sun = lerp(curP.sun, targetP.sun, k);
-    curP.storm = lerp(curP.storm, targetP.storm, k);
+    curP.night = lerp(curP.night, targetP.night, k);
     curP.dust = lerp(curP.dust, targetP.dust, k);
     curP.spd = lerp(curP.spd, targetP.spd, k);
   }
@@ -1635,6 +1728,7 @@ const WeatherEngine = (() => {
     gl.uniform1f(glUni.cloud, curP.cloud);
     gl.uniform1f(glUni.fog, curP.fog);
     gl.uniform1f(glUni.sun, curP.sun);
+    gl.uniform1f(glUni.night, curP.night);
     gl.uniform1f(glUni.dust, curP.dust);
     gl.uniform1f(glUni.spd, curP.spd);
     gl.uniform1f(glUni.flash, flashVal);
@@ -1647,7 +1741,7 @@ const WeatherEngine = (() => {
     const isLight = displayMode === "light";
 
     if (drops.length) {
-      const isStorm = scene === "storm";
+      const isHeavy = scene === "storm" || scene === "heavy-rain";
       ctx.lineCap = "round";
       for (let i = 0; i < drops.length; i++) {
         const d = drops[i];
@@ -1660,14 +1754,14 @@ const WeatherEngine = (() => {
           for (let c = 0; c < colliders.length; c++) {
             const box = colliders[c];
             if (prevY <= box.top && d.y >= box.top && d.x >= box.left && d.x <= box.right) {
-              spawnSplash(d.x, box.top, isStorm);
+              spawnSplash(d.x, box.top, isHeavy);
               hit = true;
               break;
             }
           }
         }
-        if (hit || d.y > H + 26 || d.x < -50) {
-          drops[i] = createDrop(false, scene);
+        if (hit || d.y > H + 26 || d.x < -60) {
+          drops[i] = createDrop(false, scene === "sleet" || scene === "hail" ? "rain" : scene);
           continue;
         }
         const tx = d.x - (d.vx / d.vy) * d.len;
@@ -1681,28 +1775,64 @@ const WeatherEngine = (() => {
         ctx.lineTo(d.x, d.y);
         ctx.stroke();
       }
+    }
 
-      for (let i = splashes.length - 1; i >= 0; i--) {
-        const sp = splashes[i];
-        sp.life += dt;
-        const p = sp.life / sp.maxLife;
-        if (p >= 1) { splashes.splice(i, 1); continue; }
-        const a = (1 - p) * (isLight ? 0.5 : 0.78);
-        if (sp.type === "ring") {
-          const rx = sp.r + (sp.maxR - sp.r) * (1 - Math.pow(1 - p, 2));
-          ctx.fillStyle = isLight ? "rgba(2,132,199," + (a * 0.45).toFixed(2) + ")" : "rgba(224,242,254," + (a * 0.55).toFixed(2) + ")";
-          ctx.beginPath();
-          ctx.ellipse(sp.x, sp.y, rx, 1.8, 0, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          sp.vy += 380 * dt;
-          sp.x += sp.vx * dt;
-          sp.y += sp.vy * dt;
-          ctx.fillStyle = isLight ? "rgba(2,132,199," + a.toFixed(2) + ")" : "rgba(240,249,255," + a.toFixed(2) + ")";
-          ctx.beginPath();
-          ctx.arc(sp.x, sp.y, sp.r * (1 - p * 0.4), 0, Math.PI * 2);
-          ctx.fill();
+    /* دانه‌های تگرگ با کمانه فیزیکی روی سقف کارت‌ها */
+    if (hailStones.length) {
+      for (let i = 0; i < hailStones.length; i++) {
+        const h = hailStones[i];
+        const prevY = h.y;
+        if (h.bounced) h.vy += 920 * dt;
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+
+        if (!h.bounced && TIER_CFG[tier].splashes && colliders.length) {
+          for (let c = 0; c < colliders.length; c++) {
+            const box = colliders[c];
+            if (prevY <= box.top && h.y >= box.top && h.x >= box.left && h.x <= box.right) {
+              h.y = box.top - 1;
+              h.vy = -rand(160, 280);
+              h.vx = rand(-90, 90);
+              h.bounced = true;
+              spawnSplash(h.x, box.top, true);
+              break;
+            }
+          }
         }
+
+        if (h.y > H + 20 || h.x < -40 || h.x > W + 40) {
+          hailStones[i] = createHail(false);
+          continue;
+        }
+        ctx.fillStyle = isLight
+          ? "rgba(30,64,120," + (h.alpha * 0.65).toFixed(2) + ")"
+          : "rgba(241,248,255," + h.alpha.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const sp = splashes[i];
+      sp.life += dt;
+      const p = sp.life / sp.maxLife;
+      if (p >= 1) { splashes.splice(i, 1); continue; }
+      const a = (1 - p) * (isLight ? 0.5 : 0.78);
+      if (sp.type === "ring") {
+        const rx = sp.r + (sp.maxR - sp.r) * (1 - Math.pow(1 - p, 2));
+        ctx.fillStyle = isLight ? "rgba(2,132,199," + (a * 0.45).toFixed(2) + ")" : "rgba(224,242,254," + (a * 0.55).toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, rx, 1.8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        sp.vy += 380 * dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        ctx.fillStyle = isLight ? "rgba(2,132,199," + a.toFixed(2) + ")" : "rgba(240,249,255," + a.toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r * (1 - p * 0.4), 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
@@ -1767,13 +1897,41 @@ const WeatherEngine = (() => {
       }
     }
 
+    /* خطوط چرخان و خمیده باد در طوفان و گردباد */
+    if (windStreaks.length) {
+      ctx.lineCap = "round";
+      for (let i = 0; i < windStreaks.length; i++) {
+        const w = windStreaks[i];
+        w.x += w.vx * dt;
+        if (w.x - w.len > W + 40) {
+          w.x = -w.len - rand(20, 120);
+          w.y = rand(H * 0.08, H * 0.88);
+        }
+        const y1 = w.y + Math.sin(w.x * w.freq + w.phase) * w.amp;
+        const y2 = w.y + Math.sin((w.x - w.len * 0.5) * w.freq + w.phase) * w.amp * 1.4;
+        const y3 = w.y + Math.sin((w.x - w.len) * w.freq + w.phase) * w.amp;
+        const wg = ctx.createLinearGradient(w.x, y1, w.x - w.len, y3);
+        wg.addColorStop(0, "rgba(226,232,240,0)");
+        wg.addColorStop(0.5, "rgba(226,232,240," + (isLight ? w.alpha * 0.5 : w.alpha).toFixed(2) + ")");
+        wg.addColorStop(1, "rgba(226,232,240,0)");
+        ctx.strokeStyle = wg;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(w.x, y1);
+        ctx.quadraticCurveTo(w.x - w.len * 0.5, y2, w.x - w.len, y3);
+        ctx.stroke();
+      }
+    }
+
     if (dustGrains.length) {
       for (let i = 0; i < dustGrains.length; i++) {
         const g = dustGrains[i];
         g.x += g.vx * dt;
-        g.y += g.vy * dt;
-        if (g.x > W + 12 || g.y > H + 12) { g.x = rand(-30, W * 0.2); g.y = rand(-10, H * 0.9); }
-        ctx.fillStyle = "rgba(254,240,199," + g.alpha.toFixed(2) + ")";
+        g.y += g.vy * dt + (scene === "windstorm" ? Math.sin(timeSec * 4 + i) * 1.2 : 0);
+        if (g.x > W + 12 || g.y > H + 12 || g.y < -12) { g.x = rand(-30, W * 0.2); g.y = rand(0, H); }
+        ctx.fillStyle = scene === "windstorm"
+          ? "rgba(226,232,240," + g.alpha.toFixed(2) + ")"
+          : "rgba(254,240,199," + g.alpha.toFixed(2) + ")";
         ctx.beginPath();
         ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2);
         ctx.fill();
@@ -1928,8 +2086,11 @@ function windDirFa(deg) {
 }
 
 function getClothingTip(c, sceneKey) {
-  if (sceneKey === "rain" || sceneKey === "storm" || sceneKey === "drizzle") return "چتر و بارانی همراه داشته باشید";
-  if (sceneKey === "snow" || c.feels <= 4) return "کاپشن و لباس گرم بپوشید";
+  if (sceneKey === "hail") return "مراقب تگرگ باشید؛ در فضای سرپوشیده بمانید";
+  if (sceneKey === "windstorm") return "طوفان باد؛ از کنار درختان و تابلوها دوری کنید";
+  if (sceneKey === "heavy-rain" || sceneKey === "storm") return "بارش شدید؛ چتر، بارانی و کفش ضدآب";
+  if (sceneKey === "rain" || sceneKey === "drizzle") return "چتر و بارانی همراه داشته باشید";
+  if (sceneKey === "sleet" || sceneKey === "snow" || c.feels <= 4) return "کاپشن و لباس گرم بپوشید";
   if (c.feels <= 12) return "ژاکت یا هودی گرم مناسب است";
   if (c.feels <= 20) return "لباس آستین‌بلند سبک";
   if (c.feels <= 28) return "لباس نخی و خنک";
@@ -1944,26 +2105,38 @@ function getWeatherSvg(type, cls) {
   const sunC = '<circle cx="43" cy="21" r="10.5" fill="url(#g-sun)"/>';
   const moonC = '<path d="M45 11a10 10 0 1 0 9 14.5A8.5 8.5 0 0 1 45 11z" fill="url(#g-moon)"/>';
   const svgs = {
-    "clear-day": sun, "clear-night": moon, "partly-day": sunC + cl, "partly-night": moonC + cl,
+    "clear-day": sun,
+    "clear-night": moon,
+    "partly-day": sunC + cl,
+    "partly-night": moonC + cl,
     "cloudy": cl,
+    "cloudy-night": cd,
     "drizzle": sunC + cl + '<g stroke="url(#g-rn)" stroke-width="2.4" stroke-linecap="round"><line x1="24" y1="44" x2="21" y2="51"/><line x1="34" y1="44" x2="31" y2="51"/><line x1="44" y1="44" x2="41" y2="51"/></g>',
     "rain": cd + '<g stroke="url(#g-rn)" stroke-width="2.6" stroke-linecap="round"><line x1="22" y1="44" x2="18" y2="54"/><line x1="32" y1="44" x2="28" y2="56"/><line x1="42" y1="44" x2="38" y2="54"/></g>',
+    "heavy-rain": cd + '<g stroke="url(#g-rn)" stroke-width="2.8" stroke-linecap="round"><line x1="19" y1="43" x2="14" y2="56"/><line x1="28" y1="43" x2="23" y2="58"/><line x1="37" y1="43" x2="32" y2="56"/><line x1="46" y1="43" x2="41" y2="58"/></g>',
+    "hail": cd + '<g fill="#E0F2FE"><polygon points="22,45 25,49 22,53 19,49"/><polygon points="33,47 36,51 33,55 30,51"/><polygon points="44,45 47,49 44,53 41,49"/></g>',
     "storm": cd + '<polygon points="33,38 25,50 32,50 29,59 41,46 34,46" fill="url(#g-bt)"/>',
     "snow": cl + '<g fill="#E2E8F0"><circle cx="23" cy="47" r="2.4"/><circle cx="33" cy="52" r="2.6"/><circle cx="43" cy="47" r="2.4"/></g>',
+    "sleet": cd + '<g stroke="url(#g-rn)" stroke-width="2.4" stroke-linecap="round"><line x1="23" y1="44" x2="20" y2="53"/><line x1="41" y1="44" x2="38" y2="53"/></g><circle cx="31" cy="51" r="2.6" fill="#E2E8F0"/>',
     "fog": cl + '<g stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"><line x1="16" y1="45" x2="48" y2="45"/><line x1="20" y1="51" x2="44" y2="51"/></g>',
     "dust": '<g stroke="#F59E0B" stroke-width="2.8" stroke-linecap="round"><path d="M14 25h28"/><path d="M12 34h36"/><path d="M18 43h22"/></g>',
+    "windstorm": '<g stroke="#CBD5E1" stroke-width="2.8" stroke-linecap="round" fill="none"><path d="M12 24h28a6 6 0 1 0-6-6"/><path d="M10 34h38a6 6 0 1 1-6 6"/><path d="M16 44h20"/></g>',
   };
   return '<svg class="' + cls + '" viewBox="0 0 64 64" fill="none">' + (svgs[type] || svgs["clear-day"]) + '</svg>';
 }
 
-function decodeWeather(code, isDay, aqi) {
-  if ([95, 96, 99].includes(code)) return { label: "رعدوبرق و رگبار", iconType: "storm", scene: "storm" };
+function decodeWeather(code, isDay, aqi, wind) {
+  if ([96, 99].includes(code)) return { label: "تگرگ و رگبار", iconType: "hail", scene: "hail" };
+  if (code === 95) return { label: "رعدوبرق و رگبار", iconType: "storm", scene: "storm" };
+  if ([65, 82].includes(code)) return { label: "بارش شدید", iconType: "heavy-rain", scene: "heavy-rain" };
+  if ([56, 57, 66, 67].includes(code)) return { label: "برف و باران", iconType: "sleet", scene: "sleet" };
   if ([71, 73, 75, 77, 85, 86].includes(code)) return { label: "برفی", iconType: "snow", scene: "snow" };
-  if ([51, 53, 55, 56, 57].includes(code)) return { label: "نم‌نم باران", iconType: "drizzle", scene: "drizzle" };
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { label: "بارانی", iconType: "rain", scene: "rain" };
+  if ([51, 53, 55].includes(code)) return { label: "نم‌نم باران", iconType: "drizzle", scene: "drizzle" };
+  if ([61, 63, 80, 81].includes(code)) return { label: "بارانی", iconType: "rain", scene: "rain" };
+  if ((wind || 0) >= 48) return { label: "طوفان باد و گردباد", iconType: "windstorm", scene: "windstorm" };
   if ([45, 48].includes(code)) return { label: "مه‌آلود", iconType: "fog", scene: "fog" };
   if (aqi >= 150) return { label: "غبارآلود", iconType: "dust", scene: "dust" };
-  if (code === 3) return { label: "تمام ابری", iconType: "cloudy", scene: "cloudy" };
+  if (code === 3) return { label: "تمام ابری", iconType: isDay ? "cloudy" : "cloudy-night", scene: isDay ? "cloudy" : "cloudy-night" };
   if (code === 1 || code === 2) return { label: "نیمه‌ابری", iconType: isDay ? "partly-day" : "partly-night", scene: isDay ? "partly-day" : "partly-night" };
   return { label: isDay ? "صاف و آفتابی" : "صاف و پرستاره", iconType: isDay ? "clear-day" : "clear-night", scene: isDay ? "clear-day" : "clear-night" };
 }
@@ -2022,7 +2195,7 @@ function renderCompare() {
   grid.textContent = "";
 
   [c1, c2].forEach((c) => {
-    const inf = decodeWeather(c.code, c.day, c.aqi);
+    const inf = decodeWeather(c.code, c.day, c.aqi, c.wind);
     const col = document.createElement("div");
     col.className = "cmp-col";
 
@@ -2063,9 +2236,9 @@ function renderCity(cityId) {
   const c = appData.cities.find((x) => x.id === cityId) || appData.cities[0];
   document.querySelectorAll(".city-chip").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
 
-  const info = decodeWeather(c.code, c.day, c.aqi);
+  const info = decodeWeather(c.code, c.day, c.aqi, c.wind);
   const activeScene = previewScene || info.scene;
-  const isFrost = activeScene === "snow" || c.temp <= 0;
+  const isFrost = activeScene === "snow" || activeScene === "hail" || activeScene === "sleet" || c.temp <= 0;
   applySceneVisual(activeScene, isFrost);
 
   document.getElementById("city-name").textContent = c.name;
@@ -2121,7 +2294,7 @@ function renderCity(cityId) {
   const hRow = document.getElementById("hourly-row");
   hRow.textContent = "";
   c.hourly.forEach((h, idx) => {
-    const hInfo = decodeWeather(h.c, h.d, 40);
+    const hInfo = decodeWeather(h.c, h.d, 40, 0);
     const item = document.createElement("div");
     item.className = "h-item";
 
@@ -2151,7 +2324,7 @@ function renderCity(cityId) {
   const span = Math.max(1, weekMax - weekMin);
 
   c.daily.forEach((d) => {
-    const dInfo = decodeWeather(d.c, 1, 40);
+    const dInfo = decodeWeather(d.c, 1, 40, 0);
     const leftPct = Math.round(((d.min - weekMin) / span) * 100);
     const widthPct = Math.max(18, Math.round(((d.max - d.min) / span) * 100));
 
@@ -2235,7 +2408,7 @@ setInterval(autoRefreshWeather, 10 * 60 * 1000);
 document.getElementById("quick-report-btn").addEventListener("click", async () => {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
-  const info = decodeWeather(c.code, c.day, c.aqi);
+  const info = decodeWeather(c.code, c.day, c.aqi, c.wind);
   const text = "هوای " + c.name + " (" + appData.updatedAt + ")\\nدما: " + fmtTempPlain(c.temp) + " | " + info.label + "\\nکمینه " + fmtTempPlain(c.min) + " / بیشینه " + fmtTempPlain(c.max) + "\\n@TatiliFars";
   try {
     await navigator.clipboard.writeText(text);
@@ -2257,7 +2430,6 @@ try {
   if (!localStorage.getItem("tf_privacy_v2")) setTimeout(() => pModal.classList.add("open"), 450);
 } catch {}
 
-/* پنل مدیریت مخفی + آمار کاربران */
 const admModal = document.getElementById("admin-modal");
 const admLoginView = document.getElementById("admin-login-view");
 const admPanelView = document.getElementById("admin-panel-view");
