@@ -19,8 +19,8 @@ const CITIES = [
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
-const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v19";
-const KV_DATA_KEY = "miniapp_data_v19";
+const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v20";
+const KV_DATA_KEY = "miniapp_data_v20";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
 const ADMIN_MAX_FAILS = 5;
@@ -205,7 +205,7 @@ async function setAdminNotice(env, text) {
 async function fetchLiveMetarMap() {
   const map = {};
   try {
-    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/15.0" }, signal: AbortSignal.timeout(2400) });
+    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/16.0" }, signal: AbortSignal.timeout(2400) });
     if (!res.ok) return map;
     const list = await res.json();
     if (!Array.isArray(list)) return map;
@@ -454,8 +454,8 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .compact-header.show{opacity:1;transform:translate3d(0,0,0)}
 .ch-temp{font-size:30px;font-weight:800;letter-spacing:-0.8px}.ch-cond,.ch-city{font-size:14px;font-weight:600;opacity:0.88}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 0 calc(134px + env(safe-area-inset-bottom,0px));overflow:hidden}
-.top-alerts{padding:0 16px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(134px + env(safe-area-inset-bottom,0px))}
+.top-alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
 .notice-banner,.preview-bar,.stale-bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;font-size:12.5px;font-weight:600;line-height:1.6}
 .notice-banner{background:rgba(245,158,11,0.24);border:1px solid rgba(251,191,36,0.48)}
 .preview-bar{background:rgba(37,99,235,0.32);border:1px solid rgba(147,197,253,0.45)}
@@ -463,13 +463,13 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .notice-banner.show,.preview-bar.show,.stale-bar.show{display:flex}
 .preview-exit{background:var(--fg);color:var(--bg1);border:none;border-radius:999px;padding:4px 12px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0}
 
-.tabs-viewport{width:100%;overflow:hidden;direction:ltr}
-.tabs-track{display:flex;align-items:flex-start;width:400%;transition:transform .26s var(--ease-snappy);will-change:transform}
-.tabs-track.dragging{transition:none}
-.tab-view{width:25%;flex-shrink:0;padding:0 16px;display:flex;flex-direction:column;gap:14px}
-.tab-view.collapsed{height:0;overflow:hidden;padding-top:0;padding-bottom:0;pointer-events:none}
-html[dir="rtl"] .tab-view{direction:rtl}
-html[dir="ltr"] .tab-view{direction:ltr}
+/* تب‌های کاملاً مستقل (بدون width:400%، غیرممکن شدن صفحه خالی یا نصفه) */
+.tab-view{display:none;flex-direction:column;gap:14px;width:100%}
+.tab-view.active{display:flex}
+.tab-view.anim-next{animation:slideFromRight .22s var(--ease-snappy)}
+.tab-view.anim-prev{animation:slideFromLeft .22s var(--ease-snappy)}
+@keyframes slideFromRight{from{opacity:0;transform:translate3d(26px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes slideFromLeft{from{opacity:0;transform:translate3d(-26px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 
 .hero-top-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px}
 .city-pill-btn{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--card-border);color:var(--fg);padding:7px 14px;border-radius:999px;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
@@ -640,131 +640,127 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     <div class="preview-bar" id="preview-bar"><span id="preview-label">پیش‌نمایش فعال</span><button class="preview-exit" id="preview-exit" type="button">بازگشت</button></div>
   </div>
 
-  <div class="tabs-viewport" id="tabs-viewport">
-    <div class="tabs-track" id="tabs-track">
-      <section class="tab-view" id="tab-today">
-        <div class="hero-top-meta">
-          <button class="city-pill-btn" id="open-city-picker" type="button">
-            <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-            <span id="city-name">شیراز</span><span style="font-size:10px;opacity:0.7">▾</span>
-          </button>
-          <span class="date-badge" id="date-sub">...</span>
-        </div>
-
-        <div class="hero-stage" id="hero-stage">
-          <svg class="mountain-bg" viewBox="0 0 400 120" preserveAspectRatio="none">
-            <path d="M0 120 L0 72 L52 34 L104 78 L158 26 L218 82 L276 38 L334 74 L400 42 L400 120 Z" fill="currentColor" opacity="0.35"/>
-            <path d="M0 120 L0 88 L78 52 L145 92 L225 46 L298 88 L362 58 L400 78 L400 120 Z" fill="currentColor" opacity="0.55"/>
-          </svg>
-          <div class="big-temp-wrap" id="hero-scrub-trigger" title="سفر در زمان">
-            <div class="big-temp" id="temp-main">--</div><span class="big-deg" aria-hidden="true"></span>
-          </div>
-          <div class="hero-cond-row"><span id="hero-icon-box"></span><span id="cond-line">...</span></div>
-          <div class="hero-sub-row" id="minmax-line"></div>
-          <div class="hero-actions">
-            <span class="soft-pill" id="wear-pill">...</span>
-            <button class="action-pill" id="quick-report-btn" type="button"><span id="report-btn-txt">کپی گزارش هوا</span></button>
-          </div>
-        </div>
-
-        <div class="m-card">
-          <div class="m-head"><span id="lbl-brief">خلاصه وضعیت و منابع رصد</span><span class="m-head-muted" id="upd-time">...</span></div>
-          <div class="brief-txt" id="brief-txt">...</div>
-          <div class="sources-row" id="sources-row"></div>
-        </div>
-
-        <div class="m-card rain-now-card" id="rain-now-card">
-          <div class="m-head"><span id="lbl-rn-title">در حال بارش</span><span class="m-head-muted" id="rn-sub">شدت بارش ۳ ساعت آینده</span></div>
-          <div class="rn-grid">
-            <div class="rn-lvls"><span id="rn-h">شدید</span><span id="rn-m">متوسط</span><span id="rn-l">سبک</span></div>
-            <div class="rn-dots-row" id="rn-dots"></div>
-          </div>
-          <div class="rn-times" id="rn-times"></div>
-        </div>
-
-        <div class="hourly-cards-row" id="hourly-row"></div>
-
-        <div class="m-card">
-          <div class="m-head"><span id="lbl-hourly">نمودار ۲۴ ساعت آینده</span><span class="m-head-muted" id="lbl-hourly-sub">دما و بارش</span></div>
-          <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 124"></svg>
-        </div>
-
-        <div class="m-card">
-          <div class="m-head"><span id="lbl-daily">پیش‌بینی ۷ روزه</span><span class="m-head-muted" id="lbl-daily-sub">لمس برای جزئیات</span></div>
-          <div class="daily-list" id="daily-list"></div>
-        </div>
-
-        <div class="m-card">
-          <div class="m-head"><span id="lbl-radar">رادار زنده استان فارس</span><span class="m-head-muted" id="radar-city-lbl">شیراز</span></div>
-          <div class="radar-tabs">
-            <button class="r-tab active" data-rmode="wind" id="rt-wind" type="button">باد</button>
-            <button class="r-tab" data-rmode="rain" id="rt-rain" type="button">باران</button>
-            <button class="r-tab" data-rmode="temp" id="rt-temp" type="button">دما</button>
-            <button class="r-tab" data-rmode="cloud" id="rt-cloud" type="button">ابر</button>
-          </div>
-          <div class="radar-wrap">
-            <canvas class="radar-canvas" id="radar-canvas"></canvas>
-            <button class="radar-fs-btn" id="radar-fs-btn" type="button" title="تمام‌صفحه">⛶</button>
-          </div>
-          <div class="radar-stats3">
-            <div><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val" id="rs-dir-val">-</div></div>
-            <div><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
-            <div><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
-          </div>
-        </div>
-
-        <div class="m-card">
-          <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted" id="eu-aqi-lbl">EU AQI: --</span></div>
-          <div class="aqi-grid">
-            <div class="aqi-badge-box"><div class="aqi-big" id="c-aqi">--</div><div class="aqi-lbl" id="c-aqi-lbl">...</div></div>
-            <div class="poll-list" id="poll-list"></div>
-          </div>
-          <div class="aqi-strip" id="aqi-strip"></div>
-        </div>
-
-        <div class="m-card hist-trigger" id="open-30d-card">
-          <div class="m-head" style="margin-bottom:2px"><span id="lbl-30d-title">روند ۳۰ روز گذشته</span><span style="font-size:12px;color:var(--accent);font-weight:700" id="lbl-30d-cta">نمودار کامل ↗</span></div>
-          <svg class="hist-mini-svg" id="hist-mini-svg" viewBox="0 0 320 56"></svg>
-          <div class="brief-txt" style="font-size:11.5px;color:var(--muted)" id="lbl-30d-sub">لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته</div>
-        </div>
-        <div class="conf-foot" id="lbl-conf">اطمینان پیش‌بینی · بالا</div>
-      </section>
-
-      <section class="tab-view collapsed" id="tab-details">
-        <div class="geo-grid">
-          <div class="g-tile"><div class="hum-wave" id="hum-wave" style="height:40%"></div><div class="g-tile-lbl" id="lbl-hum">رطوبت هوا</div><div class="g-tile-val t-ltr" id="d-hum">--%</div><div class="dew-chip" id="d-dew"></div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-usual">امروز در مقایسه با معمول</div><div class="g-tile-val" id="d-usual">--</div><div class="g-tile-sub" id="d-usual-sub">میانگین هفته</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-pop">احتمال بارش</div><div class="g-tile-val t-ltr" id="d-pop">--%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="pop-bar" style="width:0%"></div></div><div class="g-tile-sub" id="lbl-pop-sub">بیشینه امروز</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-precip">میزان بارندگی</div><div class="g-tile-val t-ltr" id="d-precip">0 mm</div><div class="g-tile-sub" id="lbl-precip-sub">بارش فعلی</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-storm">ریسک طوفان و رگبار</div><div class="g-tile-val t-ltr" id="d-storm">0%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="storm-bar" style="width:0%"></div></div><div class="g-tile-sub" id="d-storm-sub">پایدار</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-press">فشار هوا (تراز دریا)</div><div class="g-tile-val t-ltr" id="d-press">----</div><div class="mini-bar-track"><div class="mini-bar-fill" id="press-bar" style="width:50%"></div></div><div class="g-tile-sub">hPa</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-cloud">پوشش ابر</div><div class="g-tile-val t-ltr" id="d-cloud">--%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="cloud-bar" style="width:0%"></div></div><div class="g-tile-sub" id="lbl-cloud-sub">آسمان فعلی</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-wind">سرعت و جهت باد</div><div class="g-tile-val" style="display:flex;align-items:center;gap:6px"><span id="d-wind" class="t-ltr">--</span><svg class="compass-needle" id="m-warrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg></div><div class="g-tile-sub" id="d-wdir">...</div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-aqi">آلودگی هوا (AQI)</div><div class="g-tile-val t-ltr" id="d-aqi">--</div><div class="g-tile-sub"><span class="aqi-dot" id="d-aqi-dot"></span><span id="d-aqi-sub">...</span></div></div>
-          <div class="g-tile"><div class="g-tile-lbl" id="lbl-daylight">روشنایی روز</div><div class="g-tile-val" style="font-size:22px" id="d-daylight">--</div><div class="g-tile-sub" id="d-sunshine">...</div></div>
-        </div>
-      </section>
-
-      <section class="tab-view collapsed" id="tab-activities">
-        <div class="act-banner">
-          <svg class="inline-ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24"><path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"/></svg>
-          <div><div style="font-size:11.5px;color:var(--muted);font-weight:600" id="lbl-umb-q">چتر لازم است؟</div><div style="font-size:14px;font-weight:700;margin-top:2px" id="act-umbrella">...</div></div>
-        </div>
-        <div id="activities-list" style="display:flex;flex-direction:column;gap:12px"></div>
-      </section>
-
-      <section class="tab-view collapsed" id="tab-astro">
-        <div class="astro-grid">
-          <div class="astro-cell"><div class="astro-lbl" id="lbl-sr">طلوع آفتاب</div><div class="astro-val t-ltr" id="a-sr">--:--</div><div class="astro-sub" id="a-daylen">...</div></div>
-          <div class="astro-cell"><div class="astro-lbl" id="lbl-ss">غروب آفتاب</div><div class="astro-val t-ltr" id="a-ss">--:--</div><div class="astro-sub" id="a-nightlen">...</div></div>
-          <div class="astro-cell"><div class="astro-lbl" id="lbl-golden">ساعت طلایی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-golden">--:--</div><div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div></div>
-          <div class="astro-cell"><div class="astro-lbl" id="lbl-blue">ساعت آبی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-blue">--:--</div><div class="astro-sub" id="lbl-blue-sub">پس از غروب</div></div>
-        </div>
-        <div class="moon-card"><svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg><div><div style="font-size:11.5px;color:var(--muted);font-weight:600" id="lbl-moon">فاز فعلی ماه</div><div class="moon-title" id="moon-phase">...</div><div class="moon-sub" id="moon-sub">...</div></div></div>
-        <div class="events-list" id="astro-events"></div>
-      </section>
+  <section class="tab-view active" id="tab-today">
+    <div class="hero-top-meta">
+      <button class="city-pill-btn" id="open-city-picker" type="button">
+        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+        <span id="city-name">شیراز</span><span style="font-size:10px;opacity:0.7">▾</span>
+      </button>
+      <span class="date-badge" id="date-sub">...</span>
     </div>
-  </div>
+
+    <div class="hero-stage" id="hero-stage">
+      <svg class="mountain-bg" viewBox="0 0 400 120" preserveAspectRatio="none">
+        <path d="M0 120 L0 72 L52 34 L104 78 L158 26 L218 82 L276 38 L334 74 L400 42 L400 120 Z" fill="currentColor" opacity="0.35"/>
+        <path d="M0 120 L0 88 L78 52 L145 92 L225 46 L298 88 L362 58 L400 78 L400 120 Z" fill="currentColor" opacity="0.55"/>
+      </svg>
+      <div class="big-temp-wrap" id="hero-scrub-trigger" title="سفر در زمان">
+        <div class="big-temp" id="temp-main">--</div><span class="big-deg" aria-hidden="true"></span>
+      </div>
+      <div class="hero-cond-row"><span id="hero-icon-box"></span><span id="cond-line">...</span></div>
+      <div class="hero-sub-row" id="minmax-line"></div>
+      <div class="hero-actions">
+        <span class="soft-pill" id="wear-pill">...</span>
+        <button class="action-pill" id="quick-report-btn" type="button"><span id="report-btn-txt">کپی گزارش هوا</span></button>
+      </div>
+    </div>
+
+    <div class="m-card">
+      <div class="m-head"><span id="lbl-brief">خلاصه وضعیت و منابع رصد</span><span class="m-head-muted" id="upd-time">...</span></div>
+      <div class="brief-txt" id="brief-txt">...</div>
+      <div class="sources-row" id="sources-row"></div>
+    </div>
+
+    <div class="m-card rain-now-card" id="rain-now-card">
+      <div class="m-head"><span id="lbl-rn-title">در حال بارش</span><span class="m-head-muted" id="rn-sub">شدت بارش ۳ ساعت آینده</span></div>
+      <div class="rn-grid">
+        <div class="rn-lvls"><span id="rn-h">شدید</span><span id="rn-m">متوسط</span><span id="rn-l">سبک</span></div>
+        <div class="rn-dots-row" id="rn-dots"></div>
+      </div>
+      <div class="rn-times" id="rn-times"></div>
+    </div>
+
+    <div class="hourly-cards-row" id="hourly-row"></div>
+
+    <div class="m-card">
+      <div class="m-head"><span id="lbl-hourly">نمودار ۲۴ ساعت آینده</span><span class="m-head-muted" id="lbl-hourly-sub">دما و بارش</span></div>
+      <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 124"></svg>
+    </div>
+
+    <div class="m-card">
+      <div class="m-head"><span id="lbl-daily">پیش‌بینی ۷ روزه</span><span class="m-head-muted" id="lbl-daily-sub">لمس برای جزئیات</span></div>
+      <div class="daily-list" id="daily-list"></div>
+    </div>
+
+    <div class="m-card">
+      <div class="m-head"><span id="lbl-radar">رادار زنده استان فارس</span><span class="m-head-muted" id="radar-city-lbl">شیراز</span></div>
+      <div class="radar-tabs">
+        <button class="r-tab active" data-rmode="wind" id="rt-wind" type="button">باد</button>
+        <button class="r-tab" data-rmode="rain" id="rt-rain" type="button">باران</button>
+        <button class="r-tab" data-rmode="temp" id="rt-temp" type="button">دما</button>
+        <button class="r-tab" data-rmode="cloud" id="rt-cloud" type="button">ابر</button>
+      </div>
+      <div class="radar-wrap">
+        <canvas class="radar-canvas" id="radar-canvas"></canvas>
+        <button class="radar-fs-btn" id="radar-fs-btn" type="button" title="تمام‌صفحه">⛶</button>
+      </div>
+      <div class="radar-stats3">
+        <div><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val" id="rs-dir-val">-</div></div>
+        <div><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
+        <div><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
+      </div>
+    </div>
+
+    <div class="m-card">
+      <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted" id="eu-aqi-lbl">EU AQI: --</span></div>
+      <div class="aqi-grid">
+        <div class="aqi-badge-box"><div class="aqi-big" id="c-aqi">--</div><div class="aqi-lbl" id="c-aqi-lbl">...</div></div>
+        <div class="poll-list" id="poll-list"></div>
+      </div>
+      <div class="aqi-strip" id="aqi-strip"></div>
+    </div>
+
+    <div class="m-card hist-trigger" id="open-30d-card">
+      <div class="m-head" style="margin-bottom:2px"><span id="lbl-30d-title">روند ۳۰ روز گذشته</span><span style="font-size:12px;color:var(--accent);font-weight:700" id="lbl-30d-cta">نمودار کامل ↗</span></div>
+      <svg class="hist-mini-svg" id="hist-mini-svg" viewBox="0 0 320 56"></svg>
+      <div class="brief-txt" style="font-size:11.5px;color:var(--muted)" id="lbl-30d-sub">لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته</div>
+    </div>
+    <div class="conf-foot" id="lbl-conf">اطمینان پیش‌بینی · بالا</div>
+  </section>
+
+  <section class="tab-view" id="tab-details">
+    <div class="geo-grid">
+      <div class="g-tile"><div class="hum-wave" id="hum-wave" style="height:40%"></div><div class="g-tile-lbl" id="lbl-hum">رطوبت هوا</div><div class="g-tile-val t-ltr" id="d-hum">--%</div><div class="dew-chip" id="d-dew"></div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-usual">امروز در مقایسه با معمول</div><div class="g-tile-val" id="d-usual">--</div><div class="g-tile-sub" id="d-usual-sub">میانگین هفته</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-pop">احتمال بارش</div><div class="g-tile-val t-ltr" id="d-pop">--%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="pop-bar" style="width:0%"></div></div><div class="g-tile-sub" id="lbl-pop-sub">بیشینه امروز</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-precip">میزان بارندگی</div><div class="g-tile-val t-ltr" id="d-precip">0 mm</div><div class="g-tile-sub" id="lbl-precip-sub">بارش فعلی</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-storm">ریسک طوفان و رگبار</div><div class="g-tile-val t-ltr" id="d-storm">0%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="storm-bar" style="width:0%"></div></div><div class="g-tile-sub" id="d-storm-sub">پایدار</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-press">فشار هوا (تراز دریا)</div><div class="g-tile-val t-ltr" id="d-press">----</div><div class="mini-bar-track"><div class="mini-bar-fill" id="press-bar" style="width:50%"></div></div><div class="g-tile-sub">hPa</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-cloud">پوشش ابر</div><div class="g-tile-val t-ltr" id="d-cloud">--%</div><div class="mini-bar-track"><div class="mini-bar-fill" id="cloud-bar" style="width:0%"></div></div><div class="g-tile-sub" id="lbl-cloud-sub">آسمان فعلی</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-wind">سرعت و جهت باد</div><div class="g-tile-val" style="display:flex;align-items:center;gap:6px"><span id="d-wind" class="t-ltr">--</span><svg class="compass-needle" id="m-warrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg></div><div class="g-tile-sub" id="d-wdir">...</div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-aqi">آلودگی هوا (AQI)</div><div class="g-tile-val t-ltr" id="d-aqi">--</div><div class="g-tile-sub"><span class="aqi-dot" id="d-aqi-dot"></span><span id="d-aqi-sub">...</span></div></div>
+      <div class="g-tile"><div class="g-tile-lbl" id="lbl-daylight">روشنایی روز</div><div class="g-tile-val" style="font-size:22px" id="d-daylight">--</div><div class="g-tile-sub" id="d-sunshine">...</div></div>
+    </div>
+  </section>
+
+  <section class="tab-view" id="tab-activities">
+    <div class="act-banner">
+      <svg class="inline-ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24"><path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"/></svg>
+      <div><div style="font-size:11.5px;color:var(--muted);font-weight:600" id="lbl-umb-q">چتر لازم است؟</div><div style="font-size:14px;font-weight:700;margin-top:2px" id="act-umbrella">...</div></div>
+    </div>
+    <div id="activities-list" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
+
+  <section class="tab-view" id="tab-astro">
+    <div class="astro-grid">
+      <div class="astro-cell"><div class="astro-lbl" id="lbl-sr">طلوع آفتاب</div><div class="astro-val t-ltr" id="a-sr">--:--</div><div class="astro-sub" id="a-daylen">...</div></div>
+      <div class="astro-cell"><div class="astro-lbl" id="lbl-ss">غروب آفتاب</div><div class="astro-val t-ltr" id="a-ss">--:--</div><div class="astro-sub" id="a-nightlen">...</div></div>
+      <div class="astro-cell"><div class="astro-lbl" id="lbl-golden">ساعت طلایی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-golden">--:--</div><div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div></div>
+      <div class="astro-cell"><div class="astro-lbl" id="lbl-blue">ساعت آبی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-blue">--:--</div><div class="astro-sub" id="lbl-blue-sub">پس از غروب</div></div>
+    </div>
+    <div class="moon-card"><svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg><div><div style="font-size:11.5px;color:var(--muted);font-weight:600" id="lbl-moon">فاز فعلی ماه</div><div class="moon-title" id="moon-phase">...</div><div class="moon-sub" id="moon-sub">...</div></div></div>
+    <div class="events-list" id="astro-events"></div>
+  </section>
 </main>
 
 <div class="scrub-overlay" id="scrub-overlay">
@@ -963,7 +959,7 @@ const TAB_ORDER = ["today", "details", "activities", "astro"];
 let appData = INITIAL_DATA, selectedCityId = localStorage.getItem("tf_city") || "shiraz", compareCityId = localStorage.getItem("tf_cmp_city") || "marvdasht";
 let displayMode = localStorage.getItem("tf_mode") || "dark", lang = localStorage.getItem("tf_lang") || "fa", activeTab = "today", radarMode = "wind";
 let lastThemeCls = "theme-clear-day", previewScene = null, adminToken = sessionStorage.getItem("tf_adm_tok") || "", lastAdminStatus = null;
-let windJitterTimer = 0, baseWindDir = 0, baseWindSpeed = 0, trackedSession = false, historyCache = {}, activeDayIdx = 0, collapseTimer = 0;
+let windJitterTimer = 0, baseWindDir = 0, baseWindSpeed = 0, trackedSession = false, historyCache = {}, activeDayIdx = 0;
 
 if (!appData) { try { const c = localStorage.getItem("tf_cache"); if (c) { appData = JSON.parse(c); document.getElementById("stale-bar").classList.add("show"); } } catch {} }
 else if (INITIAL_STALE) document.getElementById("stale-bar").classList.add("show");
@@ -1175,36 +1171,30 @@ const WeatherEngine = (() => {
   return { setScene:initParticles, setQuality(p){ qualityPref=p; try{localStorage.setItem("tf_gfx",p);}catch{} tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); }, syncMode:applyTierClasses, getInfo(){ return { pref:qualityPref, tierName:TIER_CFG[tier].name, fps:fpsCurrent }; } };
 })();
 
-const navThumb = document.getElementById("nav-thumb"), navPill = document.getElementById("nav-pill"), tabsTrack = document.getElementById("tabs-track");
+/* ناوبری مستقل تب‌ها بدون width:400% (غیرممکن شدن صفحه خالی یا نصفه) */
+const navThumb = document.getElementById("nav-thumb"), navPill = document.getElementById("nav-pill");
 const tabEls = TAB_ORDER.map((t) => document.getElementById("tab-" + t));
 
-function uncollapseAllTabs() {
-  clearTimeout(collapseTimer);
-  tabEls.forEach((el) => el.classList.remove("collapsed"));
-}
-function collapseInactiveTabs(activeIdx) {
-  clearTimeout(collapseTimer);
-  collapseTimer = setTimeout(() => {
-    tabEls.forEach((el, i) => el.classList.toggle("collapsed", i !== activeIdx));
-  }, 260);
-}
 function resetHeroVisual() {
   const hero = document.getElementById("hero-stage");
   if (hero) { hero.style.opacity = "1"; hero.style.transform = "translate3d(0,0,0) scale(1)"; }
 }
 
 function switchTab(tabName) {
-  const prevTab = activeTab;
-  activeTab = tabName;
+  const prevIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
   const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
-  uncollapseAllTabs();
-  if (prevTab !== tabName) { window.scrollTo(0, 0); resetHeroVisual(); }
-  tabsTrack.classList.remove("dragging");
-  tabsTrack.style.transform = "translate3d(" + (-idx * 25) + "%,0,0)";
+  if (prevIdx === idx && tabEls[idx].classList.contains("active")) return;
+  activeTab = tabName;
+  const dirCls = idx > prevIdx ? "anim-next" : "anim-prev";
+  tabEls.forEach((el, i) => {
+    el.classList.remove("active", "anim-next", "anim-prev");
+    if (i === idx) { el.classList.add("active", dirCls); }
+  });
+  window.scrollTo(0, 0);
+  resetHeroVisual();
   navThumb.style.transform = "translate3d(" + (idx * 54) + "px,0,0)";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
-  document.getElementById("compact-header").classList.toggle("show", tabName !== "today" || (window.scrollY || 0) > 150);
-  collapseInactiveTabs(idx);
+  document.getElementById("compact-header").classList.toggle("show", tabName !== "today");
 }
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
@@ -1215,39 +1205,21 @@ function handlePillScrub(clientX) {
 }
 navPill.addEventListener("touchmove", (e) => { if (e.touches[0]) handlePillScrub(e.touches[0].clientX); }, { passive: true });
 
-let swX = 0, swY = 0, swLastDx = 0, swDragging = false, swLocked = false, swIgnore = false;
+/* سوایپ ساده و تمیز بین تب‌ها (هر سوایپ فقط ۱ تب) */
+let swX = 0, swY = 0, swIgnore = false;
 const swipeRoot = document.getElementById("swipe-root");
 swipeRoot.addEventListener("touchstart", (e) => {
   swIgnore = Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .nav-pill"));
-  swX = e.touches[0].clientX; swY = e.touches[0].clientY; swLastDx = 0; swDragging = false; swLocked = false;
+  swX = e.touches[0].clientX; swY = e.touches[0].clientY;
 }, { passive: true });
-swipeRoot.addEventListener("touchmove", (e) => {
-  if (swIgnore || swLocked) return;
-  const dx = e.touches[0].clientX - swX, dy = e.touches[0].clientY - swY;
-  if (!swDragging) {
-    if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swLocked = true; return; }
-    if (Math.abs(dx) > 16) { swDragging = true; uncollapseAllTabs(); tabsTrack.classList.add("dragging"); }
-  }
-  if (swDragging) {
-    swLastDx = dx;
-    const idx = TAB_ORDER.indexOf(activeTab), vw = window.innerWidth || 360;
-    const clampedDx = Math.max(-vw * 0.85, Math.min(vw * 0.85, dx));
-    let pct = (-idx * 25) + (clampedDx / vw) * 25;
-    pct = Math.max(-75, Math.min(0, pct));
-    tabsTrack.style.transform = "translate3d(" + pct.toFixed(2) + "%,0,0)";
-  }
-}, { passive: true });
-function finishSwipe() {
-  if (!swDragging) return;
-  swDragging = false;
+swipeRoot.addEventListener("touchend", (e) => {
+  if (swIgnore) return;
+  const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
+  if (Math.abs(dx) < 62 || Math.abs(dy) > Math.abs(dx) * 0.75) return;
   const idx = TAB_ORDER.indexOf(activeTab);
-  let next = idx;
-  if (swLastDx < -52 && idx < 3) next = idx + 1;
-  else if (swLastDx > 52 && idx > 0) next = idx - 1;
-  switchTab(TAB_ORDER[next]);
-}
-swipeRoot.addEventListener("touchend", finishSwipe, { passive: true });
-swipeRoot.addEventListener("touchcancel", finishSwipe, { passive: true });
+  if (dx < 0 && idx < 3) switchTab(TAB_ORDER[idx + 1]);
+  else if (dx > 0 && idx > 0) switchTab(TAB_ORDER[idx - 1]);
+}, { passive: true });
 
 let scrollTick = false;
 window.addEventListener("scroll", () => {
@@ -1786,12 +1758,14 @@ document.getElementById("admin-notice-save").addEventListener("click", () => sav
 document.getElementById("admin-notice-clear").addEventListener("click", () => saveAdminNotice(""));
 document.getElementById("admin-logout-btn").addEventListener("click", () => { adminToken=""; sessionStorage.removeItem("tf_adm_tok"); admModal.classList.remove("open"); });
 
+/* ثبت Service Worker برای فعال شدن نصب خودکار PWA + دکمه افزودن به صفحه اصلی */
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
 let deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
 document.getElementById("install-home-btn").addEventListener("click", async () => {
-  if (window.Telegram?.WebApp?.addToHomeScreen) { window.Telegram.WebApp.addToHomeScreen(); return; }
-  if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
-  alert(lang === "en" ? "Open browser menu (⋮) and tap 'Add to Home screen'." : "از منوی مرورگر (⋮ یا Share) گزینه «افزودن به صفحه اصلی / Add to Home screen» را بزنید.");
+  if (window.Telegram?.WebApp?.addToHomeScreen) { window.Telegram.WebApp.addToHomeScreen(); menuSheet.classList.remove("open"); return; }
+  if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice.catch(()=>{}); deferredInstallPrompt = null; menuSheet.classList.remove("open"); return; }
+  alert(lang === "en" ? "Open in Chrome/Safari and tap 'Add to Home screen'." : "اگر داخل مرورگر هستید، گزینه نصب را از منوی مرورگر (⋮) بزنید؛ در تلگرام آپدیت‌شده مستقیم اضافه می‌شود.");
 });
 
 if (appData && Array.isArray(appData.cities)) { try{localStorage.setItem("tf_cache",JSON.stringify(appData));}catch{} buildCityMenu(); renderCity(selectedCityId); }
@@ -1889,11 +1863,16 @@ export default {
 
     if (request.method === "GET") {
       if (!checkRateLimit(`ip:${clientIp}`, 45)) return new Response("Too Many Requests", { status: 429, headers: securityHeaders() });
+      if (url.pathname === "/sw.js") {
+        return new Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});", {
+          headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+        });
+      }
       if (url.pathname === "/manifest.json") {
         return jsonResponse({
-          name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", display: "standalone",
+          name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", scope: "/", display: "standalone",
           background_color: "#141112", theme_color: "#141112",
-          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d3d85'/%3E%3Ccircle cx='96' cy='86' r='36' fill='%23fbbf24'/%3E%3Cpath d='M52 132h88a24 24 0 0 0 3-47.8A34 34 0 0 0 76 76a28 28 0 0 0-24 56z' fill='%23fff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" }]
+          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d3d85'/%3E%3Ccircle cx='96' cy='86' r='36' fill='%23fbbf24'/%3E%3Cpath d='M52 132h88a24 24 0 0 0 3-47.8A34 34 0 0 0 76 76a28 28 0 0 0-24 56z' fill='%23fff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
         });
       }
       if (url.pathname === "/api/data") {
