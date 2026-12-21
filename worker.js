@@ -1093,7 +1093,6 @@ const WeatherEngine = (() => {
     if (glReady && cfg.useGl) { glCanvas.width = Math.max(64, Math.floor(W * cfg.glScale)); glCanvas.height = Math.max(64, Math.floor(H * cfg.glScale)); gl.viewport(0, 0, glCanvas.width, glCanvas.height); }
   }
 
-  /* رسم خورشید، ماه و ۳ لایه کوهستان مه‌آلود با عمق و پارالاکس */
   function drawSkyAndMountains() {
     mctx.clearRect(0, 0, W, H);
     const isLight = displayMode === "light", isDark = displayMode === "dark";
@@ -1101,7 +1100,6 @@ const WeatherEngine = (() => {
     const isDayArc = hNorm >= 6 && hNorm <= 18.5;
     const overcastDim = ["cloudy","cloudy-night","rain","heavy-rain","storm","hail","fog"].includes(scene) ? 0.28 : 1.0;
 
-    // ۱. خورشید یا ماه روی کمان واقعی آسمان
     if (overcastDim > 0.35 || scene === "partly-day" || scene === "partly-night") {
       const arcProg = isDayArc ? (hNorm - 6) / 12.5 : (hNorm > 18.5 ? (hNorm - 18.5) / 11.5 : (hNorm + 5.5) / 11.5);
       const cx = W * (0.12 + arcProg * 0.76);
@@ -1132,15 +1130,14 @@ const WeatherEngine = (() => {
       }
     }
 
-    // ۲. سه لایه کوهستان نرم و اتمسفریک (به جای مثلث‌های ساده)
     const baseY = H * 0.50 - scrollParallax * 0.25;
     const layers = [
-      { yOff: -34, amp: 28, freq: 0.0085, phase: 1.1, col: isLight ? "rgba(120,126,138,0.22)" : isDark ? "rgba(92,76,82,0.22)" : "rgba(15,35,68,0.24)" },
-      { yOff: -10, amp: 34, freq: 0.0115, phase: 3.4, col: isLight ? "rgba(95,102,115,0.26)" : isDark ? "rgba(64,52,56,0.34)" : "rgba(10,25,52,0.34)" },
-      { yOff: 18,  amp: 24, freq: 0.0145, phase: 5.2, col: isLight ? "rgba(72,78,90,0.24)" : isDark ? "rgba(42,34,37,0.46)" : "rgba(7,18,38,0.44)" }
+      { yOff: -34, amp: 28, freq: 0.0085, phase: 1.1, topCol: isLight ? "rgba(120,126,138,0.22)" : isDark ? "rgba(92,76,82,0.22)" : "rgba(15,35,68,0.24)", fadeCol: "rgba(15,35,68,0.06)" },
+      { yOff: -10, amp: 34, freq: 0.0115, phase: 3.4, topCol: isLight ? "rgba(95,102,115,0.26)" : isDark ? "rgba(64,52,56,0.34)" : "rgba(10,25,52,0.34)", fadeCol: "rgba(10,25,52,0.09)" },
+      { yOff: 18,  amp: 24, freq: 0.0145, phase: 5.2, topCol: isLight ? "rgba(72,78,90,0.24)" : isDark ? "rgba(42,34,37,0.46)" : "rgba(7,18,38,0.44)", fadeCol: "rgba(7,18,38,0.12)" }
     ];
 
-    layers.forEach((L, li) => {
+    layers.forEach((L) => {
       mctx.beginPath();
       const startY = baseY + L.yOff;
       mctx.moveTo(0, H);
@@ -1153,8 +1150,8 @@ const WeatherEngine = (() => {
       mctx.lineTo(W, H);
       mctx.closePath();
       const grad = mctx.createLinearGradient(0, startY - L.amp * 1.4, 0, startY + 135);
-      grad.addColorStop(0, L.col);
-      grad.addColorStop(0.72, L.col.replace(/[\d.]+\)$/, (0.06 + li * 0.03).toFixed(2) + ")"));
+      grad.addColorStop(0, L.topCol);
+      grad.addColorStop(0.72, L.fadeCol);
       grad.addColorStop(1, "rgba(0,0,0,0)");
       mctx.fillStyle = grad;
       mctx.fill();
@@ -1167,9 +1164,7 @@ const WeatherEngine = (() => {
     for (let i = 0; i < 9; i++) {
       const nx = x + rand(-28, 28), ny = y + rand(H * 0.04, H * 0.085);
       segs.push([x, y, nx, ny, 2.2 - i * 0.16]);
-      if (i > 1 && i < 6 && Math.random() < 0.48) {
-        segs.push([nx, ny, nx + rand(-42, 42), ny + rand(24, 52), 1.0]);
-      }
+      if (i > 1 && i < 6 && Math.random() < 0.48) segs.push([nx, ny, nx + rand(-42, 42), ny + rand(24, 52), 1.0]);
       x = nx; y = ny;
     }
     lightningBolts.push({ segs, life: 0.28, maxLife: 0.28 });
@@ -1212,9 +1207,7 @@ const WeatherEngine = (() => {
       }
     }
     if (scene === "hail") {
-      for (let i=0;i<Math.max(16,Math.round(46*d));i++) {
-        hailStones.push({ x:rand(0,W), y:rand(-H*0.2,H), vx:-rand(95,180), vy:rand(680,960), r:rand(2.6,5.0), hitY:rand(H*0.25, H*0.92), bounced:false, alpha:rand(0.62,0.92) });
-      }
+      for (let i=0;i<Math.max(16,Math.round(46*d));i++) hailStones.push({ x:rand(0,W), y:rand(-H*0.2,H), vx:-rand(95,180), vy:rand(680,960), r:rand(2.6,5.0), hitY:rand(H*0.25, H*0.92), bounced:false, alpha:rand(0.62,0.92) });
     }
     if (scene === "snow" || scene === "sleet") {
       for (let i=0;i<Math.max(18,Math.round(64*d));i++) {
@@ -1271,7 +1264,6 @@ const WeatherEngine = (() => {
 
     ctx.clearRect(0, 0, W, H); const isLight = displayMode === "light";
 
-    // رعدوبرق شاخه‌دار ظریف
     for (let i = lightningBolts.length - 1; i >= 0; i--) {
       const b = lightningBolts[i]; b.life -= dt;
       if (b.life <= 0) { lightningBolts.splice(i, 1); continue; }
@@ -1311,7 +1303,6 @@ const WeatherEngine = (() => {
       drawGlassDroplet(b.x, b.y, b.rx, b.ry, b.alpha, isLight);
     }
 
-    // تگرگ با برخورد به شیشه صفحه و حلقه ضربه
     for (let i=0;i<hailStones.length;i++) {
       const h = hailStones[i]; if (h.bounced) h.vy += 1050 * dt; h.x += h.vx * dt; h.y += h.vy * dt;
       if (!h.bounced && h.y >= h.hitY) {
@@ -1329,7 +1320,6 @@ const WeatherEngine = (() => {
       ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(im.x, im.y, im.r + p * im.maxR, 0, Math.PI * 2); ctx.stroke();
     }
 
-    // برف چندلایه + انباشت نرم برف در پایین صفحه
     if (flakes.length) {
       if (scene === "snow") snowPile = Math.min(26, snowPile + dt * 1.1);
       for (let i=0;i<flakes.length;i++) {
@@ -1430,7 +1420,6 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 
-/* گذر زمان نرم و دقیق (دقیقه‌به‌دقیقه و بدون پرش ۲-۳ ساعته) */
 const scrubOverlay = document.getElementById("scrub-overlay");
 let scrubFloat = 0, scrubStartX = 0, scrubStartFloat = 0, lastScrubScene = "";
 function showScrubFloat(fVal) {
@@ -1465,7 +1454,7 @@ document.getElementById("scrub-reset-btn").addEventListener("click", () => { scr
 scrubOverlay.addEventListener("touchstart", (e) => { scrubStartX = e.touches[0].clientX; scrubStartFloat = scrubFloat; }, { passive: true });
 scrubOverlay.addEventListener("touchmove", (e) => {
   const dx = e.touches[0].clientX - scrubStartX;
-  const hoursDelta = dx / 52; // حساسیت نرم و کنترل‌شده (هر ۵۲ پیکسل = ۱ ساعت)
+  const hoursDelta = dx / 52;
   showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta));
 }, { passive: true });
 const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet"), daySheet = document.getElementById("day-sheet"), radarModal = document.getElementById("radar-modal");
