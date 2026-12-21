@@ -19,8 +19,8 @@ const CITIES = [
 
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
-const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v18";
-const KV_DATA_KEY = "miniapp_data_v18";
+const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v19";
+const KV_DATA_KEY = "miniapp_data_v19";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
 const ADMIN_MAX_FAILS = 5;
@@ -205,7 +205,7 @@ async function setAdminNotice(env, text) {
 async function fetchLiveMetarMap() {
   const map = {};
   try {
-    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/14.0" }, signal: AbortSignal.timeout(2400) });
+    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/15.0" }, signal: AbortSignal.timeout(2400) });
     if (!res.ok) return map;
     const list = await res.json();
     if (!Array.isArray(list)) return map;
@@ -374,7 +374,6 @@ async function getWeatherAndAqiPayload(env, ctx, forceRefresh = false) {
     return { data: payload, source: "Live", stale: false };
   } catch (err) { if (staleCache) return { data: staleCache, source: "Stale", stale: true }; throw err; }
 }
-
 function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, isStale) {
   const sdkScript = isBaleClient
     ? `<script async src="https://tapi.bale.ai/js/bale-web-app.js" onload="initHostApp()"></script>`
@@ -387,6 +386,7 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" id="meta-theme" content="#141112"/>
 <title>هواشناسی زنده فارس | TatiliFars</title>
+<link rel="manifest" href="/manifest.json"/>
 ${sdkScript}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -440,7 +440,6 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .t-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;font-variant-numeric:tabular-nums}
 .inline-ico{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 
-/* هدر شیشه‌ای تمام‌عرض بدون باکس */
 .compact-header{
   position:fixed;top:0;left:0;right:0;z-index:30;
   display:flex;align-items:center;justify-content:center;gap:10px;
@@ -464,7 +463,6 @@ body.wx-frost .m-card,body.wx-frost .g-tile{border-color:rgba(224,242,254,0.58);
 .notice-banner.show,.preview-bar.show,.stale-bar.show{display:flex}
 .preview-exit{background:var(--fg);color:var(--bg1);border:none;border-radius:999px;padding:4px 12px;font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;flex-shrink:0}
 
-/* اسلایدر افقی واقعی ۴ تب با ارتفاع مستقل (رفع کامل باگ صفحه خالی) */
 .tabs-viewport{width:100%;overflow:hidden;direction:ltr}
 .tabs-track{display:flex;align-items:flex-start;width:400%;transition:transform .26s var(--ease-snappy);will-change:transform}
 .tabs-track.dragging{transition:none}
@@ -490,7 +488,6 @@ body.mode-light .mountain-bg{opacity:0.34}
 .soft-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:12px;font-weight:500}
 .action-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
 
-/* حالت سفر در زمان تمام‌صفحه */
 .scrub-overlay{
   position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:space-between;
   padding:calc(36px + env(safe-area-inset-top,0px)) 20px calc(44px + env(safe-area-inset-bottom,0px));
@@ -528,7 +525,7 @@ body.mode-light .mountain-bg{opacity:0.34}
 .h-card:active{transform:scale(0.96)}
 .h-time{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}.h-svg{width:28px;height:28px}.h-pop{font-size:10.5px;color:var(--accent);font-weight:700;min-height:14px}.h-temp{font-size:14.5px;font-weight:700}
 
-.chart24-svg{width:100%;height:112px;display:block}
+.chart24-svg{width:100%;height:124px;display:block}
 
 .daily-list{display:flex;flex-direction:column;gap:4px}
 .d-row{display:grid;grid-template-columns:1.05fr 0.85fr 1.45fr;align-items:center;font-size:13.5px;font-weight:500;padding:7px 6px;border-radius:14px;cursor:pointer}
@@ -559,7 +556,6 @@ body.mode-light .mountain-bg{opacity:0.34}
 .hist-mini-svg{width:100%;height:56px;display:block}
 .conf-foot{text-align:center;font-size:11.5px;color:var(--muted);padding:4px 0}
 
-/* تب ۲: جزئیات */
 .geo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:46px}
 .g-tile{position:relative;min-height:146px;background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .g-tile-lbl{font-size:12px;color:var(--muted);font-weight:600;z-index:2}.g-tile-val{font-size:27px;font-weight:700;line-height:1.15;z-index:2;font-variant-numeric:tabular-nums}.g-tile-sub{font-size:11.5px;color:var(--muted);z-index:2;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
@@ -568,7 +564,6 @@ body.mode-light .mountain-bg{opacity:0.34}
 .mini-bar-track{width:80%;height:6px;border-radius:99px;background:var(--tile-bg);overflow:hidden;direction:ltr;z-index:2;margin-top:2px}.mini-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .4s ease}
 .aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.compass-needle{width:16px;height:16px;transition:transform .6s ease}
 
-/* تب ۳ و ۴ با فاصله از هدر بالا */
 #tab-activities,#tab-astro{padding-top:46px}
 .act-banner{background:var(--card);border:1px solid var(--card-border);border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:12px}
 .act-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:11px}
@@ -647,7 +642,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 
   <div class="tabs-viewport" id="tabs-viewport">
     <div class="tabs-track" id="tabs-track">
-      <!-- تب ۱: امروز -->
       <section class="tab-view" id="tab-today">
         <div class="hero-top-meta">
           <button class="city-pill-btn" id="open-city-picker" type="button">
@@ -692,7 +686,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 
         <div class="m-card">
           <div class="m-head"><span id="lbl-hourly">نمودار ۲۴ ساعت آینده</span><span class="m-head-muted" id="lbl-hourly-sub">دما و بارش</span></div>
-          <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 112"></svg>
+          <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 124"></svg>
         </div>
 
         <div class="m-card">
@@ -736,7 +730,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <div class="conf-foot" id="lbl-conf">اطمینان پیش‌بینی · بالا</div>
       </section>
 
-      <!-- تب ۲: جزئیات -->
       <section class="tab-view collapsed" id="tab-details">
         <div class="geo-grid">
           <div class="g-tile"><div class="hum-wave" id="hum-wave" style="height:40%"></div><div class="g-tile-lbl" id="lbl-hum">رطوبت هوا</div><div class="g-tile-val t-ltr" id="d-hum">--%</div><div class="dew-chip" id="d-dew"></div></div>
@@ -752,7 +745,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         </div>
       </section>
 
-      <!-- تب ۳: فعالیت‌ها -->
       <section class="tab-view collapsed" id="tab-activities">
         <div class="act-banner">
           <svg class="inline-ico" style="width:24px;height:24px;color:var(--accent)" viewBox="0 0 24 24"><path d="M23 12a11.05 11.05 0 0 0-22 0zm-5 7a3 3 0 0 1-6 0v-7"/></svg>
@@ -761,7 +753,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <div id="activities-list" style="display:flex;flex-direction:column;gap:12px"></div>
       </section>
 
-      <!-- تب ۴: نجوم -->
       <section class="tab-view collapsed" id="tab-astro">
         <div class="astro-grid">
           <div class="astro-cell"><div class="astro-lbl" id="lbl-sr">طلوع آفتاب</div><div class="astro-val t-ltr" id="a-sr">--:--</div><div class="astro-sub" id="a-daylen">...</div></div>
@@ -845,6 +836,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     <div class="sec-lbl" id="lbl-cmp-sec">مقایسه سریع با شهر دوم</div>
     <div class="cmp-box"><select class="cmp-select" id="cmp-select"></select><div class="cmp-grid" id="cmp-grid"></div></div>
     <div class="sheet-links">
+      <button class="sheet-row-btn" id="install-home-btn" type="button"><span>افزودن به صفحه اصلی گوشی</span><span>＋</span></button>
       <button class="sheet-row-btn" id="menu-30d-btn" type="button"><span id="lbl-menu-30d">نمودار روند ۳۰ روز گذشته</span><span>↗</span></button>
       <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener"><span id="lbl-menu-ch">کانال تعطیلی فارس (@TatiliFars)</span><span>↗</span></a>
       <button class="sheet-row-btn" id="privacy-btn" type="button"><span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span><span id="lbl-menu-priv">حریم خصوصی و امنیت</span></span><span>‹</span></button>
@@ -895,7 +887,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     </div>
   </div>
 </div>
-
 <script>
 const PAGE_TOKEN = ${JSON.stringify(pageToken)};
 const INITIAL_DATA = ${JSON.stringify(initialData || null)};
@@ -913,7 +904,7 @@ const I18N = {
   fa: {
     dir:"rtl", copyReport:"کپی گزارش هوا", copied:"کپی شد", briefTitle:"خلاصه وضعیت و منابع رصد",
     rnTitle:"در حال بارش", rnSub:"شدت بارش ساعات آینده", rnH:"شدید", rnM:"متوسط", rnL:"سبک",
-    hourly:"نمودار ۲۴ ساعت آینده", hourlySub:"دما و بارش", daily:"پیش‌بینی ۷ روزه", dailySub:"لمس برای جزئیات",
+    hourly:"نمودار ۲۴ ساعت آینده", hourlySub:"دما و بارش (لمس برای جزئیات)", daily:"پیش‌بینی ۷ روزه", dailySub:"لمس برای جزئیات",
     radar:"رادار زنده استان فارس", rtWind:"باد", rtRain:"باران", rtTemp:"دما", rtCloud:"ابر",
     rsDir:"جهت باد", rsSpd:"سرعت باد", rsGst:"تندباد", conf:"اطمینان پیش‌بینی · بالا",
     aqiCard:"کیفیت هوا و ریزآلاینده‌ها", h30Title:"روند ۳۰ روز گذشته", h30Cta:"نمودار کامل ↗",
@@ -934,7 +925,7 @@ const I18N = {
   en: {
     dir:"ltr", copyReport:"Copy report", copied:"Copied", briefTitle:"Weather Brief & Sources",
     rnTitle:"Raining now", rnSub:"Intensity next hours", rnH:"Heavy", rnM:"Mod", rnL:"Light",
-    hourly:"Next 24 Hours", hourlySub:"Temp & rain", daily:"7-Day Forecast", dailySub:"Tap for details",
+    hourly:"Next 24 Hours", hourlySub:"Temp & rain (tap)", daily:"7-Day Forecast", dailySub:"Tap for details",
     radar:"Fars Live Radar", rtWind:"Wind", rtRain:"Rain", rtTemp:"Temp", rtCloud:"Cloud",
     rsDir:"Direction", rsSpd:"Wind", rsGst:"Gusts", conf:"Forecast confidence · High",
     aqiCard:"Air Quality & Pollutants", h30Title:"Last 30 Days", h30Cta:"Full chart ↗",
@@ -1184,7 +1175,6 @@ const WeatherEngine = (() => {
   return { setScene:initParticles, setQuality(p){ qualityPref=p; try{localStorage.setItem("tf_gfx",p);}catch{} tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); }, syncMode:applyTierClasses, getInfo(){ return { pref:qualityPref, tierName:TIER_CFG[tier].name, fps:fpsCurrent }; } };
 })();
 
-/* ناوبری نرم GPU با رفع قطعی باگ صفحه خالی در تب‌ها */
 const navThumb = document.getElementById("nav-thumb"), navPill = document.getElementById("nav-pill"), tabsTrack = document.getElementById("tabs-track");
 const tabEls = TAB_ORDER.map((t) => document.getElementById("tab-" + t));
 
@@ -1196,7 +1186,11 @@ function collapseInactiveTabs(activeIdx) {
   clearTimeout(collapseTimer);
   collapseTimer = setTimeout(() => {
     tabEls.forEach((el, i) => el.classList.toggle("collapsed", i !== activeIdx));
-  }, 270);
+  }, 260);
+}
+function resetHeroVisual() {
+  const hero = document.getElementById("hero-stage");
+  if (hero) { hero.style.opacity = "1"; hero.style.transform = "translate3d(0,0,0) scale(1)"; }
 }
 
 function switchTab(tabName) {
@@ -1204,7 +1198,7 @@ function switchTab(tabName) {
   activeTab = tabName;
   const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
   uncollapseAllTabs();
-  if (prevTab !== tabName) window.scrollTo(0, 0);
+  if (prevTab !== tabName) { window.scrollTo(0, 0); resetHeroVisual(); }
   tabsTrack.classList.remove("dragging");
   tabsTrack.style.transform = "translate3d(" + (-idx * 25) + "%,0,0)";
   navThumb.style.transform = "translate3d(" + (idx * 54) + "px,0,0)";
@@ -1221,36 +1215,40 @@ function handlePillScrub(clientX) {
 }
 navPill.addEventListener("touchmove", (e) => { if (e.touches[0]) handlePillScrub(e.touches[0].clientX); }, { passive: true });
 
-/* سوایپ اسلایدی واقعی GPU */
-let swX = 0, swY = 0, swDragging = false, swLocked = false, swIgnore = false;
+let swX = 0, swY = 0, swLastDx = 0, swDragging = false, swLocked = false, swIgnore = false;
 const swipeRoot = document.getElementById("swipe-root");
 swipeRoot.addEventListener("touchstart", (e) => {
   swIgnore = Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .nav-pill"));
-  swX = e.touches[0].clientX; swY = e.touches[0].clientY; swDragging = false; swLocked = false;
+  swX = e.touches[0].clientX; swY = e.touches[0].clientY; swLastDx = 0; swDragging = false; swLocked = false;
 }, { passive: true });
 swipeRoot.addEventListener("touchmove", (e) => {
   if (swIgnore || swLocked) return;
   const dx = e.touches[0].clientX - swX, dy = e.touches[0].clientY - swY;
   if (!swDragging) {
     if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { swLocked = true; return; }
-    if (Math.abs(dx) > 14) { swDragging = true; uncollapseAllTabs(); tabsTrack.classList.add("dragging"); }
+    if (Math.abs(dx) > 16) { swDragging = true; uncollapseAllTabs(); tabsTrack.classList.add("dragging"); }
   }
   if (swDragging) {
+    swLastDx = dx;
     const idx = TAB_ORDER.indexOf(activeTab), vw = window.innerWidth || 360;
-    const pct = (-idx * 25) + (dx / vw) * 25;
-    tabsTrack.style.transform = "translate3d(" + Math.max(-78, Math.min(3, pct)).toFixed(2) + "%,0,0)";
+    const clampedDx = Math.max(-vw * 0.85, Math.min(vw * 0.85, dx));
+    let pct = (-idx * 25) + (clampedDx / vw) * 25;
+    pct = Math.max(-75, Math.min(0, pct));
+    tabsTrack.style.transform = "translate3d(" + pct.toFixed(2) + "%,0,0)";
   }
 }, { passive: true });
-swipeRoot.addEventListener("touchend", (e) => {
+function finishSwipe() {
   if (!swDragging) return;
-  const dx = e.changedTouches[0].clientX - swX, idx = TAB_ORDER.indexOf(activeTab);
+  swDragging = false;
+  const idx = TAB_ORDER.indexOf(activeTab);
   let next = idx;
-  if (dx < -48 && idx < 3) next = idx + 1;
-  else if (dx > 48 && idx > 0) next = idx - 1;
+  if (swLastDx < -52 && idx < 3) next = idx + 1;
+  else if (swLastDx > 52 && idx > 0) next = idx - 1;
   switchTab(TAB_ORDER[next]);
-}, { passive: true });
+}
+swipeRoot.addEventListener("touchend", finishSwipe, { passive: true });
+swipeRoot.addEventListener("touchcancel", finishSwipe, { passive: true });
 
-/* اسکرول فوق‌العاده نرم فقط با GPU و rAF (بدون Reflow) */
 let scrollTick = false;
 window.addEventListener("scroll", () => {
   if (activeTab !== "today" || scrollTick) return;
@@ -1258,6 +1256,7 @@ window.addEventListener("scroll", () => {
   requestAnimationFrame(() => {
     scrollTick = false;
     const y = window.scrollY || 0, hero = document.getElementById("hero-stage"), ch = document.getElementById("compact-header");
+    if (y <= 6) { resetHeroVisual(); ch.classList.remove("show"); return; }
     const ratio = Math.min(1, y / 180);
     hero.style.opacity = (1 - ratio * 0.85).toFixed(3);
     hero.style.transform = "translate3d(0," + (-ratio * 16).toFixed(1) + "px,0) scale(" + (1 - ratio * 0.14).toFixed(3) + ")";
@@ -1265,7 +1264,6 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 
-/* سفر در زمان تمام‌صفحه با کشیدن انگشت روی صفحه */
 const scrubOverlay = document.getElementById("scrub-overlay");
 let scrubIdx = 0, scrubStartX = 0, scrubStartIdx = 0;
 function showScrubHour(idx) {
@@ -1407,25 +1405,35 @@ document.getElementById("ds-next").addEventListener("click", () => openDayDetail
 function render24hChart(hours) {
   const svg = document.getElementById("chart24-svg"); if (!hours.length) return;
   const minT = Math.min(...hours.map((h) => h.tmp)) - 2, maxT = Math.max(...hours.map((h) => h.tmp)) + 2, span = Math.max(1, maxT - minT);
-  const W = 340, H = 112, padX = 16, padT = 18, padB = 22;
+  const W = 340, H = 124, padX = 18, padT = 18, padB = 34;
   const xOf = (i) => padX + (i / Math.max(1, hours.length - 1)) * (W - padX * 2);
   const yOf = (t) => padT + (1 - (t - minT) / span) * (H - padT - padB);
   const pts = hours.map((h, i) => xOf(i).toFixed(1) + "," + yOf(h.tmp).toFixed(1)).join(" ");
   const area = pts + " " + xOf(hours.length-1).toFixed(1) + "," + (H-padB) + " " + xOf(0).toFixed(1) + "," + (H-padB);
-  let bars = "";
+  let bars = "", axisLabels = "", hitAreas = "";
   hours.forEach((h, i) => {
-    const bh = h.p >= 15 ? Math.max(5, (h.p / 100) * 26) : 5;
-    bars += '<rect x="'+(xOf(i)-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="'+(h.p>=15?"#60a5fa":"currentColor")+'" opacity="'+(h.p>=15?"0.65":"0.14")+'"/>';
+    const x = xOf(i), bh = h.p >= 15 ? Math.max(5, (h.p / 100) * 24) : 4;
+    bars += '<rect x="'+(x-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="'+(h.p>=15?"#60a5fa":"currentColor")+'" opacity="'+(h.p>=15?"0.65":"0.14")+'"/>';
+    if (i === 0 || i === 6 || i === 12 || i === 18 || i === hours.length - 1) {
+      axisLabels += '<text x="'+x.toFixed(1)+'" y="'+(H-8)+'" direction="ltr" fill="currentColor" opacity="0.65" font-size="9.5" text-anchor="middle">'+(i===0?T("now"):h.t)+'</text>';
+    }
+    hitAreas += '<rect x="'+(x-7).toFixed(1)+'" y="0" width="14" height="'+(H-padB)+'" fill="transparent" style="cursor:pointer" data-hidx="'+i+'"/>';
   });
   let hiI = 0, loI = 0;
   hours.forEach((h, i) => { if (h.tmp > hours[hiI].tmp) hiI = i; if (h.tmp < hours[loI].tmp) loI = i; });
+  svg.setAttribute("viewBox", "0 0 340 124");
   svg.innerHTML =
     bars + '<polygon points="'+area+'" fill="#60a5fa" opacity="0.14"/>' +
     '<polyline points="'+pts+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<circle cx="'+xOf(hiI).toFixed(1)+'" cy="'+yOf(hours[hiI].tmp).toFixed(1)+'" r="4" fill="#fbbf24"/>' +
     '<text x="'+xOf(hiI).toFixed(1)+'" y="'+(yOf(hours[hiI].tmp)-6).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+fmtTempText(hours[hiI].tmp)+'</text>' +
     '<circle cx="'+xOf(loI).toFixed(1)+'" cy="'+yOf(hours[loI].tmp).toFixed(1)+'" r="4" fill="#60a5fa"/>' +
-    '<text x="'+xOf(loI).toFixed(1)+'" y="'+(yOf(hours[loI].tmp)+13).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+fmtTempText(hours[loI].tmp)+'</text>';
+    '<text x="'+xOf(loI).toFixed(1)+'" y="'+(yOf(hours[loI].tmp)+13).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+fmtTempText(hours[loI].tmp)+'</text>' +
+    axisLabels + hitAreas;
+  svg.onclick = (e) => {
+    const idx = e.target?.getAttribute?.("data-hidx");
+    if (idx !== null && idx !== undefined && hours[Number(idx)]) openHourDetail(hours[Number(idx)]);
+  };
 }
 
 function renderFarsRadar(targetCanvas) {
@@ -1778,6 +1786,14 @@ document.getElementById("admin-notice-save").addEventListener("click", () => sav
 document.getElementById("admin-notice-clear").addEventListener("click", () => saveAdminNotice(""));
 document.getElementById("admin-logout-btn").addEventListener("click", () => { adminToken=""; sessionStorage.removeItem("tf_adm_tok"); admModal.classList.remove("open"); });
 
+let deferredInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+document.getElementById("install-home-btn").addEventListener("click", async () => {
+  if (window.Telegram?.WebApp?.addToHomeScreen) { window.Telegram.WebApp.addToHomeScreen(); return; }
+  if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); deferredInstallPrompt = null; return; }
+  alert(lang === "en" ? "Open browser menu (⋮) and tap 'Add to Home screen'." : "از منوی مرورگر (⋮ یا Share) گزینه «افزودن به صفحه اصلی / Add to Home screen» را بزنید.");
+});
+
 if (appData && Array.isArray(appData.cities)) { try{localStorage.setItem("tf_cache",JSON.stringify(appData));}catch{} buildCityMenu(); renderCity(selectedCityId); }
 </script>
 </body>
@@ -1873,6 +1889,13 @@ export default {
 
     if (request.method === "GET") {
       if (!checkRateLimit(`ip:${clientIp}`, 45)) return new Response("Too Many Requests", { status: 429, headers: securityHeaders() });
+      if (url.pathname === "/manifest.json") {
+        return jsonResponse({
+          name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", display: "standalone",
+          background_color: "#141112", theme_color: "#141112",
+          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d3d85'/%3E%3Ccircle cx='96' cy='86' r='36' fill='%23fbbf24'/%3E%3Cpath d='M52 132h88a24 24 0 0 0 3-47.8A34 34 0 0 0 76 76a28 28 0 0 0-24 56z' fill='%23fff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" }]
+        });
+      }
       if (url.pathname === "/api/data") {
         const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || "");
         const tgCheck = request.headers.get("X-Tg-Init-Data") ? await verifyTelegramInitData(request.headers.get("X-Tg-Init-Data"), cfg.BOT_TOKEN) : { valid: false };
