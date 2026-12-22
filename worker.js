@@ -297,7 +297,7 @@ async function fetchFreshWeatherPayload() {
     try { const aRaw = await aRes.json(); aList = Array.isArray(aRaw) ? aRaw : [aRaw]; } catch {}
   }
 
-  const nowHourIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).format(new Date()).replace(" ", "T").slice(0, 13);
+  const nowHourIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).format(new Date()).replace(" ", "T").replace("T24", "T00").slice(0, 13);
 
   const citiesData = CITIES.map((c, idx) => {
     const w = wList[idx] || {}, a = aList[idx] || {}, cur = w.current || {}, aCur = a.current || {}, daily = w.daily || {}, hourly = w.hourly || {}, metar = metarMap[c.icao] || {};
@@ -369,8 +369,8 @@ async function fetchFreshWeatherPayload() {
   });
   const payload = {
     ts: Date.now(),
-    updatedAtFa: new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }).format(new Date()),
-    updatedAtEn: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Tehran" }).format(new Date()),
+    updatedAtFa: new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(new Date()),
+    updatedAtEn: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(new Date()),
     dateFa: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(new Date()),
     dateEn: new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(new Date()),
     cities: citiesData,
@@ -416,7 +416,7 @@ ${sdkScript}
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
-  --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;--card:rgba(12,24,46,0.52);--card-border:rgba(255,255,255,0.16);
+  --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;--card:rgba(12,24,46,0.52);--card-glass:rgba(10,20,40,0.74);--card-border:rgba(255,255,255,0.16);
   --tile-bg:rgba(255,255,255,0.11);--fg:#ffffff;--muted:rgba(255,255,255,0.78);--accent:#93c5fd;--accent-fg:#0b1320;
   --pill-bg:rgba(15,28,52,0.86);--pill-fg:#cbd5e1;--pill-active-bg:#93c5fd;--pill-active-fg:#0b1320;
   --menu-bg:rgba(15,28,52,0.86);--menu-fg:#f8fafc;--divider:rgba(255,255,255,0.11);
@@ -443,7 +443,7 @@ body.theme-windstorm{--bg1:#1a242f;--bg2:#2c3b49;--bg3:#485c6d}
 
 body.mode-dark{
   --bg1:#141112;--bg2:#1d1719;--bg3:#261e20;
-  --card:rgba(36,30,32,0.92);--card-border:rgba(255,240,240,0.09);
+  --card:rgba(36,30,32,0.92);--card-glass:rgba(36,30,32,0.92);--card-border:rgba(255,240,240,0.09);
   --tile-bg:rgba(235,210,210,0.12);--fg:#faf5f5;--muted:#c4b3b5;
   --accent:#e6c2c2;--accent-fg:#1a1314;
   --pill-bg:#e3c4c4;--pill-fg:#22191a;--pill-active-bg:#1a1415;--pill-active-fg:#faf5f5;
@@ -451,7 +451,7 @@ body.mode-dark{
 }
 body.mode-light{
   --bg1:#d2cfd1;--bg2:#e1dee0;--bg3:#efedef;
-  --card:rgba(252,251,252,0.92);--card-border:rgba(24,20,22,0.07);
+  --card:rgba(252,251,252,0.92);--card-glass:rgba(252,251,252,0.92);--card-border:rgba(24,20,22,0.07);
   --tile-bg:rgba(40,34,36,0.09);--fg:#181516;--muted:#5c5457;
   --accent:#363032;--accent-fg:#ffffff;
   --pill-bg:#3b3537;--pill-fg:#e6dfe1;--pill-active-bg:#ffffff;--pill-active-fg:#181516;
@@ -489,11 +489,11 @@ body.wx-snow .m-card::before{
 .compact-header.show{opacity:1;transform:translate3d(0,0,0)}
 .ch-temp{font-size:30px;font-weight:800;letter-spacing:-0.8px}.ch-cond,.ch-city{font-size:14px;font-weight:600;opacity:0.88}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(134px + env(safe-area-inset-bottom,0px));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
-/* مخفی شدن نرم صفحه اصلی هنگام باز بودن گذر زمان تا دمای دوتایی پیش نیاید */
-body.scrubbing{overflow:hidden}
-body.scrubbing .app,body.scrubbing .bottom-dock{opacity:0;transform:translate3d(0,44px,0);pointer-events:none}
-body.scrubbing .compact-header{opacity:0 !important;pointer-events:none}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(134px + env(safe-area-inset-bottom,0px));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
+/* مخفی شدن کامل صفحه اصلی هنگام باز بودن گذر زمان تا دمای دوتایی و تداخل لایه پیش نیاید */
+body.scrubbing{overflow:hidden;overscroll-behavior:none}
+body.scrubbing .app,body.scrubbing .bottom-dock{opacity:0;visibility:hidden;transform:translate3d(0,44px,0);pointer-events:none;transition:opacity .18s var(--ease-snappy),transform .24s var(--ease-snappy),visibility 0s linear .18s}
+body.scrubbing .compact-header{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
 
 .top-alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
 .notice-banner,.preview-bar,.stale-bar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;font-size:12.5px;font-weight:600;line-height:1.6}
@@ -528,22 +528,33 @@ body.scrubbing .compact-header{opacity:0 !important;pointer-events:none}
 
 .scrub-overlay{
   position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:space-between;
-  padding:calc(36px + env(safe-area-inset-top,0px)) 20px calc(40px + env(safe-area-inset-bottom,0px));
-  background:linear-gradient(180deg,rgba(0,0,0,0.12) 0%,rgba(0,0,0,0.04) 48%,rgba(0,0,0,0.38) 100%);
-  touch-action:none;
+  padding:calc(32px + env(safe-area-inset-top,0px)) 20px calc(32px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(0,0,0,0.16) 0%,rgba(0,0,0,0.04) 45%,rgba(0,0,0,0.44) 100%);
+  touch-action:none;overscroll-behavior:none;
 }
 .scrub-overlay.open{display:flex;animation:fadeInScrub .24s var(--ease-snappy)}
 @keyframes fadeInScrub{from{opacity:0}to{opacity:1}}
-.scrub-top-time{font-size:16px;font-weight:700;letter-spacing:0.4px;padding:8px 20px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.scrub-center{text-align:center;margin-top:auto;margin-bottom:auto}
-.scrub-big-t{font-size:138px;font-weight:100;line-height:0.9;letter-spacing:-6px;text-shadow:0 8px 30px rgba(0,0,0,0.32)}
-.scrub-cond{font-size:20px;font-weight:600;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
-.scrub-hint{font-size:12px;opacity:0.78;margin-top:10px}
-.scrub-bottom{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:340px}
-.scrub-track-wrap{width:100%;height:6px;border-radius:999px;background:rgba(255,255,255,0.22);overflow:hidden;direction:ltr}
+.scrub-top-time{font-size:15px;font-weight:700;letter-spacing:0.5px;padding:8px 20px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 8px 24px rgba(0,0,0,0.18)}
+.scrub-center{text-align:center;margin:auto 0;width:100%;max-width:360px}
+.scrub-big-t{font-size:clamp(84px,28vw,138px);font-weight:100;line-height:0.92;letter-spacing:-5px;text-shadow:0 8px 30px rgba(0,0,0,0.34);font-variant-numeric:tabular-nums}
+.scrub-cond{font-size:clamp(17px,4.8vw,20px);font-weight:600;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.scrub-hint{font-size:12px;opacity:0.8;margin-top:10px}
+.scrub-bottom{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:340px;padding:14px 16px;border-radius:26px;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 14px 36px rgba(0,0,0,0.28)}
+.scrub-slider-area{position:relative;width:100%;padding:6px 0 4px;direction:ltr}
+.scrub-track-wrap{position:relative;width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,0.18);overflow:hidden;direction:ltr}
+body.mode-light .scrub-track-wrap{background:rgba(24,20,22,0.14)}
 .scrub-track-fill{height:100%;width:0%;border-radius:999px;background:var(--accent);transition:width .06s linear}
-.scrub-rain-pill{font-size:14px;font-weight:700;padding:7px 18px;border-radius:999px;background:var(--card);border:1px solid var(--card-border)}
-.scrub-close-btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:999px;padding:9px 24px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.scrub-range{position:absolute;inset:0;width:100%;height:28px;top:-4px;margin:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:none}
+.scrub-thumb-dot{position:absolute;top:50%;left:0%;width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,0.35);transform:translate(-50%,-50%);pointer-events:none;transition:left .06s linear}
+.scrub-ticks{display:flex;justify-content:space-between;width:100%;font-size:10px;color:var(--muted);direction:ltr;font-variant-numeric:tabular-nums;margin-top:4px}
+.scrub-rain-pill{font-size:13px;font-weight:700;padding:6px 16px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border)}
+.scrub-close-btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:999px;padding:9px 24px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .16s var(--ease-snappy)}
+.scrub-close-btn:active{transform:scale(0.96)}
+@media (max-height:680px){
+  .scrub-overlay{padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .scrub-big-t{font-size:clamp(68px,22vw,98px)}
+  .scrub-bottom{gap:9px;padding:12px 14px}
+}
 
 .m-card{position:relative;background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px}
 .m-head{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:700;margin-bottom:10px;gap:8px}
@@ -575,14 +586,29 @@ body.scrubbing .compact-header{opacity:0 !important;pointer-events:none}
 .d-temps{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
 .bar-wrap{width:58px;height:5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#facc15)}
 
-.radar-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
-.r-tab{padding:7px 4px;border-radius:999px;border:1px solid var(--card-border);background:var(--tile-bg);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
-.r-tab.active{background:var(--accent);color:var(--accent-fg);border-color:transparent}
-.radar-wrap{position:relative}
-.radar-canvas{width:100%;height:190px;border-radius:20px;background:#151218;display:block;border:1px solid var(--card-border)}
-.radar-fs-btn{position:absolute;top:10px;left:10px;width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(15,23,42,0.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.radar-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--divider);font-size:12px}
-.rs-lbl{font-size:11px;color:var(--muted);margin-bottom:2px}.rs-val{font-size:13.5px;font-weight:700}
+.radar-card{background:var(--card-glass);backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 32px rgba(0,0,0,0.18);overflow:hidden}
+.radar-head-right{display:inline-flex;align-items:center;gap:7px}
+.radar-live-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.32);color:#6ee7b7;font-size:10.5px;font-weight:700;letter-spacing:0.2px}
+body.mode-light .radar-live-badge{background:rgba(16,185,129,0.12);color:#047857;border-color:rgba(5,150,105,0.28)}
+.radar-live-dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.9);animation:radarPulse 2s ease-in-out infinite}
+@keyframes radarPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(0.8)}}
+.radar-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px;margin-bottom:12px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);direction:ltr}
+.radar-tab-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:999px;background:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,0.22);transition:transform .28s var(--ease-snappy);pointer-events:none;z-index:0;will-change:transform}
+.r-tab{position:relative;z-index:1;padding:7px 4px;border-radius:999px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:color .2s ease}
+.r-tab.active{color:var(--accent-fg)}
+.radar-wrap{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 24px rgba(0,0,0,0.24)}
+.radar-canvas{width:100%;height:218px;background:#12101d;display:block;cursor:pointer}
+.radar-fs-btn{position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s var(--ease-snappy),background .2s ease}
+.radar-fs-btn:active{transform:scale(0.92)}
+.radar-city-chip{position:absolute;bottom:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(12,18,34,0.62);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;font-size:10.5px;font-weight:600;pointer-events:none}
+.radar-legend{display:flex;align-items:center;gap:8px;margin-top:10px;padding:7px 12px;border-radius:14px;background:var(--tile-bg);border:1px solid var(--card-border);font-size:10.5px;color:var(--muted)}
+.radar-legend-bar{flex:1;height:6px;border-radius:999px;background:linear-gradient(90deg,#64748b,#818cf8,#c084fc);direction:ltr;transition:background .3s ease}
+.radar-legend-minmax{display:flex;align-items:center;justify-content:space-between;gap:8px;direction:ltr;font-variant-numeric:tabular-nums;font-weight:600;min-width:68px}
+.radar-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.rs-pill{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;transition:transform .18s var(--ease-snappy)}
+.rs-lbl{font-size:10.5px;color:var(--muted);font-weight:600}
+.rs-val{font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
+.rs-dir-ico{width:13px;height:13px;color:var(--accent);transition:transform .45s var(--ease-snappy);flex-shrink:0}
 
 .aqi-grid{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
 .aqi-badge-box{aspect-ratio:1/1;border-radius:24px;background:var(--tile-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px}
@@ -610,9 +636,64 @@ body.scrubbing .compact-header{opacity:0 !important;pointer-events:none}
 .act-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:11px}
 .act-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.act-title{font-size:12px;color:var(--muted);font-weight:600}.act-status{font-size:15px;font-weight:700;margin-top:2px}.act-score{font-size:20px;font-weight:700;direction:ltr}
 .act-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:18px;direction:ltr}.act-dot{height:8px;border-radius:999px}.act-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);direction:ltr}
-.astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;border-radius:28px;overflow:hidden;border:1px solid var(--card-border)}.astro-cell{background:var(--card);padding:14px 16px}.astro-lbl{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:4px}.astro-val{font-size:19px;font-weight:700}.astro-sub{font-size:11px;color:var(--muted);margin-top:3px}
-.moon-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:16px}.moon-disc{width:54px;height:54px;flex-shrink:0}.moon-title{font-size:18px;font-weight:700}.moon-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
-.events-list{display:flex;flex-direction:column;gap:2px;border-radius:28px;overflow:hidden;border:1px solid var(--card-border)}.ev-row{background:var(--card);padding:13px 16px;display:flex;align-items:center;gap:10px}.ev-name{font-size:13.5px;font-weight:600}.ev-date{font-size:11.5px;color:var(--muted);margin-top:2px}
+.astro-hero-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px 14px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 12px 32px rgba(0,0,0,0.16);overflow:hidden}
+.astro-hero-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.astro-hero-title{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
+.astro-phase-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);font-size:11px;font-weight:700;color:var(--fg)}
+.astro-phase-dot{width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.75)}
+.astro-phase-pill.is-night .astro-phase-dot{background:#93c5fd;box-shadow:0 0 8px rgba(147,197,253,0.85)}
+.astro-arc-svg{width:100%;height:142px;display:block;overflow:visible}
+.astro-arc-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--divider);font-size:11.5px;color:var(--muted)}
+.astro-arc-pct{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--fg)}
+.astro-progress-track{flex:1;max-width:130px;height:5px;border-radius:999px;background:var(--tile-bg);overflow:hidden;direction:ltr}
+.astro-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .5s var(--ease-snappy)}
+.astro-progress-fill.is-night{background:linear-gradient(90deg,#60a5fa,#818cf8)}
+.astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.astro-cell{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:22px;padding:14px 15px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 22px rgba(0,0,0,0.12);display:flex;flex-direction:column;gap:5px;transition:transform .2s var(--ease-snappy)}
+.astro-cell:active{transform:scale(0.97)}
+.astro-cell-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.astro-ico-badge{width:28px;height:28px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--tile-bg);border:1px solid var(--card-border);flex-shrink:0}
+.astro-ico-badge svg{width:15px;height:15px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.astro-ico-sr{color:#fbbf24}.astro-ico-ss{color:#fb923c}.astro-ico-gold{color:#fde047}.astro-ico-blue{color:#60a5fa}
+.astro-lbl{font-size:11.5px;color:var(--muted);font-weight:600}
+.astro-val{font-size:20px;font-weight:700;letter-spacing:-0.3px;font-variant-numeric:tabular-nums}
+.astro-val.compact{font-size:14.5px;letter-spacing:0}
+.astro-sub{font-size:11px;color:var(--muted);line-height:1.45}
+.moon-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:18px;display:flex;align-items:center;gap:16px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 30px rgba(0,0,0,0.15);overflow:hidden}
+.moon-disc-wrap{position:relative;width:68px;height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.moon-halo{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.28) 0%,rgba(148,163,184,0.08) 52%,rgba(0,0,0,0) 72%);pointer-events:none;animation:moonGlow 4.5s ease-in-out infinite}
+@keyframes moonGlow{0%,100%{opacity:0.85;transform:scale(0.96)}50%{opacity:1;transform:scale(1.06)}}
+.moon-disc{position:relative;width:62px;height:62px;z-index:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.28))}
+.moon-info{flex:1;min-width:0}
+.moon-kicker{font-size:11px;color:var(--muted);font-weight:600}
+.moon-title{font-size:18px;font-weight:700;margin-top:2px}
+.moon-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.55}
+.moon-meter{margin-top:9px;display:flex;align-items:center;gap:8px}
+.moon-meter-track{flex:1;height:5px;border-radius:999px;background:var(--tile-bg);overflow:hidden;direction:ltr}
+.moon-meter-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#cbd5e1,#f8fafc);transition:width .55s var(--ease-snappy)}
+body.mode-light .moon-meter-fill{background:linear-gradient(90deg,#64748b,#334155)}
+.moon-meter-val{font-size:11px;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+.moon-meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.moon-chip{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);color:var(--muted)}
+.events-card{background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:14px 16px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 26px rgba(0,0,0,0.14)}
+.events-list{display:flex;flex-direction:column;gap:8px}
+.ev-row{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:11px;transition:transform .18s var(--ease-snappy)}
+.ev-row.is-past{opacity:0.62}
+.ev-ico{width:34px;height:34px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(147,197,253,0.14);color:var(--accent);flex-shrink:0}
+body.mode-light .ev-ico{background:rgba(54,48,50,0.08)}
+.ev-body{flex:1;min-width:0}
+.ev-name{font-size:13px;font-weight:700;line-height:1.4}.ev-date{font-size:11px;color:var(--muted);margin-top:2px}
+.ev-badge{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);color:var(--fg);white-space:nowrap;flex-shrink:0}
+.ev-badge.is-soon{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.42);color:#fde68a}
+body.mode-light .ev-badge.is-soon{color:#92400e;background:rgba(245,158,11,0.16)}
+@keyframes astroReveal{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+#tab-astro.active .astro-hero-card{animation:astroReveal .32s var(--ease-snappy) both}
+#tab-astro.active .astro-grid{animation:astroReveal .34s var(--ease-snappy) .05s both}
+#tab-astro.active .moon-card{animation:astroReveal .36s var(--ease-snappy) .1s both}
+#tab-astro.active .events-card{animation:astroReveal .38s var(--ease-snappy) .15s both}
+.radar-modal-tabs{margin-bottom:10px}
+.radar-modal-legend{margin-top:10px}
+@media (prefers-reduced-motion:reduce){.radar-live-dot,.moon-halo{animation:none !important}#tab-astro.active>*{animation:none !important}.radar-tab-thumb,.astro-progress-fill,.moon-meter-fill{transition:none !important}}
 
 .bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;pointer-events:none;direction:ltr;transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
 .nav-pill{position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(4,54px);align-items:center;background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,0.32);touch-action:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -730,27 +811,42 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
       <div class="daily-list" id="daily-list"></div>
     </div>
 
-    <div class="m-card">
-      <div class="m-head"><span id="lbl-radar">رادار زنده استان فارس</span><span class="m-head-muted" id="radar-city-lbl">شیراز</span></div>
-      <div class="radar-tabs">
-        <button class="r-tab active" data-rmode="wind" id="rt-wind" type="button">باد</button>
-        <button class="r-tab" data-rmode="rain" id="rt-rain" type="button">باران</button>
-        <button class="r-tab" data-rmode="temp" id="rt-temp" type="button">دما</button>
-        <button class="r-tab" data-rmode="cloud" id="rt-cloud" type="button">ابر</button>
+    <div class="m-card radar-card">
+      <div class="m-head">
+        <span id="lbl-radar">رادار زنده استان فارس</span>
+        <span class="radar-head-right">
+          <span class="radar-live-badge"><span class="radar-live-dot"></span><span id="lbl-radar-live">زنده</span></span>
+          <span class="m-head-muted" id="radar-city-lbl">شیراز</span>
+        </span>
+      </div>
+      <div class="radar-tabs" id="radar-tabs">
+        <div class="radar-tab-thumb" id="radar-tab-thumb"></div>
+        <button class="r-tab active" data-rmode="wind" data-ridx="0" id="rt-wind" type="button">باد</button>
+        <button class="r-tab" data-rmode="rain" data-ridx="1" id="rt-rain" type="button">باران</button>
+        <button class="r-tab" data-rmode="temp" data-ridx="2" id="rt-temp" type="button">دما</button>
+        <button class="r-tab" data-rmode="cloud" data-ridx="3" id="rt-cloud" type="button">ابر</button>
       </div>
       <div class="radar-wrap">
         <canvas class="radar-canvas" id="radar-canvas"></canvas>
-        <button class="radar-fs-btn" id="radar-fs-btn" type="button" title="تمام‌صفحه">⛶</button>
+        <button class="radar-fs-btn" id="radar-fs-btn" type="button" title="تمام‌صفحه" aria-label="Fullscreen">
+          <svg class="inline-ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+        <div class="radar-city-chip" id="radar-chip-hint">لمس شهر برای انتخاب</div>
+      </div>
+      <div class="radar-legend">
+        <span id="radar-legend-lbl">شدت باد</span>
+        <div class="radar-legend-bar" id="radar-legend-bar"></div>
+        <span class="radar-legend-minmax" id="radar-legend-range"><span>0</span><span>50+</span></span>
       </div>
       <div class="radar-stats3">
-        <div><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val" id="rs-dir-val">-</div></div>
-        <div><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
-        <div><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
+        <div class="rs-pill"><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val"><svg class="rs-dir-ico" id="rs-dir-arrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg><span id="rs-dir-val">-</span></div></div>
+        <div class="rs-pill"><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
+        <div class="rs-pill"><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
       </div>
     </div>
 
     <div class="m-card">
-      <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted" id="eu-aqi-lbl">EU AQI: --</span></div>
+      <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted t-ltr" id="eu-aqi-lbl">EU AQI: --</span></div>
       <div class="aqi-grid">
         <div class="aqi-badge-box"><div class="aqi-big" id="c-aqi">--</div><div class="aqi-lbl" id="c-aqi-lbl">...</div></div>
         <div class="poll-list" id="poll-list"></div>
@@ -790,18 +886,64 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </section>
 
   <section class="tab-view" id="tab-astro">
-    <div class="astro-grid">
-      <div class="astro-cell"><div class="astro-lbl" id="lbl-sr">طلوع آفتاب</div><div class="astro-val t-ltr" id="a-sr">--:--</div><div class="astro-sub" id="a-daylen">...</div></div>
-      <div class="astro-cell"><div class="astro-lbl" id="lbl-ss">غروب آفتاب</div><div class="astro-val t-ltr" id="a-ss">--:--</div><div class="astro-sub" id="a-nightlen">...</div></div>
-      <div class="astro-cell"><div class="astro-lbl" id="lbl-golden">ساعت طلایی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-golden">--:--</div><div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div></div>
-      <div class="astro-cell"><div class="astro-lbl" id="lbl-blue">ساعت آبی</div><div class="astro-val t-ltr" style="font-size:15px" id="a-blue">--:--</div><div class="astro-sub" id="lbl-blue-sub">پس از غروب</div></div>
+    <div class="astro-hero-card">
+      <div class="astro-hero-head">
+        <span class="astro-hero-title" id="lbl-solar-arc">مسیر خورشید و ماه</span>
+        <span class="astro-phase-pill" id="astro-phase-pill"><span class="astro-phase-dot"></span><span id="astro-phase-txt">...</span></span>
+      </div>
+      <svg class="astro-arc-svg" id="astro-arc-svg" viewBox="0 0 340 142" aria-hidden="true"></svg>
+      <div class="astro-arc-footer">
+        <span id="astro-next-lbl">...</span>
+        <div class="astro-progress-track"><div class="astro-progress-fill" id="astro-progress-fill" style="width:50%"></div></div>
+        <span class="astro-arc-pct t-ltr" id="astro-arc-pct">--%</span>
+      </div>
     </div>
-    <div class="moon-card"><svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg><div><div style="font-size:11.5px;color:var(--muted);font-weight:600" id="lbl-moon">فاز فعلی ماه</div><div class="moon-title" id="moon-phase">...</div><div class="moon-sub" id="moon-sub">...</div></div></div>
-    <div class="events-list" id="astro-events"></div>
+    <div class="astro-grid">
+      <div class="astro-cell">
+        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-sr">طلوع آفتاب</span><span class="astro-ico-badge astro-ico-sr"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 2v4m-7.07 3.93l2.12 2.12M2 17h20M19.07 9.93l-2.12 2.12M7 17a5 5 0 0 1 10 0"/></svg></span></div>
+        <div class="astro-val t-ltr" id="a-sr">--:--</div>
+        <div class="astro-sub" id="a-daylen">...</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-ss">غروب آفتاب</span><span class="astro-ico-badge astro-ico-ss"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 10V2m0 8l-3-3m3 3l3-3M2 17h20M7 17a5 5 0 0 1 10 0M5 21h14"/></svg></span></div>
+        <div class="astro-val t-ltr" id="a-ss">--:--</div>
+        <div class="astro-sub" id="a-nightlen">...</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-golden">ساعت طلایی</span><span class="astro-ico-badge astro-ico-gold"><svg viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M3 12h2m14 0h2"/></svg></span></div>
+        <div class="astro-val compact t-ltr" id="a-golden">--:--</div>
+        <div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div>
+      </div>
+      <div class="astro-cell">
+        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-blue">ساعت آبی</span><span class="astro-ico-badge astro-ico-blue"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg></span></div>
+        <div class="astro-val compact t-ltr" id="a-blue">--:--</div>
+        <div class="astro-sub" id="lbl-blue-sub">پس از غروب</div>
+      </div>
+    </div>
+    <div class="moon-card">
+      <div class="moon-disc-wrap">
+        <div class="moon-halo"></div>
+        <svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg>
+      </div>
+      <div class="moon-info">
+        <div class="moon-kicker" id="lbl-moon">فاز فعلی ماه</div>
+        <div class="moon-title" id="moon-phase">...</div>
+        <div class="moon-sub" id="moon-sub">...</div>
+        <div class="moon-meter">
+          <div class="moon-meter-track"><div class="moon-meter-fill" id="moon-meter-fill" style="width:0%"></div></div>
+          <span class="moon-meter-val" id="moon-meter-val">0%</span>
+        </div>
+        <div class="moon-meta-row" id="moon-meta-row"></div>
+      </div>
+    </div>
+    <div class="events-card">
+      <div class="m-head" style="margin-bottom:10px"><span id="lbl-astro-events">رویدادهای نجومی پیش‌رو</span><span class="m-head-muted" id="lbl-astro-events-sub">تقویم آسمان فارس</span></div>
+      <div class="events-list" id="astro-events"></div>
+    </div>
   </section>
 </main>
 
-<div class="scrub-overlay" id="scrub-overlay">
+<div class="scrub-overlay" id="scrub-overlay" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="scrub-top-time t-ltr" id="scrub-time-lbl">اکنون</div>
   <div class="scrub-center">
     <div class="scrub-big-t t-ltr" id="scrub-big-t">--°</div>
@@ -809,7 +951,12 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     <div class="scrub-hint" id="scrub-hint">انگشت را آرام به چپ و راست بکشید</div>
   </div>
   <div class="scrub-bottom">
-    <div class="scrub-track-wrap"><div class="scrub-track-fill" id="scrub-track-fill"></div></div>
+    <div class="scrub-slider-area">
+      <div class="scrub-track-wrap"><div class="scrub-track-fill" id="scrub-track-fill"></div></div>
+      <div class="scrub-thumb-dot" id="scrub-thumb-dot"></div>
+      <input class="scrub-range" id="scrub-range" type="range" min="0" max="23" step="0.05" value="0" aria-label="24-hour time scrubber"/>
+      <div class="scrub-ticks" id="scrub-ticks"></div>
+    </div>
     <div class="scrub-rain-pill" id="scrub-rain-pill">احتمال بارش: 0%</div>
     <button class="scrub-close-btn" id="scrub-reset-btn" type="button">بازگشت به اکنون</button>
   </div>
@@ -848,9 +995,27 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 </div>
 
 <div class="modal-bg center top-layer" id="radar-modal">
-  <div class="modal-box" style="max-width:450px">
-    <div class="sheet-title"><span id="rm-title">رادار تمام‌صفحه فارس</span><button type="button" id="rm-close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
-    <canvas class="radar-canvas" id="radar-modal-canvas" style="height:320px"></canvas>
+  <div class="modal-box" style="max-width:460px">
+    <div class="sheet-title">
+      <span style="display:inline-flex;align-items:center;gap:8px"><span id="rm-title">رادار تمام‌صفحه فارس</span><span class="radar-live-badge"><span class="radar-live-dot"></span><span id="rm-live-lbl">زنده</span></span></span>
+      <button type="button" id="rm-close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
+    </div>
+    <div class="radar-tabs radar-modal-tabs" id="radar-modal-tabs">
+      <div class="radar-tab-thumb" id="radar-modal-tab-thumb"></div>
+      <button class="r-tab active" data-rmode="wind" data-ridx="0" id="rmt-wind" type="button">باد</button>
+      <button class="r-tab" data-rmode="rain" data-ridx="1" id="rmt-rain" type="button">باران</button>
+      <button class="r-tab" data-rmode="temp" data-ridx="2" id="rmt-temp" type="button">دما</button>
+      <button class="r-tab" data-rmode="cloud" data-ridx="3" id="rmt-cloud" type="button">ابر</button>
+    </div>
+    <div class="radar-wrap">
+      <canvas class="radar-canvas" id="radar-modal-canvas" style="height:330px"></canvas>
+      <div class="radar-city-chip" id="rm-city-chip">لمس شهر برای انتخاب</div>
+    </div>
+    <div class="radar-legend radar-modal-legend">
+      <span id="rm-legend-lbl">شدت باد</span>
+      <div class="radar-legend-bar" id="rm-legend-bar"></div>
+      <span class="radar-legend-minmax" id="rm-legend-range"><span>0</span><span>50+</span></span>
+    </div>
   </div>
 </div>
 
@@ -940,7 +1105,9 @@ const I18N = {
     dir:"rtl", copyReport:"کپی گزارش هوا", copied:"کپی شد", briefTitle:"خلاصه وضعیت و منابع رصد",
     rnTitle:"در حال بارش", rnSub:"شدت بارش ساعات آینده", rnH:"شدید", rnM:"متوسط", rnL:"سبک",
     hourly:"نمودار ۲۴ ساعت آینده", hourlySub:"دما و بارش (لمس برای جزئیات)", daily:"پیش‌بینی ۷ روزه", dailySub:"لمس برای جزئیات",
-    radar:"رادار زنده استان فارس", rtWind:"باد", rtRain:"باران", rtTemp:"دما", rtCloud:"ابر",
+    radar:"رادار زنده استان فارس", radarLive:"زنده", radarHint:"لمس شهر برای انتخاب", radarFsTitle:"رادار تمام‌صفحه فارس",
+    rtWind:"باد", rtRain:"باران", rtTemp:"دما", rtCloud:"ابر",
+    lgWind:"شدت باد", lgRain:"احتمال بارش", lgTemp:"دمای هوا", lgCloud:"پوشش ابر",
     rsDir:"جهت باد", rsSpd:"سرعت باد", rsGst:"تندباد", conf:"اطمینان پیش‌بینی · بالا",
     aqiCard:"کیفیت هوا و ریزآلاینده‌ها", h30Title:"روند ۳۰ روز گذشته", h30Cta:"نمودار کامل ↗",
     h30Sub:"لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته",
@@ -948,6 +1115,8 @@ const I18N = {
     aqi:"آلودگی هوا (AQI)", pop:"احتمال بارش", popSub:"بیشینه امروز", precip:"میزان بارندگی", precipSub:"بارش فعلی",
     press:"فشار هوا (تراز دریا)", cloud:"پوشش ابر", cloudSub:"آسمان فعلی", wind:"سرعت و جهت باد",
     daylight:"روشنایی روز", sunshine:"آفتاب مفید", umbQ:"چتر لازم است؟", sr:"طلوع آفتاب", ss:"غروب آفتاب",
+    solarArc:"مسیر خورشید و ماه", astroEvents:"رویدادهای نجومی پیش‌رو", astroEventsSub:"تقویم آسمان فارس",
+    scrubHint:"انگشت را آرام به چپ و راست بکشید", scrubReset:"بازگشت به اکنون",
     golden:"ساعت طلایی", goldenSub:"پیش از غروب", blue:"ساعت آبی", blueSub:"پس از غروب", moon:"فاز فعلی ماه",
     pickCity:"انتخاب شهر (استان فارس)", settings:"تنظیمات و امکانات", themeSec:"حالت نمایش ظاهر",
     sky:"آسمان زنده", light:"روشن", dark:"تیره", cmpSec:"مقایسه سریع با شهر دوم", menu30d:"نمودار روند ۳۰ روز گذشته",
@@ -961,7 +1130,9 @@ const I18N = {
     dir:"ltr", copyReport:"Copy report", copied:"Copied", briefTitle:"Weather Brief & Sources",
     rnTitle:"Raining now", rnSub:"Intensity next hours", rnH:"Heavy", rnM:"Mod", rnL:"Light",
     hourly:"Next 24 Hours", hourlySub:"Temp & rain (tap)", daily:"7-Day Forecast", dailySub:"Tap for details",
-    radar:"Fars Live Radar", rtWind:"Wind", rtRain:"Rain", rtTemp:"Temp", rtCloud:"Cloud",
+    radar:"Fars Live Radar", radarLive:"LIVE", radarHint:"Tap a city to select", radarFsTitle:"Fars Fullscreen Radar",
+    rtWind:"Wind", rtRain:"Rain", rtTemp:"Temp", rtCloud:"Cloud",
+    lgWind:"Wind speed", lgRain:"Rain chance", lgTemp:"Temperature", lgCloud:"Cloud cover",
     rsDir:"Direction", rsSpd:"Wind", rsGst:"Gusts", conf:"Forecast confidence · High",
     aqiCard:"Air Quality & Pollutants", h30Title:"Last 30 Days", h30Cta:"Full chart ↗",
     h30Sub:"Tap to open real 30-day temperature & rainfall archive",
@@ -969,6 +1140,8 @@ const I18N = {
     aqi:"Air Quality (AQI)", pop:"Chance of rain", popSub:"Today max", precip:"Precipitation", precipSub:"Current",
     press:"Pressure (MSL)", cloud:"Cloud cover", cloudSub:"Current sky", wind:"Wind & Direction",
     daylight:"Daylight", sunshine:"Sunshine", umbQ:"Need an umbrella?", sr:"Sunrise", ss:"Sunset",
+    solarArc:"Sun & Moon Path", astroEvents:"Upcoming Astronomical Events", astroEventsSub:"Fars Sky Calendar",
+    scrubHint:"Drag left or right smoothly to scrub", scrubReset:"Back to Now",
     golden:"Golden hour", goldenSub:"Before sunset", blue:"Blue hour", blueSub:"After sunset", moon:"Moon phase",
     pickCity:"Select City (Fars)", settings:"Settings & Tools", themeSec:"Appearance",
     sky:"Live Sky", light:"Light", dark:"Dark", cmpSec:"Quick City Compare", menu30d:"Last 30 Days Chart",
@@ -994,6 +1167,13 @@ const FX_PRESETS = [
 ];
 const QUALITY_OPTIONS = [{key:"auto",label:"هوشمند"},{key:"high",label:"بالا"},{key:"medium",label:"متعادل"},{key:"low",label:"سبک"}];
 const TAB_ORDER = ["today", "details", "activities", "astro"];
+const RADAR_MODES = ["wind", "rain", "temp", "cloud"];
+const RADAR_META = {
+  wind:  { bg1:"#131124", bg2:"#1d1735", ring:"rgba(167,139,250,0.22)", polyFill:"rgba(109,90,175,0.24)", polyStroke:"rgba(196,181,253,0.62)", sweepRgb:"167,139,250", sweepEdge:"rgba(221,214,254,0.65)", grad:"linear-gradient(90deg,#334155,#818cf8,#c084fc,#f472b6)", lblKey:"lgWind", min:"0", max:"50+" },
+  rain:  { bg1:"#0c1726", bg2:"#102740", ring:"rgba(56,189,248,0.22)", polyFill:"rgba(14,116,144,0.20)", polyStroke:"rgba(125,211,252,0.58)", sweepRgb:"56,189,248", sweepEdge:"rgba(186,230,253,0.65)", grad:"linear-gradient(90deg,#334155,#38bdf8,#0284c7,#6366f1)", lblKey:"lgRain", min:"0%", max:"100%" },
+  temp:  { bg1:"#121622", bg2:"#1e1924", ring:"rgba(251,191,36,0.18)", polyFill:"rgba(100,116,139,0.20)", polyStroke:"rgba(253,230,138,0.52)", sweepRgb:"251,191,36", sweepEdge:"rgba(254,240,138,0.55)", grad:"linear-gradient(90deg,#60a5fa,#34d399,#fbbf24,#f97316)", lblKey:"lgTemp", min:"0°", max:"35°+" },
+  cloud: { bg1:"#12171f", bg2:"#1e2733", ring:"rgba(203,213,225,0.18)", polyFill:"rgba(148,163,184,0.18)", polyStroke:"rgba(226,232,240,0.52)", sweepRgb:"226,232,240", sweepEdge:"rgba(248,250,252,0.55)", grad:"linear-gradient(90deg,#1e293b,#64748b,#cbd5e1,#f8fafc)", lblKey:"lgCloud", min:"0%", max:"100%" }
+};
 
 function isClientDataValid(d) {
   return Boolean(d && Array.isArray(d.cities) && d.cities.length > 0 && Array.isArray(d.cities[0].hourly) && d.cities[0].hourly.length >= 12);
@@ -1022,11 +1202,41 @@ function fmtTempText(n) { const num = Number(n); return Number.isNaN(num) ? "--�
 function fmtTempNoDeg(n) { const num = Number(n); return Number.isNaN(num) ? "--" : (num < 0 ? "−" : "") + Math.abs(num); }
 function makeTempSpan(n) { const sp = document.createElement("span"); sp.className = "t-ltr"; sp.textContent = fmtTempText(n); return sp; }
 function fmtTempPlain(n) { const num = Number(n); return Number.isNaN(num) ? "--°" : "\\u200E" + (num < 0 ? "-" + Math.abs(num) : String(num)) + "°"; }
+function parseHourStrict(hhmm, fallback = 12) {
+  if (typeof hhmm !== "string") return fallback;
+  const raw = hhmm.trim().split(":")[0];
+  if (raw === "") return fallback;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0 || n > 24) return fallback;
+  return n === 24 ? 0 : n;
+}
+function parseHHMMToFloat(hhmm, fallback = 12) {
+  if (typeof hhmm !== "string") return fallback;
+  const parts = hhmm.trim().split(":");
+  if (!parts[0] && parts[0] !== "0") return fallback;
+  const h = Number(parts[0]);
+  const m = parts.length > 1 && parts[1] !== "" ? Number(parts[1]) : 0;
+  if (!Number.isFinite(h) || h < 0 || h > 24) return fallback;
+  const safeM = Number.isFinite(m) && m >= 0 && m < 60 ? m : 0;
+  return (((h === 24 ? 0 : h) + safeM / 60) % 24 + 24) % 24;
+}
 function getCurrentTehranHourFloat() {
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":");
-    return Number(parts[0]) + Number(parts[1]) / 60;
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tehran", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date()).split(":");
+    const h = Number(parts[0]), m = Number(parts[1]);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return 12;
+    return (((h % 24) + 24) % 24) + Math.max(0, Math.min(59, m)) / 60;
   } catch { return 12; }
+}
+function isHourDaytime(hourObj, cityObj, hourFloatOverride) {
+  const srF = parseHHMMToFloat(cityObj?.sr, 6.75), ssF = parseHHMMToFloat(cityObj?.ss, 17.08);
+  const hF = typeof hourFloatOverride === "number" && Number.isFinite(hourFloatOverride)
+    ? (((hourFloatOverride % 24) + 24) % 24)
+    : parseHHMMToFloat(hourObj?.t, 12);
+  if (hourObj?.d === 0 || hourObj?.d === false) return 0;
+  if (hF < srF - 0.5 || hF > ssF + 0.5) return 0;
+  if (hourObj?.d === 1 || hourObj?.d === true) return 1;
+  return (hF >= srF && hF < ssF) ? 1 : 0;
 }
 
 function syncTopColor(themeCls) {
@@ -1091,6 +1301,8 @@ const WeatherEngine = (() => {
   let fpsCurrent = 60, fpsAccum = 0, fpsFrames = 0, slowWindows = 0, gl = null, glProg = null, glUni = null, glReady = false;
   let flashVal = 0, flashX = 0.5, nextFlashAt = 3.2, lightningBolts = [];
   let solarHour = getCurrentTehranHourFloat(), targetSolarHour = solarHour, scrollParallax = 0;
+  let srHour = 6.75, ssHour = 17.08;
+  const NIGHT_SCENES = new Set(["clear-night","partly-night","cloudy-night"]);
   let drops = [], glassBeads = [], trails = [], hailStones = [], hailImpacts = [], flakes = [], snowPile = 0, stars = [], dustGrains = [], windStreaks = [];
 
   function cloneP(p) { return { top:p.top.slice(), mid:p.mid.slice(), bot:p.bot.slice(), cloud:p.cloud, fog:p.fog, sun:p.sun, night:p.night, dust:p.dust, spd:p.spd }; }
@@ -1138,13 +1350,18 @@ const WeatherEngine = (() => {
     mctx.clearRect(0, 0, W, H);
     const isLight = displayMode === "light", isDark = displayMode === "dark";
     const hNorm = ((solarHour % 24) + 24) % 24;
-    const isDayArc = hNorm >= 6 && hNorm <= 18.5;
+    const daySpan = Math.max(1, ssHour - srHour);
+    const nightSpan = Math.max(1, 24 - daySpan);
+    const isDayArc = !NIGHT_SCENES.has(scene) && hNorm >= srHour && hNorm < ssHour;
     const overcastDim = ["cloudy","cloudy-night","rain","heavy-rain","storm","hail","fog"].includes(scene) ? 0.28 : 1.0;
 
     if (overcastDim > 0.35 || scene === "partly-day" || scene === "partly-night") {
-      const arcProg = isDayArc ? (hNorm - 6) / 12.5 : (hNorm > 18.5 ? (hNorm - 18.5) / 11.5 : (hNorm + 5.5) / 11.5);
-      const cx = W * (0.12 + arcProg * 0.76);
-      const cy = H * 0.36 - Math.sin(Math.max(0, Math.min(1, arcProg)) * Math.PI) * (H * 0.25) - scrollParallax * 0.12;
+      const arcProg = isDayArc
+        ? (hNorm - srHour) / daySpan
+        : (((hNorm - ssHour) % 24) + 24) % 24 / nightSpan;
+      const clampedProg = Math.max(0, Math.min(1, arcProg));
+      const cx = W * (0.12 + clampedProg * 0.76);
+      const cy = H * 0.36 - Math.sin(clampedProg * Math.PI) * (H * 0.25) - scrollParallax * 0.12;
       const alpha = (isLight ? 0.55 : 0.92) * overcastDim;
 
       if (isDayArc) {
@@ -1283,7 +1500,8 @@ const WeatherEngine = (() => {
       }
     }
 
-    solarHour = lerp(solarHour, targetSolarHour, Math.min(1, dt * 8));
+    const solarDiff = (((targetSolarHour - solarHour) % 24) + 36) % 24 - 12;
+    solarHour = ((solarHour + solarDiff * Math.min(1, dt * 8)) % 24 + 24) % 24;
     const k = Math.min(1, dt * 4.0);
     for (let i=0;i<3;i++) { curP.top[i]=lerp(curP.top[i],targetP.top[i],k); curP.mid[i]=lerp(curP.mid[i],targetP.mid[i],k); curP.bot[i]=lerp(curP.bot[i],targetP.bot[i],k); }
     curP.cloud=lerp(curP.cloud,targetP.cloud,k); curP.fog=lerp(curP.fog,targetP.fog,k); curP.sun=lerp(curP.sun,targetP.sun,k); curP.night=lerp(curP.night,targetP.night,k); curP.dust=lerp(curP.dust,targetP.dust,k); curP.spd=lerp(curP.spd,targetP.spd,k);
@@ -1388,7 +1606,17 @@ const WeatherEngine = (() => {
   running = true; rafId = requestAnimationFrame(loop);
   return {
     setScene: initParticles,
-    setSolarHour(h) { targetSolarHour = h; },
+    setSolarHour(h, snap = false) {
+      const norm = Number.isFinite(h) ? (((h % 24) + 24) % 24) : getCurrentTehranHourFloat();
+      targetSolarHour = norm;
+      if (snap) solarHour = norm;
+    },
+    setSunTimes(sr, ss) {
+      srHour = parseHHMMToFloat(sr, 6.75);
+      ssHour = parseHHMMToFloat(ss, 17.08);
+      if (ssHour <= srHour) { srHour = 6.75; ssHour = 17.08; }
+    },
+    getSunTimes() { return { srHour, ssHour }; },
     setScroll(y) { scrollParallax = Math.min(220, Math.max(0, y)); },
     setQuality(p) { qualityPref=p; try{localStorage.setItem("tf_gfx",p);}catch{} tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); },
     syncMode: applyTierClasses,
@@ -1406,6 +1634,7 @@ function resetHeroVisual() {
 }
 
 function switchTab(tabName) {
+  if (typeof closeScrubOverlay === "function" && document.body.classList.contains("scrubbing")) closeScrubOverlay(false);
   const prevIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
   const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
   if (prevIdx === idx && tabEls[idx].classList.contains("active")) return;
@@ -1420,6 +1649,11 @@ function switchTab(tabName) {
   navThumb.style.transform = "translate3d(" + (idx * 54) + "px,0,0)";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
   document.getElementById("compact-header").classList.toggle("show", tabName !== "today");
+  if (tabName === "today" && appData && typeof syncRadarAnim === "function") { syncRadarAnim(); renderFarsRadar(); }
+  if (tabName === "astro" && appData && typeof renderAstro === "function") {
+    const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
+    if (c) renderAstro(c);
+  }
 }
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
@@ -1461,54 +1695,125 @@ window.addEventListener("scroll", () => {
   });
 }, { passive: true });
 
-/* گذر زمان نرم و دقیق + مخفی کردن کامل صفحه پشت برای جلوگیری از دوتایی شدن دما */
+/* گذر زمان نرم و دقیق با محافظت کامل از تداخل لایه و تصحیح ساعت ۰۰:۰۰ بامداد */
 const scrubOverlay = document.getElementById("scrub-overlay");
-let scrubFloat = 0, scrubStartX = 0, scrubStartFloat = 0, lastScrubScene = "";
-function showScrubFloat(fVal) {
+const scrubRange = document.getElementById("scrub-range");
+const scrubTicks = document.getElementById("scrub-ticks");
+const scrubThumbDot = document.getElementById("scrub-thumb-dot");
+let scrubFloat = 0, scrubStartX = 0, scrubStartFloat = 0, scrubDragging = false, lastScrubScene = "", lastScrubSig = "";
+
+function renderScrubTicks(hours) {
+  if (!scrubTicks || !Array.isArray(hours) || !hours.length) return;
+  const sig = hours[0].t + "|" + hours.length + "|" + lang;
+  if (lastScrubSig === sig && scrubTicks.childElementCount > 0) return;
+  lastScrubSig = sig;
+  const frag = document.createDocumentFragment();
+  const idxs = [0, 6, 12, 18, hours.length - 1].filter((v, i, a) => v >= 0 && v < hours.length && a.indexOf(v) === i);
+  idxs.forEach((i) => {
+    const sp = document.createElement("span");
+    sp.textContent = i === 0 ? T("now") : (hours[i].t || "");
+    frag.appendChild(sp);
+  });
+  scrubTicks.textContent = "";
+  scrubTicks.appendChild(frag);
+}
+
+function showScrubFloat(fVal, snapSolar = false) {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
+  if (!c || !Array.isArray(c.hourly) || !c.hourly.length) return;
   const maxF = Math.max(0, c.hourly.length - 1);
-  scrubFloat = Math.max(0, Math.min(maxF, fVal));
+  scrubFloat = Math.max(0, Math.min(maxF, Number.isFinite(fVal) ? fVal : 0));
   const i0 = Math.floor(scrubFloat), i1 = Math.min(maxF, i0 + 1), frac = scrubFloat - i0;
   const h0 = c.hourly[i0], h1 = c.hourly[i1] || h0; if (!h0) return;
 
-  const baseH = Number((h0.t || "12:00").split(":")[0]) || 12;
-  const curHourF = (baseH + frac) % 24;
-  const dispH = String(Math.floor(curHourF)).padStart(2, "0");
-  const dispM = String(Math.floor((curHourF % 1) * 60)).padStart(2, "0");
+  const baseH = parseHourStrict(h0.t, 12);
+  const curHourF = (((baseH + frac) % 24) + 24) % 24;
+  const intH = Math.floor(curHourF);
+  const intM = Math.min(59, Math.floor((curHourF - intH) * 60));
+  const dispH = String(intH).padStart(2, "0");
+  const dispM = String(intM).padStart(2, "0");
   const interpTemp = Math.round(h0.tmp + (h1.tmp - h0.tmp) * frac);
   const interpPop = Math.round(h0.p + (h1.p - h0.p) * frac);
   const activeH = frac < 0.5 ? h0 : h1;
-  const info = decodeWeather(activeH.c, activeH.d, c.aqi, activeH.w);
+  const isDayVal = isHourDaytime(activeH, c, curHourF);
+  const info = decodeWeather(activeH.c, isDayVal, c.aqi, activeH.w);
+  const pct = maxF > 0 ? (scrubFloat / maxF) * 100 : 0;
 
+  renderScrubTicks(c.hourly);
   document.getElementById("scrub-time-lbl").textContent = scrubFloat < 0.08 ? T("now") : (dispH + ":" + dispM);
   document.getElementById("scrub-big-t").textContent = fmtTempText(interpTemp);
   document.getElementById("scrub-icon").innerHTML = getWeatherSvg(info.iconType, "hero-mini-svg");
   document.getElementById("scrub-cond-txt").textContent = info.label;
-  document.getElementById("scrub-rain-pill").textContent = (lang==="en"?"Rain chance: ":"احتمال بارش: ") + interpPop + "%";
-  document.getElementById("scrub-track-fill").style.width = ((scrubFloat / Math.max(1, maxF)) * 100).toFixed(1) + "%";
+  document.getElementById("scrub-rain-pill").textContent = (lang === "en" ? "Rain chance: " : "احتمال بارش: ") + interpPop + "%";
+  document.getElementById("scrub-track-fill").style.width = pct.toFixed(1) + "%";
+  if (scrubThumbDot) scrubThumbDot.style.left = pct.toFixed(1) + "%";
+  if (scrubRange) {
+    scrubRange.max = String(maxF);
+    if (document.activeElement !== scrubRange) scrubRange.value = String(scrubFloat);
+  }
 
-  WeatherEngine.setSolarHour(curHourF);
+  WeatherEngine.setSunTimes(c.sr, c.ss);
+  WeatherEngine.setSolarHour(curHourF, snapSolar);
   if (lastScrubScene !== info.scene) { lastScrubScene = info.scene; WeatherEngine.setScene(info.scene); }
 }
-document.getElementById("hero-scrub-trigger").addEventListener("click", () => {
+
+function openScrubOverlay() {
+  if (!appData || scrubOverlay.classList.contains("open")) return;
   lastScrubScene = "";
+  lastScrubSig = "";
+  scrubFloat = 0;
   document.body.classList.add("scrubbing");
   scrubOverlay.classList.add("open");
-  showScrubFloat(0);
-});
-document.getElementById("scrub-reset-btn").addEventListener("click", () => {
+  scrubOverlay.setAttribute("aria-hidden", "false");
+  showScrubFloat(0, true);
+}
+
+function closeScrubOverlay(shouldRender = true) {
+  scrubDragging = false;
   scrubOverlay.classList.remove("open");
+  scrubOverlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("scrubbing");
-  WeatherEngine.setSolarHour(getCurrentTehranHourFloat());
-  renderCity(selectedCityId);
-});
-scrubOverlay.addEventListener("touchstart", (e) => { scrubStartX = e.touches[0].clientX; scrubStartFloat = scrubFloat; }, { passive: true });
+  WeatherEngine.setSolarHour(getCurrentTehranHourFloat(), true);
+  if (shouldRender && appData) renderCity(selectedCityId);
+}
+
+document.getElementById("hero-scrub-trigger").addEventListener("click", openScrubOverlay);
+document.getElementById("scrub-reset-btn").addEventListener("click", () => closeScrubOverlay(true));
+if (scrubRange) {
+  scrubRange.addEventListener("input", () => showScrubFloat(parseFloat(scrubRange.value), false));
+  scrubRange.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+  scrubRange.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
+}
+scrubOverlay.addEventListener("touchstart", (e) => {
+  if (e.target.closest("button, .scrub-slider-area")) return;
+  scrubDragging = true;
+  scrubStartX = e.touches[0].clientX;
+  scrubStartFloat = scrubFloat;
+}, { passive: true });
 scrubOverlay.addEventListener("touchmove", (e) => {
+  if (!scrubDragging) return;
   const dx = e.touches[0].clientX - scrubStartX;
   const hoursDelta = dx / 52;
-  showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta));
+  showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta), false);
 }, { passive: true });
+scrubOverlay.addEventListener("touchend", () => { scrubDragging = false; }, { passive: true });
+scrubOverlay.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch" || e.target.closest("button, .scrub-slider-area")) return;
+  scrubDragging = true;
+  scrubStartX = e.clientX;
+  scrubStartFloat = scrubFloat;
+});
+window.addEventListener("pointermove", (e) => {
+  if (!scrubDragging || e.pointerType === "touch" || !scrubOverlay.classList.contains("open")) return;
+  const dx = e.clientX - scrubStartX;
+  const hoursDelta = dx / 52;
+  showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta), false);
+});
+window.addEventListener("pointerup", () => { scrubDragging = false; });
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && scrubOverlay.classList.contains("open")) closeScrubOverlay(true);
+});
 const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet"), daySheet = document.getElementById("day-sheet"), radarModal = document.getElementById("radar-modal");
 document.getElementById("open-city-picker").addEventListener("click", () => citySheet.classList.add("open"));
 document.getElementById("city-close-x").addEventListener("click", () => citySheet.classList.remove("open"));
@@ -1520,17 +1825,40 @@ document.getElementById("hs-close").addEventListener("click", () => hourSheet.cl
 hourSheet.addEventListener("click", (e) => { if (e.target === hourSheet) hourSheet.classList.remove("open"); });
 document.getElementById("ds-close").addEventListener("click", () => daySheet.classList.remove("open"));
 daySheet.addEventListener("click", (e) => { if (e.target === daySheet) daySheet.classList.remove("open"); });
-document.getElementById("rm-close").addEventListener("click", () => radarModal.classList.remove("open"));
-radarModal.addEventListener("click", (e) => { if (e.target === radarModal) radarModal.classList.remove("open"); });
-document.getElementById("radar-fs-btn").addEventListener("click", () => { radarModal.classList.add("open"); setTimeout(() => renderFarsRadar(document.getElementById("radar-modal-canvas")), 60); });
+document.getElementById("rm-close").addEventListener("click", () => { radarModal.classList.remove("open"); if (typeof syncRadarAnim === "function") syncRadarAnim(); });
+radarModal.addEventListener("click", (e) => { if (e.target === radarModal) { radarModal.classList.remove("open"); if (typeof syncRadarAnim === "function") syncRadarAnim(); } });
+document.getElementById("radar-fs-btn").addEventListener("click", () => {
+  radarModal.classList.add("open");
+  if (typeof syncRadarTabsUI === "function") syncRadarTabsUI();
+  setTimeout(() => { renderFarsRadar(document.getElementById("radar-modal-canvas")); if (typeof syncRadarAnim === "function") syncRadarAnim(); }, 50);
+});
 
 function applyLanguageUI() {
   document.documentElement.lang = lang; document.documentElement.dir = T("dir");
   document.querySelectorAll("[data-lang]").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
-  const map = { "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-rn-title":"rnTitle","rn-sub":"rnSub","rn-h":"rnH","rn-m":"rnM","rn-l":"rnL","lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub","lbl-radar":"radar","rt-wind":"rtWind","rt-rain":"rtRain","rt-temp":"rtTemp","rt-cloud":"rtCloud","rs-dir-lbl":"rsDir","rs-spd-lbl":"rsSpd","rs-gst-lbl":"rsGst","lbl-conf":"conf","lbl-aqi-card":"aqiCard","lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub","lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub","lbl-precip":"precip","lbl-precip-sub":"precipSub","lbl-press":"press","lbl-cloud":"cloud","lbl-cloud-sub":"cloudSub","lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss","lbl-golden":"golden","lbl-golden-sub":"goldenSub","lbl-blue":"blue","lbl-blue-sub":"blueSub","lbl-moon":"moon","lbl-pick-city":"pickCity","lbl-settings":"settings","lbl-theme-sec":"themeSec","m-btn-sky":"sky","m-btn-light":"light","m-btn-dark":"dark","lbl-cmp-sec":"cmpSec","lbl-menu-30d":"menu30d","lbl-menu-ch":"menuCh","lbl-menu-priv":"menuPriv","stale-txt":"stale","priv-title":"privTitle","priv-intro":"privIntro","privacy-close":"privClose" };
+  const map = {
+    "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-rn-title":"rnTitle","rn-sub":"rnSub","rn-h":"rnH","rn-m":"rnM","rn-l":"rnL",
+    "lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub",
+    "lbl-radar":"radar","lbl-radar-live":"radarLive","rm-live-lbl":"radarLive","radar-chip-hint":"radarHint","rm-city-chip":"radarHint","rm-title":"radarFsTitle",
+    "rt-wind":"rtWind","rt-rain":"rtRain","rt-temp":"rtTemp","rt-cloud":"rtCloud",
+    "rmt-wind":"rtWind","rmt-rain":"rtRain","rmt-temp":"rtTemp","rmt-cloud":"rtCloud",
+    "rs-dir-lbl":"rsDir","rs-spd-lbl":"rsSpd","rs-gst-lbl":"rsGst","lbl-conf":"conf","lbl-aqi-card":"aqiCard",
+    "lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub",
+    "lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub",
+    "lbl-precip":"precip","lbl-precip-sub":"precipSub","lbl-press":"press","lbl-cloud":"cloud","lbl-cloud-sub":"cloudSub",
+    "lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss",
+    "lbl-solar-arc":"solarArc","lbl-astro-events":"astroEvents","lbl-astro-events-sub":"astroEventsSub",
+    "scrub-hint":"scrubHint","scrub-reset-btn":"scrubReset",
+    "lbl-golden":"golden","lbl-golden-sub":"goldenSub","lbl-blue":"blue","lbl-blue-sub":"blueSub","lbl-moon":"moon",
+    "lbl-pick-city":"pickCity","lbl-settings":"settings","lbl-theme-sec":"themeSec","m-btn-sky":"sky","m-btn-light":"light","m-btn-dark":"dark",
+    "lbl-cmp-sec":"cmpSec","lbl-menu-30d":"menu30d","lbl-menu-ch":"menuCh","lbl-menu-priv":"menuPriv","stale-txt":"stale",
+    "priv-title":"privTitle","priv-intro":"privIntro","privacy-close":"privClose"
+  };
   Object.entries(map).forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.textContent = T(k); });
   const pl = document.getElementById("priv-list"); pl.textContent = "";
   T("privItems").forEach((line) => { const li = document.createElement("li"); li.textContent = line; pl.appendChild(li); });
+  if (typeof syncRadarLegend === "function") syncRadarLegend();
+  if (typeof lastScrubSig !== "undefined") lastScrubSig = "";
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; try{localStorage.setItem("tf_lang",lang);}catch{} applyLanguageUI(); if (appData) { buildCityMenu(); renderCity(selectedCityId); } }));
 
@@ -1598,19 +1926,28 @@ function aqiMeta(aqi) {
 }
 function startWindCompass(deg, speed) {
   baseWindDir = deg || 0; baseWindSpeed = speed || 0;
-  const arrow = document.getElementById("m-warrow"); arrow.style.transform = "rotate(" + baseWindDir + "deg)";
+  const arrow = document.getElementById("m-warrow");
+  const rArrow = document.getElementById("rs-dir-arrow");
+  if (arrow) arrow.style.transform = "rotate(" + baseWindDir + "deg)";
+  if (rArrow) rArrow.style.transform = "rotate(" + baseWindDir + "deg)";
   clearInterval(windJitterTimer);
-  windJitterTimer = setInterval(() => { if (!document.hidden) arrow.style.transform = "rotate(" + (baseWindDir + (Math.random()-0.5)*2*Math.min(9,Math.max(1.5,baseWindSpeed*0.25))).toFixed(1) + "deg)"; }, 1800);
+  windJitterTimer = setInterval(() => {
+    if (document.hidden) return;
+    const j = baseWindDir + (Math.random()-0.5)*2*Math.min(9,Math.max(1.5,baseWindSpeed*0.25));
+    if (arrow) arrow.style.transform = "rotate(" + j.toFixed(1) + "deg)";
+    if (rArrow) rArrow.style.transform = "rotate(" + j.toFixed(1) + "deg)";
+  }, 1800);
 }
 function addMinutesToHHMM(hhmm, deltaMin) {
-  const p = String(hhmm || "17:00").split(":").map(Number); if (p.length < 2 || Number.isNaN(p[0])) return "--:--";
+  const p = String(hhmm || "17:00").split(":").map(Number); if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return "--:--";
   const tot = ((p[0]*60 + p[1] + deltaMin) % 1440 + 1440) % 1440;
   return String(Math.floor(tot/60)).padStart(2,"0") + ":" + String(tot%60).padStart(2,"0");
 }
 function formatDuration(sec) { const h=Math.floor(sec/3600), m=Math.round((sec%3600)/60); return lang==="en"?(h+"h "+m+"m"):(h+" ساعت و "+m+" دقیقه"); }
 
 function openHourDetail(h) {
-  const en = lang === "en", hInfo = decodeWeather(h.c, h.d, 40, h.w);
+  const c = appData ? (appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0]) : null;
+  const en = lang === "en", hInfo = decodeWeather(h.c, isHourDaytime(h, c), 40, h.w);
   document.getElementById("hs-title").textContent = (en ? "Hourly Details • " : "جزئیات ساعت ") + h.t + " (" + hInfo.label + ")";
   document.getElementById("hs-body").innerHTML =
     '<div class="hd-grid">' +
@@ -1676,61 +2013,285 @@ function render24hChart(hours) {
   };
 }
 
-function renderFarsRadar(targetCanvas) {
+const reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+let radarSweepAngle = 0, radarRafId = 0, radarLastTs = 0;
+
+function syncRadarTabsUI() {
+  const idx = Math.max(0, RADAR_MODES.indexOf(radarMode));
+  const thumb = document.getElementById("radar-tab-thumb");
+  const mThumb = document.getElementById("radar-modal-tab-thumb");
+  if (thumb) thumb.style.transform = "translate3d(" + (idx * 100) + "%,0,0)";
+  if (mThumb) mThumb.style.transform = "translate3d(" + (idx * 100) + "%,0,0)";
+  document.querySelectorAll(".r-tab").forEach((x) => x.classList.toggle("active", x.dataset.rmode === radarMode));
+  syncRadarLegend();
+}
+
+function syncRadarLegend() {
+  const meta = RADAR_META[radarMode] || RADAR_META.wind;
+  [["radar-legend-lbl","radar-legend-bar","radar-legend-range"], ["rm-legend-lbl","rm-legend-bar","rm-legend-range"]].forEach(([lId, bId, rId]) => {
+    const lEl = document.getElementById(lId), bEl = document.getElementById(bId), rEl = document.getElementById(rId);
+    if (lEl) lEl.textContent = T(meta.lblKey);
+    if (bEl) bEl.style.background = meta.grad;
+    if (rEl) rEl.innerHTML = "<span>" + meta.min + "</span><span>" + meta.max + "</span>";
+  });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+function renderFarsRadar(targetCanvas, sweepAngleOverride) {
   if (!appData) return;
-  const cv = targetCanvas || document.getElementById("radar-canvas"), rctx = cv.getContext("2d");
-  const W = cv.clientWidth || 320, H = cv.clientHeight || 190, dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cv.width = W * dpr; cv.height = H * dpr; rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cv = targetCanvas || document.getElementById("radar-canvas");
+  if (!cv) return;
+  const rctx = cv.getContext("2d");
+  if (!rctx) return;
+  const isModal = cv.id === "radar-modal-canvas";
+  const W = cv.clientWidth || (isModal ? 380 : 320);
+  const H = cv.clientHeight || (isModal ? 330 : 218);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(W * dpr), targetH = Math.round(H * dpr);
+  if (cv.width !== targetW || cv.height !== targetH) { cv.width = targetW; cv.height = targetH; }
+  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   rctx.clearRect(0, 0, W, H);
+
+  const meta = RADAR_META[radarMode] || RADAR_META.wind;
+  const sweepA = typeof sweepAngleOverride === "number" ? sweepAngleOverride : radarSweepAngle;
   const minLat = 26.85, maxLat = 31.75, minLon = 50.95, maxLon = 55.45;
-  const px = (lon) => 18 + ((lon - minLon) / (maxLon - minLon)) * (W - 36);
-  const py = (lat) => H - 16 - ((lat - minLat) / (maxLat - minLat)) * (H - 32);
+  const padX = isModal ? 26 : 22, padY = isModal ? 24 : 20;
+  const px = (lon) => padX + ((lon - minLon) / (maxLon - minLon)) * (W - padX * 2);
+  const py = (lat) => H - padY - ((lat - minLat) / (maxLat - minLat)) * (H - padY * 2);
 
-  rctx.fillStyle = "#1a1521"; rctx.fillRect(0, 0, W, H);
-  rctx.strokeStyle = "rgba(255,255,255,0.06)"; rctx.lineWidth = 1;
-  for (let i=1;i<5;i++) { rctx.beginPath(); rctx.moveTo(0,(H/5)*i); rctx.lineTo(W,(H/5)*i); rctx.stroke(); rctx.beginPath(); rctx.moveTo((W/5)*i,0); rctx.lineTo((W/5)*i,H); rctx.stroke(); }
+  // Atmospheric gradient backdrop
+  const bgGrad = rctx.createRadialGradient(W * 0.5, H * 0.45, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+  bgGrad.addColorStop(0, meta.bg2);
+  bgGrad.addColorStop(1, meta.bg1);
+  rctx.fillStyle = bgGrad;
+  rctx.fillRect(0, 0, W, H);
 
+  // Subtle lat/lon grid
+  rctx.strokeStyle = "rgba(255,255,255,0.05)";
+  rctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    rctx.beginPath(); rctx.moveTo(0, (H / 5) * i); rctx.lineTo(W, (H / 5) * i); rctx.stroke();
+    rctx.beginPath(); rctx.moveTo((W / 5) * i, 0); rctx.lineTo((W / 5) * i, H); rctx.stroke();
+  }
+
+  const selCity = appData.cities.find((c) => c.id === selectedCityId) || appData.cities[0];
+  const scx = px(selCity.lon), scy = py(selCity.lat);
+
+  // Concentric range rings centered on selected city
+  rctx.save();
+  rctx.setLineDash([3, 4]);
+  rctx.strokeStyle = meta.ring;
+  rctx.lineWidth = 1;
+  [0.16, 0.32, 0.48].forEach((frac) => {
+    rctx.beginPath();
+    rctx.arc(scx, scy, Math.min(W, H) * frac, 0, Math.PI * 2);
+    rctx.stroke();
+  });
+  rctx.restore();
+
+  // Animated radar sweep sector
+  if (!reducedMotion) {
+    const sweepR = Math.hypot(W, H) * 0.75;
+    rctx.save();
+    rctx.translate(scx, scy);
+    const cone = 0.55;
+    const steps = 10;
+    for (let s = 0; s < steps; s++) {
+      const a0 = sweepA - (cone * (s + 1)) / steps;
+      const a1 = sweepA - (cone * s) / steps;
+      const alpha = (1 - s / steps) * 0.22;
+      rctx.fillStyle = "rgba(" + meta.sweepRgb + "," + alpha.toFixed(3) + ")";
+      rctx.beginPath();
+      rctx.moveTo(0, 0);
+      rctx.arc(0, 0, sweepR, a0, a1);
+      rctx.closePath();
+      rctx.fill();
+    }
+    rctx.strokeStyle = meta.sweepEdge;
+    rctx.lineWidth = 1.25;
+    rctx.beginPath();
+    rctx.moveTo(0, 0);
+    rctx.lineTo(Math.cos(sweepA) * sweepR, Math.sin(sweepA) * sweepR);
+    rctx.stroke();
+    rctx.restore();
+  }
+
+  // Fars province boundary with soft glow
+  rctx.save();
   rctx.beginPath();
   FARS_POLY.forEach(([lat, lon], idx) => { const x = px(lon), y = py(lat); if (idx === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y); });
   rctx.closePath();
-  rctx.fillStyle = "rgba(99,78,132,0.26)"; rctx.fill();
-  rctx.strokeStyle = "rgba(216,180,254,0.48)"; rctx.lineWidth = 1.6; rctx.stroke();
+  rctx.fillStyle = meta.polyFill;
+  rctx.fill();
+  rctx.shadowColor = meta.polyStroke;
+  rctx.shadowBlur = 10;
+  rctx.strokeStyle = meta.polyStroke;
+  rctx.lineWidth = 1.6;
+  rctx.stroke();
+  rctx.restore();
 
-  const keyIds = ["shiraz","abadeh","kazerun","jahrom","fasa","darab","lar","sepidan","lamerd"];
+  // Atmospheric radial fields & wind vectors
+  const pts = [];
   appData.cities.forEach((c) => {
     const x = px(c.lon), y = py(c.lat);
-    let col = "rgba(129,140,248,0.45)", r = 24;
-    if (radarMode === "rain") { col = c.pop >= 40 ? "rgba(56,189,248,0.68)" : "rgba(148,163,184,0.16)"; r = 14 + (c.pop / 100) * 30; }
-    else if (radarMode === "temp") { col = c.temp >= 25 ? "rgba(251,146,60,0.58)" : c.temp <= 8 ? "rgba(96,165,250,0.62)" : "rgba(52,211,153,0.48)"; r = 28; }
-    else if (radarMode === "cloud") { col = "rgba(226,232,240," + (0.14 + (c.cloud / 100) * 0.55).toFixed(2) + ")"; r = 18 + (c.cloud / 100) * 24; }
-    else { col = "rgba(167,139,250,0.44)"; r = 18 + Math.min(28, c.wind * 1.1); }
+    pts.push({ c, x, y });
+    let col = "rgba(129,140,248,0.42)", r = isModal ? 32 : 24;
+    if (radarMode === "rain") {
+      col = c.pop >= 60 ? "rgba(56,189,248,0.72)" : c.pop >= 25 ? "rgba(96,165,250,0.42)" : "rgba(148,163,184,0.12)";
+      r = (isModal ? 20 : 14) + (c.pop / 100) * (isModal ? 42 : 30);
+    } else if (radarMode === "temp") {
+      col = c.temp >= 28 ? "rgba(249,115,22,0.58)" : c.temp >= 18 ? "rgba(251,191,36,0.46)" : c.temp <= 8 ? "rgba(96,165,250,0.62)" : "rgba(52,211,153,0.48)";
+      r = isModal ? 38 : 28;
+    } else if (radarMode === "cloud") {
+      col = "rgba(226,232,240," + (0.12 + (c.cloud / 100) * 0.56).toFixed(2) + ")";
+      r = (isModal ? 22 : 17) + (c.cloud / 100) * (isModal ? 34 : 25);
+    } else {
+      col = c.wind >= 28 ? "rgba(244,114,182,0.48)" : "rgba(167,139,250,0.44)";
+      r = (isModal ? 22 : 18) + Math.min(isModal ? 36 : 26, c.wind * 1.05);
+    }
 
-    const g = rctx.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)");
-    rctx.fillStyle = g; rctx.beginPath(); rctx.arc(x, y, r, 0, Math.PI*2); rctx.fill();
+    const g = rctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    rctx.fillStyle = g;
+    rctx.beginPath(); rctx.arc(x, y, r, 0, Math.PI * 2); rctx.fill();
 
     if (radarMode === "wind") {
-      const rad = ((c.wdir || 0) - 90) * Math.PI / 180, len = 10 + Math.min(12, c.wind * 0.4);
-      rctx.strokeStyle = "rgba(255,255,255,0.55)"; rctx.lineWidth = 1.3;
-      rctx.beginPath(); rctx.moveTo(x, y); rctx.lineTo(x + Math.cos(rad)*len, y + Math.sin(rad)*len); rctx.stroke();
-    }
-
-    const isSel = c.id === selectedCityId;
-    rctx.fillStyle = isSel ? "#fbbf24" : "#ffffff";
-    rctx.beginPath(); rctx.arc(x, y, isSel ? 4.5 : 2.6, 0, Math.PI*2); rctx.fill();
-
-    if (keyIds.includes(c.id) || isSel || targetCanvas) {
-      rctx.fillStyle = isSel ? "#fde047" : "rgba(248,250,252,0.92)";
-      rctx.font = (isSel ? "bold " : "") + "10.5px Vazirmatn, sans-serif"; rctx.textAlign = "center";
-      const val = radarMode === "rain" ? c.pop + "%" : radarMode === "temp" ? fmtTempText(c.temp) : radarMode === "cloud" ? c.cloud + "%" : c.wind;
-      rctx.fillText((lang==="en"?c.en:c.name) + " " + val, x, y - 8);
+      const rad = ((c.wdir || 0) - 90) * Math.PI / 180;
+      const len = (isModal ? 13 : 10) + Math.min(isModal ? 15 : 11, (c.wind || 0) * 0.38);
+      const ex = x + Math.cos(rad) * len, ey = y + Math.sin(rad) * len;
+      rctx.strokeStyle = "rgba(248,250,252,0.62)";
+      rctx.lineWidth = 1.3;
+      rctx.lineCap = "round";
+      rctx.beginPath(); rctx.moveTo(x, y); rctx.lineTo(ex, ey); rctx.stroke();
+      // Tiny arrowhead
+      rctx.beginPath();
+      rctx.moveTo(ex, ey);
+      rctx.lineTo(ex - Math.cos(rad - 0.55) * 4.5, ey - Math.sin(rad - 0.55) * 4.5);
+      rctx.moveTo(ex, ey);
+      rctx.lineTo(ex - Math.cos(rad + 0.55) * 4.5, ey - Math.sin(rad + 0.55) * 4.5);
+      rctx.stroke();
     }
   });
+
+  cv._radarPts = pts;
+
+  // Draw pulsing halo on selected city
+  const pulse = reducedMotion ? 0.5 : (0.5 + 0.5 * Math.sin(sweepA * 2.2));
+  rctx.strokeStyle = "rgba(251,191,36," + (0.25 + pulse * 0.45).toFixed(2) + ")";
+  rctx.lineWidth = 1.4;
+  rctx.beginPath();
+  rctx.arc(scx, scy, 7 + pulse * 6, 0, Math.PI * 2);
+  rctx.stroke();
+
+  // Draw city markers
+  pts.forEach(({ c, x, y }) => {
+    const isSel = c.id === selectedCityId;
+    rctx.fillStyle = isSel ? "#fbbf24" : "rgba(248,250,252,0.92)";
+    rctx.beginPath(); rctx.arc(x, y, isSel ? 4.4 : 2.6, 0, Math.PI * 2); rctx.fill();
+    if (isSel) {
+      rctx.strokeStyle = "rgba(15,23,42,0.75)";
+      rctx.lineWidth = 1.2;
+      rctx.stroke();
+    }
+  });
+
+  // Collision-aware pill-backed labels (selected city always prioritized first)
+  const keyIds = ["shiraz","abadeh","kazerun","jahrom","fasa","darab","lar","sepidan","lamerd"];
+  const ordered = pts.slice().sort((a, b) => {
+    const pa = a.c.id === selectedCityId ? 0 : keyIds.includes(a.c.id) ? 1 : 2;
+    const pb = b.c.id === selectedCityId ? 0 : keyIds.includes(b.c.id) ? 1 : 2;
+    return pa - pb;
+  });
+  const boxes = [];
+  rctx.textAlign = "center";
+  rctx.textBaseline = "middle";
+  ordered.forEach(({ c, x, y }) => {
+    const isSel = c.id === selectedCityId;
+    if (!isSel && !keyIds.includes(c.id) && !isModal) return;
+    const val = radarMode === "rain" ? c.pop + "%" : radarMode === "temp" ? fmtTempText(c.temp) : radarMode === "cloud" ? c.cloud + "%" : String(c.wind);
+    const lbl = (lang === "en" ? c.en : c.name) + " " + val;
+    rctx.font = (isSel ? "700 10.5px" : "600 9.5px") + " Vazirmatn, sans-serif";
+    const tw = rctx.measureText(lbl).width;
+    const bw = tw + 10, bh = isSel ? 17 : 15;
+    let bx = x - bw / 2, by = y - bh - 7;
+    if (by < 4) by = y + 8;
+    bx = Math.max(4, Math.min(W - bw - 4, bx));
+    by = Math.max(4, Math.min(H - bh - 4, by));
+    const overlaps = !isSel && boxes.some((b) => bx < b.x + b.w + 2 && bx + bw + 2 > b.x && by < b.y + b.h + 1 && by + bh + 1 > b.y);
+    if (overlaps) return;
+    boxes.push({ x: bx, y: by, w: bw, h: bh });
+    drawRoundedRect(rctx, bx, by, bw, bh, 8);
+    rctx.fillStyle = isSel ? "rgba(251,191,36,0.22)" : "rgba(10,14,26,0.58)";
+    rctx.fill();
+    rctx.strokeStyle = isSel ? "rgba(251,191,36,0.68)" : "rgba(255,255,255,0.14)";
+    rctx.lineWidth = isSel ? 1.1 : 0.8;
+    rctx.stroke();
+    rctx.fillStyle = isSel ? "#fef08a" : "rgba(248,250,252,0.92)";
+    rctx.fillText(lbl, bx + bw / 2, by + bh / 2 + 0.5);
+  });
 }
+
+function radarAnimTick(ts) {
+  const modalOpen = radarModal && radarModal.classList.contains("open");
+  const visible = !document.hidden && !reducedMotion && (activeTab === "today" || modalOpen);
+  if (!visible || !appData) { radarRafId = 0; radarLastTs = 0; return; }
+  radarRafId = requestAnimationFrame(radarAnimTick);
+  if (!radarLastTs) { radarLastTs = ts; return; }
+  const dt = (ts - radarLastTs) / 1000;
+  if (dt < 0.04) return;
+  radarLastTs = ts;
+  radarSweepAngle = (radarSweepAngle + dt * 0.72) % (Math.PI * 2);
+  if (modalOpen) renderFarsRadar(document.getElementById("radar-modal-canvas"), radarSweepAngle);
+  else if (activeTab === "today") renderFarsRadar(document.getElementById("radar-canvas"), radarSweepAngle);
+}
+
+function syncRadarAnim() {
+  const modalOpen = radarModal && radarModal.classList.contains("open");
+  const shouldRun = !document.hidden && !reducedMotion && appData && (activeTab === "today" || modalOpen);
+  if (shouldRun && !radarRafId) { radarLastTs = 0; radarRafId = requestAnimationFrame(radarAnimTick); }
+  else if (!shouldRun && radarRafId) { cancelAnimationFrame(radarRafId); radarRafId = 0; }
+}
+
+function bindRadarCanvasClick(canvasId) {
+  const cv = document.getElementById(canvasId);
+  if (!cv) return;
+  cv.addEventListener("click", (e) => {
+    const pts = cv._radarPts;
+    if (!pts || !pts.length) return;
+    const rect = cv.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    let best = null, bestD = 26;
+    pts.forEach((p) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bestD) { bestD = d; best = p.c; } });
+    if (best && best.id !== selectedCityId) renderCity(best.id);
+  });
+}
+bindRadarCanvasClick("radar-canvas");
+bindRadarCanvasClick("radar-modal-canvas");
+
 document.querySelectorAll(".r-tab").forEach((b) => b.addEventListener("click", () => {
   radarMode = b.dataset.rmode;
-  document.querySelectorAll(".r-tab").forEach((x) => x.classList.toggle("active", x === b));
+  syncRadarTabsUI();
   renderFarsRadar();
+  if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
 }));
+document.addEventListener("visibilitychange", syncRadarAnim);
+window.addEventListener("resize", () => {
+  if (!appData) return;
+  if (activeTab === "today") renderFarsRadar();
+  if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
+});
+syncRadarTabsUI();
 
 function renderMini30dChart(c) {
   const svg = document.getElementById("hist-mini-svg"), pts = [];
@@ -1822,21 +2383,162 @@ function renderActivities(c, activeScene) {
 
 function renderAstro(c) {
   const en = lang === "en";
-  document.getElementById("a-sr").textContent = c.sr; document.getElementById("a-ss").textContent = c.ss;
-  const daySec = c.daylightSec || 36600;
+  const srText = c.sr || "06:45", ssText = c.ss || "17:05";
+  const srF = parseHHMMToFloat(srText, 6.75), ssF = parseHHMMToFloat(ssText, 17.08);
+  const nowH = getCurrentTehranHourFloat();
+  const isDay = nowH >= srF && nowH < ssF;
+  const daySpan = Math.max(1, ssF - srF);
+  const nightSpan = Math.max(1, 24 - daySpan);
+  const arcProg = isDay
+    ? Math.max(0, Math.min(1, (nowH - srF) / daySpan))
+    : Math.max(0, Math.min(1, ((((nowH - ssF) % 24) + 24) % 24) / nightSpan));
+  const arcPct = Math.round(arcProg * 100);
+  const hrsLeft = isDay ? Math.max(0, ssF - nowH) : Math.max(0, (((srF - nowH) % 24) + 24) % 24);
+  const remH = Math.floor(hrsLeft), remM = Math.round((hrsLeft - remH) * 60);
+  const remStr = en ? (remH + "h " + remM + "m") : (remH + " ساعت و " + remM + " دقیقه");
+
+  const phasePill = document.getElementById("astro-phase-pill");
+  const phaseTxt = document.getElementById("astro-phase-txt");
+  const progFill = document.getElementById("astro-progress-fill");
+  const pctEl = document.getElementById("astro-arc-pct");
+  const nextEl = document.getElementById("astro-next-lbl");
+  if (phasePill) phasePill.classList.toggle("is-night", !isDay);
+  if (phaseTxt) phaseTxt.textContent = isDay ? (en ? "Daytime" : "روشنایی روز") : (en ? "Nighttime" : "آسمان شب");
+  if (progFill) { progFill.classList.toggle("is-night", !isDay); progFill.style.width = arcPct + "%"; }
+  if (pctEl) pctEl.textContent = arcPct + "%";
+  if (nextEl) nextEl.textContent = isDay
+    ? (en ? "Sunset in " + remStr : "غروب تا " + remStr)
+    : (en ? "Sunrise in " + remStr : "طلوع تا " + remStr);
+
+  // Build crisp animated SVG solar / lunar arc
+  const arcSvg = document.getElementById("astro-arc-svg");
+  if (arcSvg) {
+    const x0 = 28, x1 = 312, baseY = 112, peakH = 82;
+    const ptAt = (t) => ({ x: x0 + t * (x1 - x0), y: baseY - Math.sin(t * Math.PI) * peakH });
+    const buildPath = (tEnd) => {
+      const steps = 28;
+      let d = "";
+      for (let i = 0; i <= steps; i++) {
+        const pt = ptAt((i / steps) * tEnd);
+        d += (i === 0 ? "M" : "L") + pt.x.toFixed(1) + " " + pt.y.toFixed(1) + " ";
+      }
+      return d.trim();
+    };
+    const fullPath = buildPath(1);
+    const activePath = buildPath(Math.max(0.01, arcProg));
+    const orb = ptAt(arcProg);
+    const startLbl = isDay ? srText : ssText;
+    const endLbl = isDay ? ssText : srText;
+    const startSub = isDay ? (en ? "Sunrise" : "طلوع") : (en ? "Sunset" : "غروب");
+    const endSub = isDay ? (en ? "Sunset" : "غروب") : (en ? "Sunrise" : "طلوع");
+    const gradId = isDay ? "astro-day-grad" : "astro-night-grad";
+    const glowFill = isDay ? "rgba(251,191,36,0.22)" : "rgba(147,197,253,0.22)";
+    const strokeCol = isDay ? "#fbbf24" : "#93c5fd";
+    const fillArea = activePath + " L" + orb.x.toFixed(1) + " " + baseY + " L" + x0 + " " + baseY + " Z";
+    const starsSvg = !isDay
+      ? '<circle cx="88" cy="26" r="1.2" fill="#e2e8f0" opacity="0.65"/><circle cx="152" cy="16" r="1" fill="#f8fafc" opacity="0.5"/><circle cx="240" cy="22" r="1.3" fill="#e2e8f0" opacity="0.7"/><circle cx="280" cy="44" r="1" fill="#cbd5e1" opacity="0.5"/><circle cx="56" cy="52" r="0.9" fill="#cbd5e1" opacity="0.45"/>'
+      : "";
+    const orbSvg = isDay
+      ? '<circle cx="' + orb.x.toFixed(1) + '" cy="' + orb.y.toFixed(1) + '" r="16" fill="' + glowFill + '"/><circle cx="' + orb.x.toFixed(1) + '" cy="' + orb.y.toFixed(1) + '" r="7.5" fill="#fde047" stroke="#fff" stroke-width="1.6"/>'
+      : '<circle cx="' + orb.x.toFixed(1) + '" cy="' + orb.y.toFixed(1) + '" r="15" fill="' + glowFill + '"/><circle cx="' + orb.x.toFixed(1) + '" cy="' + orb.y.toFixed(1) + '" r="7.2" fill="#f1f5f9"/><circle cx="' + (orb.x + 3.2).toFixed(1) + '" cy="' + (orb.y - 1.8).toFixed(1) + '" r="6" fill="rgba(12,24,46,0.92)"/>';
+    arcSvg.innerHTML =
+      '<defs>' +
+        '<linearGradient id="astro-day-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fbbf24" stop-opacity="0.30"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="astro-night-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#818cf8" stop-opacity="0.28"/><stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/></linearGradient>' +
+      '</defs>' +
+      starsSvg +
+      '<line x1="12" y1="' + baseY + '" x2="328" y2="' + baseY + '" stroke="currentColor" opacity="0.18" stroke-width="1.2"/>' +
+      '<path d="' + fullPath + '" fill="none" stroke="currentColor" opacity="0.18" stroke-width="2" stroke-dasharray="4 5"/>' +
+      '<path d="' + fillArea + '" fill="url(#' + gradId + ')"/>' +
+      '<path d="' + activePath + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="' + x0 + '" cy="' + baseY + '" r="3.4" fill="' + strokeCol + '"/>' +
+      '<circle cx="' + x1 + '" cy="' + baseY + '" r="3.4" fill="currentColor" opacity="0.45"/>' +
+      orbSvg +
+      '<text x="' + x0 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + startLbl + '</text>' +
+      '<text x="' + x0 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + startSub + '</text>' +
+      '<text x="' + x1 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + endLbl + '</text>' +
+      '<text x="' + x1 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + endSub + '</text>';
+  }
+
+  document.getElementById("a-sr").textContent = srText;
+  document.getElementById("a-ss").textContent = ssText;
+  const daySec = c.daylightSec || Math.round(daySpan * 3600);
   document.getElementById("a-daylen").textContent = T("dayLen") + ": " + formatDuration(daySec);
   document.getElementById("a-nightlen").textContent = T("nightLen") + ": " + formatDuration(Math.max(0, 86400 - daySec));
-  document.getElementById("a-golden").textContent = addMinutesToHHMM(c.ss, -35) + " – " + c.ss;
-  document.getElementById("a-blue").textContent = addMinutesToHHMM(c.ss, 5) + " – " + addMinutesToHHMM(c.ss, 24);
-  const synodic = 29.53058867, age = (((Date.now() - Date.UTC(2026, 11, 9, 6, 21, 0)) / 86400000) % synodic + synodic) % synodic, phase = age / synodic;
-  const illum = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100), daysToFull = Math.round((14.765 - age + synodic) % synodic);
-  const mName = phase<0.03||phase>0.97?(en?"New Moon":"ماه نو"):phase<0.47?(en?"Waxing":"افزاینده"):phase<0.53?(en?"Full Moon":"ماه کامل"):(en?"Waning":"کاهنده");
+  document.getElementById("a-golden").textContent = addMinutesToHHMM(ssText, -35) + " – " + ssText;
+  document.getElementById("a-blue").textContent = addMinutesToHHMM(ssText, 5) + " – " + addMinutesToHHMM(ssText, 24);
+
+  // Accurate J2000 synodic lunar phase with all 8 phases
+  const synodic = 29.53058867;
+  const age = (((Date.now() - Date.UTC(2000, 0, 6, 18, 14, 0)) / 86400000) % synodic + synodic) % synodic;
+  const phase = age / synodic;
+  const illum = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+  const daysToFull = Math.round(((14.7653 - age) % synodic + synodic) % synodic);
+  const daysToNew = Math.round(((synodic - age) % synodic + synodic) % synodic);
+  let mName;
+  if (phase < 0.03 || phase > 0.97) mName = en ? "New Moon" : "ماه نو";
+  else if (phase < 0.22) mName = en ? "Waxing Crescent" : "هلال افزاینده";
+  else if (phase < 0.28) mName = en ? "First Quarter" : "تربیع اول";
+  else if (phase < 0.47) mName = en ? "Waxing Gibbous" : "تحدب افزاینده";
+  else if (phase < 0.53) mName = en ? "Full Moon" : "ماه کامل";
+  else if (phase < 0.72) mName = en ? "Waning Gibbous" : "تحدب کاهنده";
+  else if (phase < 0.78) mName = en ? "Last Quarter" : "تربیع آخر";
+  else mName = en ? "Waning Crescent" : "هلال کاهنده";
+
   document.getElementById("moon-phase").textContent = mName;
-  document.getElementById("moon-sub").textContent = en ? (illum+"% • Full moon in "+daysToFull+"d") : ("روشنایی "+illum+"٪ • "+daysToFull+" روز تا ماه کامل");
-  const rx = Math.abs(Math.cos(phase * 2 * Math.PI)) * 24, litRight = phase <= 0.5;
-  document.getElementById("moon-svg").innerHTML = '<circle cx="32" cy="32" r="24" fill="rgba(148,163,184,0.22)"/><path d="M32 8 A24 24 0 0 '+(litRight?"1":"0")+' 32 56 A'+rx.toFixed(1)+' 24 0 0 '+(illum>50?(litRight?"1":"0"):(litRight?"0":"1"))+' 32 8 Z" fill="#e2e8f0"/>';
-  const evs = en ? [{name:"Winter Solstice (Yalda)",date:"Dec 21 • Longest night"},{name:"Ursids Meteor Shower",date:"Dec 22–23"},{name:"Quadrantids Meteor Shower",date:"Jan 3–4"}] : [{name:"انقلاب زمستانی (شب یلدا)",date:"۳۰ آذر • بلندترین شب سال"},{name:"بارش شهابی دب اصغری",date:"۱ و ۲ دی"},{name:"بارش شهابی ربعی",date:"۱۳ و ۱۴ دی"}];
-  document.getElementById("astro-events").innerHTML = evs.map((ev) => '<div class="ev-row"><svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.8L19 9.5l-5.2 1.7L12 16l-1.8-4.8L5 9.5l5.2-1.7L12 3z"/></svg><div><div class="ev-name">'+ev.name+'</div><div class="ev-date">'+ev.date+'</div></div></div>').join("");
+  const fullTxt = daysToFull === 0
+    ? (en ? "Full moon tonight" : "امشب ماه کامل است")
+    : (en ? "Full moon in " + daysToFull + "d" : daysToFull + " روز تا ماه کامل");
+  document.getElementById("moon-sub").textContent = en ? ("Illumination " + illum + "% • " + fullTxt) : ("روشنایی " + illum + "٪ • " + fullTxt);
+  const mFill = document.getElementById("moon-meter-fill"), mVal = document.getElementById("moon-meter-val");
+  if (mFill) mFill.style.width = illum + "%";
+  if (mVal) mVal.textContent = illum + "%";
+  const metaRow = document.getElementById("moon-meta-row");
+  if (metaRow) {
+    metaRow.innerHTML =
+      '<span class="moon-chip">' + (en ? "Age: " + age.toFixed(1) + "d" : "سن ماه: " + age.toFixed(1) + " روز") + '</span>' +
+      '<span class="moon-chip">' + (en ? "New moon: " + (daysToNew === 0 ? "Tonight" : daysToNew + "d") : "ماه نو: " + (daysToNew === 0 ? "امشب" : daysToNew + " روز دیگر")) + '</span>';
+  }
+
+  const rx = Math.abs(Math.cos(phase * 2 * Math.PI)) * 25, litRight = phase <= 0.5;
+  const litPath = "M32 7 A25 25 0 0 " + (litRight ? "1" : "0") + " 32 57 A" + rx.toFixed(1) + " 25 0 0 " + (illum > 50 ? (litRight ? "1" : "0") : (litRight ? "0" : "1")) + " 32 7 Z";
+  document.getElementById("moon-svg").innerHTML =
+    '<defs>' +
+      '<clipPath id="moon-clip"><circle cx="32" cy="32" r="25"/></clipPath>' +
+      '<radialGradient id="moon-surf" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#f8fafc"/><stop offset="68%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#94a3b8"/></radialGradient>' +
+    '</defs>' +
+    '<circle cx="32" cy="32" r="25" fill="rgba(15,23,42,0.52)" stroke="rgba(226,232,240,0.22)" stroke-width="1"/>' +
+    '<g clip-path="url(#moon-clip)">' +
+      (illum > 1 ? '<path d="' + litPath + '" fill="url(#moon-surf)"/>' : "") +
+      '<circle cx="24" cy="23" r="4.2" fill="rgba(100,116,139,0.22)"/>' +
+      '<circle cx="40" cy="34" r="5.5" fill="rgba(100,116,139,0.18)"/>' +
+      '<circle cx="30" cy="43" r="3.4" fill="rgba(100,116,139,0.20)"/>' +
+      '<circle cx="43" cy="20" r="2.6" fill="rgba(100,116,139,0.16)"/>' +
+    '</g>';
+
+  // Astronomical events with dynamic countdown badges
+  const nowMs = Date.now();
+  const evDefs = [
+    { ts: Date.UTC(2026, 11, 21, 15, 3), nameFa:"انقلاب زمستانی (شب یلدا)", dateFa:"۳۰ آذر • بلندترین شب سال", nameEn:"Winter Solstice (Yalda)", dateEn:"Dec 21 • Longest night" },
+    { ts: Date.UTC(2026, 11, 22, 18, 0), nameFa:"بارش شهابی دب اصغری", dateFa:"۱ و ۲ دی", nameEn:"Ursids Meteor Shower", dateEn:"Dec 22–23" },
+    { ts: Date.UTC(2026, 11, 24, 1, 28), nameFa:"ماه کامل دی‌ماه (Cold Moon)", dateFa:"۳ دی • روشنایی کامل", nameEn:"Full Cold Moon", dateEn:"Dec 24 • Peak fullness" },
+    { ts: Date.UTC(2027, 0, 3, 21, 0), nameFa:"بارش شهابی ربعی", dateFa:"۱۳ و ۱۴ دی", nameEn:"Quadrantids Meteor Shower", dateEn:"Jan 3–4" }
+  ];
+  document.getElementById("astro-events").innerHTML = evDefs.map((ev) => {
+    const diffDays = Math.ceil((ev.ts - nowMs) / 86400000);
+    const isPast = diffDays < 0;
+    const isSoon = diffDays >= 0 && diffDays <= 3;
+    const badge = isPast
+      ? (en ? "Passed" : "برگزار شد")
+      : diffDays === 0
+        ? (en ? "Today" : "امروز")
+        : (en ? "In " + diffDays + "d" : diffDays + " روز دیگر");
+    return '<div class="ev-row' + (isPast ? " is-past" : "") + '">' +
+      '<span class="ev-ico"><svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.8L19 9.5l-5.2 1.7L12 16l-1.8-4.8L5 9.5l5.2-1.7L12 3z"/></svg></span>' +
+      '<div class="ev-body"><div class="ev-name">' + (en ? ev.nameEn : ev.nameFa) + '</div><div class="ev-date">' + (en ? ev.dateEn : ev.dateFa) + '</div></div>' +
+      '<span class="ev-badge' + (isSoon ? " is-soon" : "") + '">' + badge + '</span>' +
+    '</div>';
+  }).join("");
 }
 
 function renderCompare() {
@@ -1859,10 +2561,14 @@ function renderCity(cityId) {
   const info = decodeWeather(c.code, c.day, c.aqi, c.wind), activeScene = previewScene || info.scene;
   lastThemeCls = "theme-" + activeScene;
   const isSnowy = activeScene === "snow" || activeScene === "sleet";
-  document.body.className = lastThemeCls + (displayMode==="dark"?" mode-dark":displayMode==="light"?" mode-light":"") + (["snow","hail","sleet"].includes(activeScene)||c.temp<=0?" wx-frost":"") + (isSnowy?" wx-snow":"");
+  const wasScrubbing = scrubOverlay && scrubOverlay.classList.contains("open");
+  document.body.className = lastThemeCls + (displayMode==="dark"?" mode-dark":displayMode==="light"?" mode-light":"") + (["snow","hail","sleet"].includes(activeScene)||c.temp<=0?" wx-frost":"") + (isSnowy?" wx-snow":"") + (wasScrubbing?" scrubbing":"");
   syncTopColor(lastThemeCls);
-  WeatherEngine.setSolarHour(getCurrentTehranHourFloat());
-  WeatherEngine.setScene(activeScene);
+  WeatherEngine.setSunTimes(c.sr, c.ss);
+  if (!wasScrubbing) {
+    WeatherEngine.setSolarHour(getCurrentTehranHourFloat());
+    WeatherEngine.setScene(activeScene);
+  }
 
   const cityTitle = en ? c.en : c.name;
   document.getElementById("city-name").textContent = cityTitle;
@@ -1888,7 +2594,7 @@ function renderCity(cityId) {
     : ("هوای "+c.name+" اکنون "+info.label+" با رطوبت "+c.hum+"٪ و باد "+c.wind+" کیلومتر/ساعت (تندباد "+c.gust+") است.");
   document.getElementById("sources-row").innerHTML =
     '<span class="src-chip"><span class="src-dot"></span>'+(c.metarLive?("METAR "+c.icao+" ("+(en?c.stationEn:c.stationFa)+")"):(en?c.stationEn:c.stationFa))+'</span>' +
-    '<span class="src-chip">Open-Meteo: <span class="t-ltr">'+fmtTempText(c.modelTemp)+'</span></span>';
+    '<span class="src-chip t-ltr">Open-Meteo: ' + fmtTempText(c.modelTemp) + '</span>';
 
   const rnCard = document.getElementById("rain-now-card"), isRaining = ["drizzle","rain","heavy-rain","storm","hail","sleet"].includes(activeScene) || c.precip > 0 || (c.hourly[0]?.p || 0) >= 50;
   rnCard.classList.toggle("show", isRaining);
@@ -1901,13 +2607,17 @@ function renderCity(cityId) {
     document.getElementById("rn-times").innerHTML = h6.map((h, i) => '<span>'+(i===0?T("now"):h.t)+'</span>').join("");
   }
 
-  const hRow = document.getElementById("hourly-row"); hRow.textContent = "";
+  const hRow = document.getElementById("hourly-row");
+  const hFrag = document.createDocumentFragment();
   c.hourly.forEach((h, idx) => {
+    const hIsDay = isHourDaytime(h, c);
     const item = document.createElement("div"); item.className = "h-card";
-    item.innerHTML = '<div class="h-time">'+(idx===0?T("now"):h.t)+'</div>' + getWeatherSvg(decodeWeather(h.c,h.d,40,h.w).iconType,"h-svg") + '<div class="h-pop">'+(h.p>=15?h.p+"%":"")+'</div><div class="h-temp t-ltr">'+fmtTempText(h.tmp)+'</div>';
+    item.innerHTML = '<div class="h-time">'+(idx===0?T("now"):h.t)+'</div>' + getWeatherSvg(decodeWeather(h.c,hIsDay,40,h.w).iconType,"h-svg") + '<div class="h-pop">'+(h.p>=15?h.p+"%":"")+'</div><div class="h-temp t-ltr">'+fmtTempText(h.tmp)+'</div>';
     item.onclick = () => openHourDetail(h);
-    hRow.appendChild(item);
+    hFrag.appendChild(item);
   });
+  hRow.textContent = "";
+  hRow.appendChild(hFrag);
   render24hChart(c.hourly);
 
   const dList = document.getElementById("daily-list"); dList.textContent = "";
@@ -1924,7 +2634,11 @@ function renderCity(cityId) {
   document.getElementById("rs-dir-val").textContent = windDirLabel(c.wdir);
   document.getElementById("rs-spd-val").textContent = c.wind + " " + T("kmh");
   document.getElementById("rs-gst-val").textContent = c.gust + " " + T("kmh");
+  syncRadarTabsUI();
   renderFarsRadar();
+  if (radarModal && radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
+  syncRadarAnim();
+  if (wasScrubbing) showScrubFloat(scrubFloat, true);
 
   const aq = aqiMeta(c.aqi);
   document.getElementById("c-aqi").textContent = String(c.aqi); document.getElementById("c-aqi").style.color = aq.color;
