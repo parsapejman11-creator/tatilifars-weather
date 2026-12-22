@@ -868,12 +868,15 @@ body.mode-light .fars-map-stage::before{background:linear-gradient(180deg,rgba(5
 .fars-map-stage.cam-front::before{opacity:1}
 .fars-cam-seg{position:absolute;top:9px;right:9px;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;width:min(234px,calc(100% - 18px));padding:3px;border-radius:999px;background:rgba(12,20,36,0.66);border:1px solid rgba(255,255,255,0.20);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 6px 18px rgba(0,0,0,0.28);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);direction:ltr;pointer-events:auto}
 body.mode-light .fars-cam-seg{background:rgba(255,255,255,0.78);border-color:rgba(15,23,42,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 6px 16px rgba(15,23,42,0.12)}
-.fars-cam-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:999px;background:rgba(255,255,255,0.92);box-shadow:0 2px 8px rgba(0,0,0,0.24);transition:transform .32s var(--ease-spring);pointer-events:none;z-index:0;will-change:transform}
+.fars-cam-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:999px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.24);transform:translate3d(100%,0,0);transition:transform .32s var(--ease-spring);pointer-events:none;z-index:0;will-change:transform}
+.fars-map-stage.cam-2d .fars-cam-thumb{transform:translate3d(0%,0,0)}
+.fars-map-stage.cam-3d .fars-cam-thumb{transform:translate3d(100%,0,0)}
+.fars-map-stage.cam-front .fars-cam-thumb{transform:translate3d(200%,0,0)}
 body.mode-light .fars-cam-thumb{background:#0f172a;box-shadow:0 2px 8px rgba(15,23,42,0.22)}
-.fars-cam-btn{position:relative;z-index:1;padding:4px 2px;border:none;border-radius:999px;background:transparent;color:rgba(226,232,240,0.82);font-family:inherit;font-size:9.6px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer;direction:rtl;transition:color .2s ease,opacity .16s ease}
+.fars-cam-btn{position:relative;z-index:1;padding:4px 2px;border:none;border-radius:999px;background:transparent;color:#e2e8f0;font-family:inherit;font-size:9.6px;font-weight:700;line-height:1.25;white-space:nowrap;cursor:pointer;direction:rtl;transition:color .2s ease,opacity .16s ease}
 html[dir="ltr"] .fars-cam-btn{direction:ltr}
-body.mode-light .fars-cam-btn{color:rgba(30,41,59,0.76)}
-.fars-cam-btn.active{color:#0b1320}
+body.mode-light .fars-cam-btn{color:#334155}
+.fars-cam-btn.active{color:#0f172a}
 body.mode-light .fars-cam-btn.active{color:#ffffff}
 .fars-map-rig{position:absolute;inset:0;z-index:2;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform-origin:50% 52%;transition:transform .54s var(--ease-snappy);will-change:transform;pointer-events:none}
 .fars-map-stage.cam-2d .fars-map-rig{transform:translate3d(0,4px,0) rotateX(0deg) rotateZ(0deg) scale3d(0.985,0.985,1)}
@@ -3846,7 +3849,7 @@ function syncFarsCamUI() {
   });
 }
 
-const FarsFrontEngine = (() => {
+var FarsFrontEngine = (() => {
   const FG_W = 48, FG_H = 42, FG_N = FG_W * FG_H;
   const MAX_C = 24, MAX_WP = 40, WP_TRAIL = 5;
   const DEG = Math.PI / 180, RAD = 180 / Math.PI;
@@ -4718,28 +4721,36 @@ const FarsFrontEngine = (() => {
 
   return {
     refreshUI() {
-      bindControlsOnce();
-      syncFarsCamUI();
-      updatePlayBtnUI();
-      lastTimeStr = ""; lastFrontStr = ""; lastHintStr = ""; lastPillVal = "";
-      lastSpdStr = ""; lastGstStr = ""; lastDirStr = "";
-      lastDotTints.fill("");
-      daysSig = "";
-      buildTrackAndDays();
-      drawFrontFrame(0);
-      syncLoop();
+      try {
+        bindControlsOnce();
+        syncFarsCamUI();
+        updatePlayBtnUI();
+        lastTimeStr = ""; lastFrontStr = ""; lastHintStr = ""; lastPillVal = "";
+        lastSpdStr = ""; lastGstStr = ""; lastDirStr = "";
+        lastDotTints.fill("");
+        daysSig = "";
+        buildTrackAndDays();
+        drawFrontFrame(0);
+        syncLoop();
+      } catch {}
     },
     onThemeChange() {
-      trackSig = "";
-      lastDotTints.fill("");
-      buildTrackAndDays();
-      drawFrontFrame(0);
+      try {
+        trackSig = "";
+        lastDotTints.fill("");
+        buildTrackAndDays();
+        drawFrontFrame(0);
+      } catch {}
     },
     onResize() {
-      gridSig = "";
-      drawFrontFrame(0);
+      try {
+        gridSig = "";
+        drawFrontFrame(0);
+      } catch {}
     },
-    syncLoop,
+    syncLoop() {
+      try { syncLoop(); } catch {}
+    },
     isForecastActive() { return playing || tlFloat > 0.06; },
     getCityState(cityId) {
       if (!appData || !Array.isArray(appData.cities)) return null;
@@ -4751,117 +4762,119 @@ const FarsFrontEngine = (() => {
 })();
 
 function renderFarsCitiesCard() {
-  const stage = document.getElementById("fars-map-stage");
-  const ptsEl = document.getElementById("fars-map-pts");
-  const pillEl = document.getElementById("fars-map-pill");
-  if (!stage || !ptsEl || !pillEl || !appData || !Array.isArray(appData.cities)) return;
-  syncFarsCamUI();
-  drawFarsReliefBase(false);
+  try {
+    const stage = document.getElementById("fars-map-stage");
+    const ptsEl = document.getElementById("fars-map-pts");
+    const pillEl = document.getElementById("fars-map-pill");
+    if (!stage || !ptsEl || !pillEl || !appData || !Array.isArray(appData.cities)) return;
+    syncFarsCamUI();
+    drawFarsReliefBase(false);
 
-  if (stage.dataset.npBound !== "1") {
-    stage.dataset.npBound = "1";
-    stage.addEventListener("click", (e) => {
-      if (!appData || !Array.isArray(appData.cities)) return;
-      if (!e || (e.clientX === 0 && e.clientY === 0)) return;
-      if (e.target && e.target.closest && e.target.closest(".fars-cam-seg")) return;
-      const btns = ptsEl.querySelectorAll(".fars-map-pt");
-      let bestId = "", bestD = 30;
-      btns.forEach((b) => {
-        const r = b.getBoundingClientRect ? b.getBoundingClientRect() : null;
-        if (!r || !r.width) return;
-        const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
-        const d = Math.hypot(cx - e.clientX, cy - e.clientY);
-        if (d < bestD) { bestD = d; bestId = b.dataset.id || ""; }
+    if (stage.dataset.npBound !== "1") {
+      stage.dataset.npBound = "1";
+      stage.addEventListener("click", (e) => {
+        if (!appData || !Array.isArray(appData.cities)) return;
+        if (!e || (e.clientX === 0 && e.clientY === 0)) return;
+        if (e.target && e.target.closest && e.target.closest(".fars-cam-seg")) return;
+        const btns = ptsEl.querySelectorAll(".fars-map-pt");
+        let bestId = "", bestD = 30;
+        btns.forEach((b) => {
+          const r = b.getBoundingClientRect ? b.getBoundingClientRect() : null;
+          if (!r || !r.width) return;
+          const cx = r.left + r.width * 0.5, cy = r.top + r.height * 0.5;
+          const d = Math.hypot(cx - e.clientX, cy - e.clientY);
+          if (d < bestD) { bestD = d; bestId = b.dataset.id || ""; }
+        });
+        if (bestId && bestId !== selectedCityId) {
+          triggerHaptic("select");
+          renderCity(bestId);
+        }
       });
-      if (bestId && bestId !== selectedCityId) {
-        triggerHaptic("select");
-        renderCity(bestId);
-      }
-    });
-  }
+    }
 
-  const W = stage.clientWidth || 320;
-  const H = stage.clientHeight || 308;
-  const isLight = document.body.classList.contains("mode-light");
-  const ptsSig = W + "x" + H + "|" + cityMetricMode + "|" + lang + "|" + (isLight ? "L" : "D") + "|" + (appData.ts || 0) + "|" + appData.cities.length;
-  let selPos = null, selCity = null;
+    const W = stage.clientWidth || 320;
+    const H = stage.clientHeight || 308;
+    const isLight = document.body.classList.contains("mode-light");
+    const ptsSig = W + "x" + H + "|" + cityMetricMode + "|" + lang + "|" + (isLight ? "L" : "D") + "|" + (appData.ts || 0) + "|" + appData.cities.length;
+    let selPos = null, selCity = null;
 
-  if (lastFarsPtsSig === ptsSig && ptsEl.childElementCount === appData.cities.length) {
-    const btns = ptsEl.querySelectorAll(".fars-map-pt");
-    appData.cities.forEach((c, idx) => {
-      const isSel = c.id === selectedCityId;
-      if (isSel) { selPos = projectFarsLL(c.lat, c.lon, W, H); selCity = c; }
-      const btn = btns[idx];
-      if (!btn) return;
-      btn.classList.toggle("active", isSel);
-      const dot = btn.querySelector(".fars-map-dot");
-      if (dot) dot.style.background = isSel ? "" : cityDotTint(c);
-    });
-  } else {
-    lastFarsPtsSig = ptsSig;
-    const frag = document.createDocumentFragment();
-    appData.cities.forEach((c) => {
-      const pos = projectFarsLL(c.lat, c.lon, W, H);
-      const isSel = c.id === selectedCityId;
-      const lbl = lang === "en" ? c.en : c.name;
-      const valText = cityMetricLabel(c);
-      if (isSel) { selPos = pos; selCity = c; }
+    if (lastFarsPtsSig === ptsSig && ptsEl.childElementCount === appData.cities.length) {
+      const btns = ptsEl.querySelectorAll(".fars-map-pt");
+      appData.cities.forEach((c, idx) => {
+        const isSel = c.id === selectedCityId;
+        if (isSel) { selPos = projectFarsLL(c.lat, c.lon, W, H); selCity = c; }
+        const btn = btns[idx];
+        if (!btn) return;
+        btn.classList.toggle("active", isSel);
+        const dot = btn.querySelector(".fars-map-dot");
+        if (dot) dot.style.background = isSel ? "" : cityDotTint(c);
+      });
+    } else {
+      lastFarsPtsSig = ptsSig;
+      const frag = document.createDocumentFragment();
+      appData.cities.forEach((c) => {
+        const pos = projectFarsLL(c.lat, c.lon, W, H);
+        const isSel = c.id === selectedCityId;
+        const lbl = lang === "en" ? c.en : c.name;
+        const valText = cityMetricLabel(c);
+        if (isSel) { selPos = pos; selCity = c; }
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "fars-map-pt" + (isSel ? " active" : "");
-      btn.dataset.id = c.id;
-      btn.style.left = ((pos.x / W) * 100).toFixed(2) + "%";
-      btn.style.top = ((pos.y / H) * 100).toFixed(2) + "%";
-      btn.setAttribute("aria-label", lbl + " " + valText);
-      btn.title = lbl + " • " + valText;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "fars-map-pt" + (isSel ? " active" : "");
+        btn.dataset.id = c.id;
+        btn.style.left = ((pos.x / W) * 100).toFixed(2) + "%";
+        btn.style.top = ((pos.y / H) * 100).toFixed(2) + "%";
+        btn.setAttribute("aria-label", lbl + " " + valText);
+        btn.title = lbl + " • " + valText;
 
-      const ring = document.createElement("span");
-      ring.className = "fars-map-ring";
-      ring.setAttribute("aria-hidden", "true");
-      btn.appendChild(ring);
+        const ring = document.createElement("span");
+        ring.className = "fars-map-ring";
+        ring.setAttribute("aria-hidden", "true");
+        btn.appendChild(ring);
 
-      const dot = document.createElement("span");
-      dot.className = "fars-map-dot";
-      if (!isSel) dot.style.background = cityDotTint(c);
-      btn.appendChild(dot);
+        const dot = document.createElement("span");
+        dot.className = "fars-map-dot";
+        if (!isSel) dot.style.background = cityDotTint(c);
+        btn.appendChild(dot);
 
-      btn.onclick = (e) => {
-        if (e && e.detail > 0 && stage.dataset.npBound === "1" && (e.clientX || e.clientY)) return;
-        if (e && e.stopPropagation) e.stopPropagation();
-        if (c.id === selectedCityId) return;
-        triggerHaptic("select");
-        renderCity(c.id);
-      };
-      frag.appendChild(btn);
-    });
+        btn.onclick = (e) => {
+          if (e && e.detail > 0 && stage.dataset.npBound === "1" && (e.clientX || e.clientY)) return;
+          if (e && e.stopPropagation) e.stopPropagation();
+          if (c.id === selectedCityId) return;
+          triggerHaptic("select");
+          renderCity(c.id);
+        };
+        frag.appendChild(btn);
+      });
 
-    ptsEl.textContent = "";
-    ptsEl.appendChild(frag);
-  }
+      ptsEl.textContent = "";
+      ptsEl.appendChild(frag);
+    }
 
-  if (selCity && selPos) {
-    const selName = lang === "en" ? selCity.en : selCity.name;
-    const selVal = cityMetricLabel(selCity);
-    pillEl.textContent = "";
-    const nSpan = document.createElement("span"); nSpan.textContent = selName;
-    const sep = document.createElement("span"); sep.style.opacity = "0.55"; sep.textContent = "•";
-    const vSpan = document.createElement("span"); vSpan.className = "t-ltr"; vSpan.id = "fars-map-pill-val"; vSpan.textContent = selVal;
-    pillEl.append(nSpan, sep, vSpan);
+    if (selCity && selPos) {
+      const selName = lang === "en" ? selCity.en : selCity.name;
+      const selVal = cityMetricLabel(selCity);
+      pillEl.textContent = "";
+      const nSpan = document.createElement("span"); nSpan.textContent = selName;
+      const sep = document.createElement("span"); sep.style.opacity = "0.55"; sep.textContent = "•";
+      const vSpan = document.createElement("span"); vSpan.className = "t-ltr"; vSpan.id = "fars-map-pill-val"; vSpan.textContent = selVal;
+      pillEl.append(nSpan, sep, vSpan);
 
-    const pw = pillEl.offsetWidth || 92;
-    const ph = pillEl.offsetHeight || 26;
-    const placeBelow = selPos.y < (ph + 44);
-    const px = Math.max(8, Math.min(W - pw - 8, selPos.x - pw * 0.5));
-    const py = placeBelow ? Math.min(H - ph - 36, selPos.y + 13) : Math.max(8, selPos.y - ph - 13);
-    pillEl.style.setProperty("--px", px.toFixed(1) + "px");
-    pillEl.style.setProperty("--py", py.toFixed(1) + "px");
-    pillEl.style.opacity = "1";
-  } else {
-    pillEl.style.opacity = "0";
-  }
+      const pw = pillEl.offsetWidth || 92;
+      const ph = pillEl.offsetHeight || 26;
+      const placeBelow = selPos.y < (ph + 44);
+      const px = Math.max(8, Math.min(W - pw - 8, selPos.x - pw * 0.5));
+      const py = placeBelow ? Math.min(H - ph - 36, selPos.y + 13) : Math.max(8, selPos.y - ph - 13);
+      pillEl.style.setProperty("--px", px.toFixed(1) + "px");
+      pillEl.style.setProperty("--py", py.toFixed(1) + "px");
+      pillEl.style.opacity = "1";
+    } else {
+      pillEl.style.opacity = "0";
+    }
 
-  FarsFrontEngine.refreshUI();
+    if (FarsFrontEngine) FarsFrontEngine.refreshUI();
+  } catch {}
 }
 
 document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", () => {
@@ -4877,7 +4890,7 @@ window.addEventListener("resize", () => {
   farsResizeTimer = setTimeout(() => {
     if (appData && activeTab === "today") {
       renderFarsCitiesCard();
-      FarsFrontEngine.onResize();
+      if (FarsFrontEngine) FarsFrontEngine.onResize();
     }
   }, 150);
 }, { passive: true });
