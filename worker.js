@@ -17,9 +17,19 @@ const CITIES = [
   { id: "sepidan", name: "سپیدان", en: "Sepidan", lat: 30.2606, lon: 51.9839, icao: "OISS", stationFa: "ایستگاه کوهستانی سپیدان", stationEn: "Sepidan Highland" },
 ];
 
+const CITY_ID_SET = new Set(CITIES.map((c) => c.id));
+const ALLOWED_ICAOS = new Set(["OISS", "OISF", "OISJ", "OISA", "OISD", "OISL", "OISR"]);
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const METAR_CACHE_TTL_SEC = 300;
+const FORECAST_CACHE_TTL_SEC = 600;
+const AQI_CACHE_TTL_SEC = 900;
 const HISTORY_TTL_MS = 6 * 60 * 60 * 1000;
+const HISTORY_CACHE_TTL_SEC = 21600;
+const MAX_POST_BYTES = 15360;
 const EDGE_CACHE_KEY = "https://cache.tatilifars.internal/weather-v22";
+const EDGE_FORECAST_KEY = "https://cache.tatilifars.internal/upstream-forecast-v1";
+const EDGE_AQI_KEY = "https://cache.tatilifars.internal/upstream-aqi-v1";
+const EDGE_METAR_KEY = "https://cache.tatilifars.internal/upstream-metar-v1";
 const KV_DATA_KEY = "miniapp_data_v22";
 const KV_NOTICE_KEY = "miniapp_notice_v1";
 const KV_USERS_KEY = "miniapp_users_v1";
@@ -36,15 +46,47 @@ let memNotice = null;
 let memUsersStats = null;
 let isolateReqCount = 0;
 
+function numOr(v, fallback = 0) {
+  const n = typeof v === "number" ? v : (v !== null && v !== undefined && v !== "" ? Number(v) : NaN);
+  return Number.isFinite(n) ? n : fallback;
+}
+function safeStr(v, fallback = "", maxLen = 120) {
+  return typeof v === "string" ? v.slice(0, maxLen) : fallback;
+}
+function safeInlineJson(val) {
+  return JSON.stringify(val)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+async function readJsonLimited(request, maxBytes = MAX_POST_BYTES) {
+  const cl = Number(request.headers.get("content-length") || "0");
+  if (Number.isFinite(cl) && cl > maxBytes) return { ok: false, tooLarge: true, data: null };
+  try {
+    const raw = await request.text();
+    if (raw.length > maxBytes) return { ok: false, tooLarge: true, data: null };
+    const byteLen = new TextEncoder().encode(raw).byteLength;
+    if (byteLen > maxBytes) return { ok: false, tooLarge: true, data: null };
+    const data = JSON.parse(raw);
+    return { ok: true, tooLarge: false, data: (data && typeof data === "object" && !Array.isArray(data)) ? data : null };
+  } catch {
+    return { ok: false, tooLarge: false, data: null };
+  }
+}
+
 function isValidWeatherPayload(data) {
-  return Boolean(
-    data &&
-    Array.isArray(data.cities) &&
-    data.cities.length === CITIES.length &&
-    Array.isArray(data.cities[0]?.hourly) &&
-    data.cities[0].hourly.length >= 12 &&
-    Array.isArray(data.cities[0]?.daily) &&
-    data.cities[0].daily.length >= 5
+  if (!data || !Array.isArray(data.cities) || data.cities.length !== CITIES.length) return false;
+  return data.cities.every((c) =>
+    c &&
+    typeof c.id === "string" &&
+    CITY_ID_SET.has(c.id) &&
+    Number.isFinite(c.temp) &&
+    Array.isArray(c.hourly) &&
+    c.hourly.length >= 12 &&
+    Array.isArray(c.daily) &&
+    c.daily.length >= 5
   );
 }
 
@@ -82,13 +124,14 @@ async function verifyBoundToken(secret, scope, fp, token) {
   return timingSafeEqual(sig, expected);
 }
 async function verifyTelegramInitData(initData, botToken) {
-  if (!initData || !botToken) return { valid: false, userId: null };
+  if (!initData || typeof initData !== "string" || initData.length > 4096 || !botToken) return { valid: false, userId: null };
   try {
     const params = new URLSearchParams(initData);
-    const hash = params.get("hash"), authDate = Number(params.get("auth_date") || "0");
-    if (!hash || !authDate || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 7200) return { valid: false, userId: null };
+    const hash = (params.get("hash") || "").trim().toLowerCase();
+    const authDate = Number(params.get("auth_date") || "0");
+    if (!/^[a-f0-9]{64}$/.test(hash) || !Number.isFinite(authDate) || authDate <= 0 || Math.abs(Math.floor(Date.now() / 1000) - authDate) > 7200) return { valid: false, userId: null };
     let userId = null;
-    try { const u = JSON.parse(params.get("user") || "{}"); if (u && u.id) userId = String(u.id); } catch {}
+    try { const u = JSON.parse(params.get("user") || "{}"); if (u && (typeof u.id === "number" || typeof u.id === "string")) userId = String(u.id).replace(/[^\d]/g, "").slice(0, 20) || null; } catch {}
     params.delete("hash");
     const dcs = [...params.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join("\n");
     const secretKey = await hmacSha256Raw("WebAppData", botToken);
@@ -173,15 +216,9 @@ async function clearAdminFails(env, key) {
 function securityHeaders(extra = {}) {
   return {
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), bluetooth=()",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "Content-Security-Policy":
-      "default-src 'self' https://telegram.org https://tapi.bale.ai https://fonts.googleapis.com https://fonts.gstatic.com; " +
-      "script-src 'self' 'unsafe-inline' https://telegram.org https://tapi.bale.ai; " +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; " +
-      "img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; " +
-      "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org https://web.bale.ai https://*.bale.ai https://*.ble.ir;",
     ...extra,
   };
 }
@@ -208,21 +245,57 @@ async function getAdminNotice(env) {
   memNotice = ""; return "";
 }
 async function setAdminNotice(env, text) {
-  const clean = String(text || "").replace(/[<>]/g, "").trim().slice(0, 180);
+  const clean = String(text || "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 180);
   memNotice = clean;
   if (env.BOT_KV) { try { if (clean) await env.BOT_KV.put(KV_NOTICE_KEY, clean); else await env.BOT_KV.delete(KV_NOTICE_KEY); } catch {} }
   return clean;
 }
 
-async function fetchLiveMetarMap() {
+async function cachedUpstreamJson(cacheKey, ttlSec, fetcher, ctx, bypassCache = false) {
+  if (!bypassCache && typeof caches !== "undefined" && caches.default) {
+    try {
+      const hit = await caches.default.match(cacheKey);
+      if (hit) {
+        const json = await hit.json();
+        if (json !== null && json !== undefined) return json;
+      }
+    } catch {}
+  }
+  const data = await fetcher();
+  if (data !== null && data !== undefined && typeof caches !== "undefined" && caches.default) {
+    const putTask = caches.default.put(
+      cacheKey,
+      new Response(JSON.stringify(data), {
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${ttlSec}` },
+      })
+    ).catch(() => {});
+    if (ctx?.waitUntil) ctx.waitUntil(putTask);
+  }
+  return data;
+}
+
+async function fetchLiveMetarMap(ctx, bypassCache = false) {
   const map = {};
   try {
-    const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", { headers: { "User-Agent": "TatiliFarsWeather/18.0" }, signal: AbortSignal.timeout(2600) });
-    if (!res.ok) return map;
-    const list = await res.json();
+    const list = await cachedUpstreamJson(
+      EDGE_METAR_KEY,
+      METAR_CACHE_TTL_SEC,
+      async () => {
+        const res = await fetch("https://aviationweather.gov/api/data/metar?ids=OISS,OISF,OISJ,OISA,OISD,OISL,OISR&format=json", {
+          headers: { "User-Agent": "TatiliFarsWeather/19.0", "Accept": "application/json" },
+          signal: AbortSignal.timeout(2600),
+        });
+        if (!res.ok) return null;
+        const raw = await res.json();
+        return Array.isArray(raw) ? raw : null;
+      },
+      ctx,
+      bypassCache
+    );
     if (!Array.isArray(list)) return map;
     for (const item of list) {
-      const wx = String(item.wxString || ""), raw = String(item.rawOb || "");
+      if (!item || typeof item !== "object" || typeof item.icaoId !== "string" || !ALLOWED_ICAOS.has(item.icaoId)) continue;
+      const wx = safeStr(item.wxString, "", 80), raw = safeStr(item.rawOb, "", 240);
       let overrideCode = null;
       if (/GR|GS/.test(wx) || /\b(GR|GS)\b/.test(raw)) overrideCode = 96;
       else if (/TS/.test(wx) || /\bTS/.test(raw)) overrideCode = 95;
@@ -232,7 +305,13 @@ async function fetchLiveMetarMap() {
       else if (/RA|SH/.test(wx) || /\b(-|\+)?(SH)?RA/.test(raw)) overrideCode = 61;
       else if (/FG|BR/.test(wx) || /\b(FG|BR)\b/.test(raw)) overrideCode = 45;
       else if (/DU|SA|HZ/.test(wx) || /\b(DU|SA|HZ)\b/.test(raw)) overrideCode = 48;
-      map[item.icaoId] = { temp: typeof item.temp === "number" ? Math.round(item.temp) : null, dewp: typeof item.dewp === "number" ? Math.round(item.dewp) : null, wspd: typeof item.wspd === "number" ? Math.round(item.wspd * 1.852) : null, altim: typeof item.altim === "number" ? Math.round(item.altim) : null, overrideCode };
+      map[item.icaoId] = {
+        temp: Number.isFinite(item.temp) ? Math.round(item.temp) : null,
+        dewp: Number.isFinite(item.dewp) ? Math.round(item.dewp) : null,
+        wspd: Number.isFinite(item.wspd) ? Math.round(item.wspd * 1.852) : null,
+        altim: Number.isFinite(item.altim) ? Math.round(item.altim) : null,
+        overrideCode,
+      };
     }
   } catch {}
   return map;
@@ -242,83 +321,161 @@ async function getCity30DayHistory(env, ctx, cityId) {
   const city = CITIES.find((c) => c.id === cityId) || CITIES[0];
   const cachedMem = memHistoryMap.get(city.id);
   if (cachedMem && Date.now() - cachedMem.ts < HISTORY_TTL_MS) return cachedMem.data;
+  const endDate = new Date(Date.now() - 86400000), startDate = new Date(endDate.getTime() - 29 * 86400000);
+  const fmtIso = (d) => d.toISOString().slice(0, 10);
+  const endIso = fmtIso(endDate);
+  const edgeHistKey = `https://cache.tatilifars.internal/hist30-v1-${city.id}-${endIso}`;
+  if (typeof caches !== "undefined" && caches.default) {
+    try {
+      const e = await caches.default.match(edgeHistKey);
+      if (e) {
+        const p = await e.json();
+        if (p && Array.isArray(p.days) && p.days.length > 0) {
+          if (memHistoryMap.size > 32) memHistoryMap.clear();
+          memHistoryMap.set(city.id, { ts: Date.now(), data: p });
+          return p;
+        }
+      }
+    } catch {}
+  }
   const kvKey = `hist30_v1_${city.id}`;
   if (env.BOT_KV) {
     try {
       const raw = await env.BOT_KV.get(kvKey);
-      if (raw) { const p = JSON.parse(raw); if (p && Date.now() - p.ts < HISTORY_TTL_MS) { memHistoryMap.set(city.id, p); return p.data; } }
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.data && Array.isArray(p.data.days) && Date.now() - numOr(p.ts, 0) < HISTORY_TTL_MS) {
+          if (memHistoryMap.size > 32) memHistoryMap.clear();
+          memHistoryMap.set(city.id, p);
+          return p.data;
+        }
+      }
     } catch {}
   }
-  const endDate = new Date(Date.now() - 86400000), startDate = new Date(endDate.getTime() - 29 * 86400000);
-  const fmtIso = (d) => d.toISOString().slice(0, 10);
-  const res = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${fmtIso(startDate)}&end_date=${fmtIso(endDate)}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FTehran`, { signal: AbortSignal.timeout(5500) });
+  const res = await fetch(`https://archive-api.open-meteo.com/v1/archive?latitude=${city.lat}&longitude=${city.lon}&start_date=${fmtIso(startDate)}&end_date=${endIso}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FTehran`, { signal: AbortSignal.timeout(5500) });
   if (!res.ok) throw new Error("Archive fetch failed");
-  const d = (await res.json()).daily || {};
-  const times = d.time || [], highs = d.temperature_2m_max || [], lows = d.temperature_2m_min || [], rains = d.precipitation_sum || [];
-  const validHighs = highs.filter((v) => typeof v === "number");
+  const rawJson = await res.json();
+  const d = (rawJson && typeof rawJson === "object" && rawJson.daily && typeof rawJson.daily === "object") ? rawJson.daily : {};
+  const times = Array.isArray(d.time) ? d.time : [];
+  const highs = Array.isArray(d.temperature_2m_max) ? d.temperature_2m_max : [];
+  const lows = Array.isArray(d.temperature_2m_min) ? d.temperature_2m_min : [];
+  const rains = Array.isArray(d.precipitation_sum) ? d.precipitation_sum : [];
+  if (!times.length) throw new Error("Archive empty");
+  const validHighs = highs.filter((v) => Number.isFinite(v));
   const usualHigh = validHighs.length ? Math.round(validHighs.reduce((a, b) => a + b, 0) / validHighs.length) : 15;
   const days = [];
   let totalRain = 0, warmest = { temp: -999, labelFa: "-", labelEn: "-" }, coolest = { temp: 999, labelFa: "-", labelEn: "-" };
+  const faShort = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "short", timeZone: "Asia/Tehran" });
+  const faFull = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" });
+  const enShort = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "Asia/Tehran" });
+  const enFull = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tehran" });
   for (let i = 0; i < times.length; i++) {
-    const dt = new Date(`${times[i]}T12:00:00Z`), hi = Math.round(highs[i] ?? usualHigh), lo = Math.round(lows[i] ?? hi - 8), pr = Number((rains[i] ?? 0).toFixed(1));
+    const iso = safeStr(times[i], "", 16);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) continue;
+    const dt = new Date(`${iso}T12:00:00Z`);
+    if (Number.isNaN(dt.getTime())) continue;
+    const hi = Math.round(numOr(highs[i], usualHigh)), lo = Math.round(numOr(lows[i], hi - 8)), pr = Number(Math.max(0, numOr(rains[i], 0)).toFixed(1));
     totalRain += pr;
-    const labelFa = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(dt);
-    const fullFa = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(dt);
-    const labelEn = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(dt);
-    const fullEn = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(dt);
+    const labelFa = faShort.format(dt), fullFa = faFull.format(dt), labelEn = enShort.format(dt), fullEn = enFull.format(dt);
     if (hi > warmest.temp) warmest = { temp: hi, labelFa, labelEn };
     if (lo < coolest.temp) coolest = { temp: lo, labelFa, labelEn };
-    days.push({ iso: times[i], labelFa, fullFa, labelEn, fullEn, hi, lo, usual: usualHigh, anom: Number((hi - usualHigh).toFixed(1)), pr });
+    days.push({ iso, labelFa, fullFa, labelEn, fullEn, hi, lo, usual: usualHigh, anom: Number((hi - usualHigh).toFixed(1)), pr });
   }
-  const avgAnom = days.length ? Number((days.slice(-7).reduce((acc, x) => acc + x.anom, 0) / Math.min(7, days.length)).toFixed(1)) : 0;
+  if (!days.length) throw new Error("Archive malformed");
+  const avgAnom = Number((days.slice(-7).reduce((acc, x) => acc + x.anom, 0) / Math.min(7, days.length)).toFixed(1));
   const payload = { cityId: city.id, cityFa: city.name, cityEn: city.en, usualHigh, avgAnom, totalRain: Number(totalRain.toFixed(1)), warmest, coolest, days };
   const rec = { ts: Date.now(), data: payload };
+  if (memHistoryMap.size > 32) memHistoryMap.clear();
   memHistoryMap.set(city.id, rec);
-  if (env.BOT_KV) { const task = env.BOT_KV.put(kvKey, JSON.stringify(rec), { expirationTtl: 21600 }).catch(() => {}); if (ctx?.waitUntil) ctx.waitUntil(task); }
+  const persistTasks = [];
+  if (typeof caches !== "undefined" && caches.default) {
+    persistTasks.push(caches.default.put(edgeHistKey, new Response(JSON.stringify(payload), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": `public, max-age=${HISTORY_CACHE_TTL_SEC}` } })).catch(() => {}));
+  }
+  if (env.BOT_KV) persistTasks.push(env.BOT_KV.put(kvKey, JSON.stringify(rec), { expirationTtl: HISTORY_CACHE_TTL_SEC }).catch(() => {}));
+  if (persistTasks.length) {
+    const all = Promise.all(persistTasks);
+    if (ctx?.waitUntil) ctx.waitUntil(all);
+  }
   return payload;
 }
 
-async function fetchFreshWeatherPayload() {
+async function fetchFreshWeatherPayload(ctx, forceRefresh = false) {
   const lats = CITIES.map((c) => c.lat).join(","), lons = CITIES.map((c) => c.lon).join(",");
-  const [wRes, aRes, metarMap] = await Promise.all([
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover,dew_point_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration,sunshine_duration&timezone=Asia%2FTehran&forecast_days=7`, { signal: AbortSignal.timeout(6500) }),
-    fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=us_aqi,european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide&timezone=Asia%2FTehran`, { signal: AbortSignal.timeout(5500) }).catch(() => null),
-    fetchLiveMetarMap(),
+  const [wRaw, aRaw, metarMap] = await Promise.all([
+    cachedUpstreamJson(
+      EDGE_FORECAST_KEY,
+      FORECAST_CACHE_TTL_SEC,
+      async () => {
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m,cloud_cover,dew_point_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration,sunshine_duration&timezone=Asia%2FTehran&forecast_days=7`, { signal: AbortSignal.timeout(6000) });
+        if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || json.error) throw new Error("Open-Meteo error payload");
+        return json;
+      },
+      ctx,
+      forceRefresh
+    ),
+    cachedUpstreamJson(
+      EDGE_AQI_KEY,
+      AQI_CACHE_TTL_SEC,
+      async () => {
+        const res = await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}&current=us_aqi,european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide&timezone=Asia%2FTehran`, { signal: AbortSignal.timeout(4500) });
+        if (!res.ok) return null;
+        return await res.json();
+      },
+      ctx,
+      forceRefresh
+    ).catch(() => null),
+    fetchLiveMetarMap(ctx, forceRefresh),
   ]);
-  if (!wRes || !wRes.ok) throw new Error(`Open-Meteo HTTP ${wRes ? wRes.status : "ERR"}`);
-  const wRaw = await wRes.json();
-  if (!wRaw || wRaw.error) throw new Error("Open-Meteo error payload");
   const wList = Array.isArray(wRaw) ? wRaw : [wRaw];
   if (wList.length !== CITIES.length || !Array.isArray(wList[0]?.hourly?.time) || !Array.isArray(wList[0]?.daily?.time)) {
     throw new Error("Incomplete Open-Meteo payload");
   }
-  let aList = [];
-  if (aRes && aRes.ok) {
-    try { const aRaw = await aRes.json(); aList = Array.isArray(aRaw) ? aRaw : [aRaw]; } catch {}
-  }
+  const aList = aRaw ? (Array.isArray(aRaw) ? aRaw : [aRaw]) : [];
 
-  const nowHourIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).format(new Date()).replace(" ", "T").replace("T24", "T00").slice(0, 13);
+  const nowDate = new Date();
+  const nowHourIso = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tehran", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).format(nowDate).replace(" ", "T").replace("T24", "T00").slice(0, 13);
+  const faDayFmt = new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", timeZone: "Asia/Tehran" });
+  const enDayFmt = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Tehran" });
 
   const citiesData = CITIES.map((c, idx) => {
-    const w = wList[idx] || {}, a = aList[idx] || {}, cur = w.current || {}, aCur = a.current || {}, daily = w.daily || {}, hourly = w.hourly || {}, metar = metarMap[c.icao] || {};
+    const w = wList[idx] && typeof wList[idx] === "object" ? wList[idx] : {};
+    const a = aList[idx] && typeof aList[idx] === "object" ? aList[idx] : {};
+    const cur = w.current && typeof w.current === "object" ? w.current : {};
+    const aCur = a.current && typeof a.current === "object" ? a.current : {};
+    const daily = w.daily && typeof w.daily === "object" ? w.daily : {};
+    const hourly = w.hourly && typeof w.hourly === "object" ? w.hourly : {};
+    const metar = metarMap[c.icao] || {};
+    const hTimes = Array.isArray(hourly.time) ? hourly.time : [];
+    const dTimes = Array.isArray(daily.time) ? daily.time : [];
     let startIdx = 0;
-    if (Array.isArray(hourly.time)) { const f = hourly.time.findIndex((t) => t.startsWith(nowHourIso)); if (f >= 0) startIdx = f; }
+    if (hTimes.length) { const f = hTimes.findIndex((t) => typeof t === "string" && t.startsWith(nowHourIso)); if (f >= 0) startIdx = f; }
     const nextHours = [];
-    for (let i = startIdx; i < Math.min(startIdx + 24, (hourly.time || []).length); i++) {
-      let hCode = hourly.weather_code?.[i] ?? 0;
-      const hPrecip = Number((hourly.precipitation?.[i] ?? 0).toFixed(1)), hPop = hourly.precipitation_probability?.[i] ?? 0;
+    for (let i = startIdx; i < Math.min(startIdx + 24, hTimes.length); i++) {
+      let hCode = Math.round(numOr(hourly.weather_code?.[i], 0));
+      const hPrecip = Number(Math.max(0, numOr(hourly.precipitation?.[i], 0)).toFixed(1));
+      const hPop = Math.max(0, Math.min(100, Math.round(numOr(hourly.precipitation_probability?.[i], 0))));
       if (hCode <= 3 && (hPrecip > 0.05 || hPop >= 75)) hCode = 61;
-      const hWind = Math.round(hourly.wind_speed_10m?.[i] ?? 0), hGust = Math.round(hourly.wind_gusts_10m?.[i] ?? hWind);
+      const hWind = Math.max(0, Math.round(numOr(hourly.wind_speed_10m?.[i], 0)));
+      const hGust = Math.max(hWind, Math.round(numOr(hourly.wind_gusts_10m?.[i], hWind)));
       const stormRisk = [95, 96, 99].includes(hCode) ? 85 : Math.min(80, Math.round((hPop * 0.45) + (hGust > 35 ? 25 : 0)));
+      const hTmp = Math.round(numOr(hourly.temperature_2m?.[i], 0));
+      const hDayRaw = hourly.is_day?.[i];
       nextHours.push({
-        t: (hourly.time[i] || "").slice(11, 16), tmp: Math.round(hourly.temperature_2m?.[i] ?? 0),
-        fl: Math.round(hourly.apparent_temperature?.[i] ?? hourly.temperature_2m?.[i] ?? 0),
-        hum: Math.round(hourly.relative_humidity_2m?.[i] ?? 40), cld: Math.round(hourly.cloud_cover?.[i] ?? 0),
-        c: hCode, p: hPop, mm: hPrecip, w: hWind, g: hGust, sr: stormRisk, d: hourly.is_day?.[i] ?? 1,
+        t: safeStr(hTimes[i], "", 24).slice(11, 16) || "00:00",
+        tmp: hTmp,
+        fl: Math.round(numOr(hourly.apparent_temperature?.[i], hTmp)),
+        hum: Math.max(0, Math.min(100, Math.round(numOr(hourly.relative_humidity_2m?.[i], 40)))),
+        cld: Math.max(0, Math.min(100, Math.round(numOr(hourly.cloud_cover?.[i], 0)))),
+        c: hCode, p: hPop, mm: hPrecip, w: hWind, g: hGust, sr: stormRisk,
+        d: (hDayRaw === 0 || hDayRaw === 1) ? hDayRaw : 1,
       });
     }
-    let liveCode = cur.weather_code ?? 0;
-    const curRain = (cur.rain ?? 0) + (cur.showers ?? 0) + (cur.precipitation ?? 0), curSnow = cur.snowfall ?? 0, nowPop = nextHours[0]?.p ?? 0, nowHP = hourly.precipitation?.[startIdx] ?? 0;
+    let liveCode = Math.round(numOr(cur.weather_code, 0));
+    const curRain = Math.max(0, numOr(cur.rain, 0)) + Math.max(0, numOr(cur.showers, 0)) + Math.max(0, numOr(cur.precipitation, 0));
+    const curSnow = Math.max(0, numOr(cur.snowfall, 0));
+    const nowPop = nextHours[0]?.p ?? 0, nowHP = Math.max(0, numOr(hourly.precipitation?.[startIdx], 0));
     if (metar.overrideCode !== null && metar.overrideCode !== undefined) liveCode = metar.overrideCode;
     else if (curSnow > 0 && curRain > 0) liveCode = 66;
     else if (curSnow > 0) liveCode = 71;
@@ -328,51 +485,69 @@ async function fetchFreshWeatherPayload() {
     if (nextHours[0]) nextHours[0].c = liveCode;
 
     const nextDays = [];
-    for (let d = 0; d < Math.min(7, (daily.time || []).length); d++) {
-      const dateObj = new Date(`${daily.time[d]}T12:00:00Z`);
+    for (let d = 0; d < Math.min(7, dTimes.length); d++) {
+      const dStr = safeStr(dTimes[d], "", 16);
+      const dateObj = new Date(`${dStr}T12:00:00Z`);
+      const validDt = !Number.isNaN(dateObj.getTime());
       nextDays.push({
-        dayFa: d === 0 ? "امروز" : d === 1 ? "فردا" : new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", timeZone: "Asia/Tehran" }).format(dateObj),
-        dayEn: d === 0 ? "Today" : d === 1 ? "Tomorrow" : new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "Asia/Tehran" }).format(dateObj),
-        c: daily.weather_code?.[d] ?? 0, min: Math.round(daily.temperature_2m_min?.[d] ?? 0), max: Math.round(daily.temperature_2m_max?.[d] ?? 0),
-        p: daily.precipitation_probability_max?.[d] ?? 0, mm: Number((daily.precipitation_sum?.[d] ?? 0).toFixed(1)),
-        rh: Math.round(daily.precipitation_hours?.[d] ?? 0),
-        w: Math.round(daily.wind_speed_10m_max?.[d] ?? 0), g: Math.round(daily.wind_gusts_10m_max?.[d] ?? 0),
-        sr: (daily.sunrise?.[d] || "").slice(11, 16) || "06:45", ss: (daily.sunset?.[d] || "").slice(11, 16) || "17:05",
-        dl: Math.round(daily.daylight_duration?.[d] ?? 36600), sn: Math.round(daily.sunshine_duration?.[d] ?? 24000),
+        dayFa: d === 0 ? "امروز" : d === 1 ? "فردا" : (validDt ? faDayFmt.format(dateObj) : dStr),
+        dayEn: d === 0 ? "Today" : d === 1 ? "Tomorrow" : (validDt ? enDayFmt.format(dateObj) : dStr),
+        c: Math.round(numOr(daily.weather_code?.[d], 0)),
+        min: Math.round(numOr(daily.temperature_2m_min?.[d], 0)),
+        max: Math.round(numOr(daily.temperature_2m_max?.[d], 0)),
+        p: Math.max(0, Math.min(100, Math.round(numOr(daily.precipitation_probability_max?.[d], 0)))),
+        mm: Number(Math.max(0, numOr(daily.precipitation_sum?.[d], 0)).toFixed(1)),
+        rh: Math.max(0, Math.round(numOr(daily.precipitation_hours?.[d], 0))),
+        w: Math.max(0, Math.round(numOr(daily.wind_speed_10m_max?.[d], 0))),
+        g: Math.max(0, Math.round(numOr(daily.wind_gusts_10m_max?.[d], 0))),
+        sr: safeStr(daily.sunrise?.[d], "", 24).slice(11, 16) || "06:45",
+        ss: safeStr(daily.sunset?.[d], "", 24).slice(11, 16) || "17:05",
+        dl: Math.max(0, Math.round(numOr(daily.daylight_duration?.[d], 36600))),
+        sn: Math.max(0, Math.round(numOr(daily.sunshine_duration?.[d], 24000))),
       });
     }
     const isAirportCity = ["shiraz", "fasa", "jahrom", "abadeh", "darab", "lar", "lamerd"].includes(c.id);
-    const hasMetarTemp = isAirportCity && typeof metar.temp === "number";
-    const finalTemp = hasMetarTemp ? metar.temp : Math.round(cur.temperature_2m ?? 0);
-    const dewPoint = typeof metar.dewp === "number" && isAirportCity ? metar.dewp : Math.round(hourly.dew_point_2m?.[startIdx] ?? (finalTemp - (100 - (cur.relative_humidity_2m ?? 40)) / 5));
+    const hasMetarTemp = isAirportCity && Number.isFinite(metar.temp);
+    const modelTemp = Math.round(numOr(cur.temperature_2m, 0));
+    const finalTemp = hasMetarTemp ? metar.temp : modelTemp;
+    const curHum = Math.max(0, Math.min(100, Math.round(numOr(cur.relative_humidity_2m, 40))));
+    const dewPoint = Number.isFinite(metar.dewp) && isAirportCity
+      ? metar.dewp
+      : Math.round(numOr(hourly.dew_point_2m?.[startIdx], finalTemp - (100 - curHum) / 5));
     const avgWeekMax = Math.round(nextDays.reduce((s, x) => s + x.max, 0) / Math.max(1, nextDays.length));
-    const vsUsual = (daily.temperature_2m_max?.[0] ?? finalTemp) - avgWeekMax;
+    const vsUsual = numOr(daily.temperature_2m_max?.[0], finalTemp) - avgWeekMax;
 
     return {
       id: c.id, name: c.name, en: c.en, lat: c.lat, lon: c.lon, icao: c.icao, stationFa: c.stationFa, stationEn: c.stationEn,
-      metarLive: hasMetarTemp, modelTemp: Math.round(cur.temperature_2m ?? finalTemp),
-      temp: finalTemp, feels: Math.round(cur.apparent_temperature ?? finalTemp), hum: Math.round(cur.relative_humidity_2m ?? 0), dew: dewPoint,
-      press: Math.round((isAirportCity && metar.altim) ? metar.altim : (cur.pressure_msl ?? 1015)),
-      cloud: Math.round(cur.cloud_cover ?? 0), precip: Number((cur.precipitation ?? nowHP ?? 0).toFixed(1)),
-      pop: Math.max(nowPop, daily.precipitation_probability_max?.[0] ?? 0),
-      wind: Math.round((isAirportCity && typeof metar.wspd === "number") ? metar.wspd : (cur.wind_speed_10m ?? 0)),
-      gust: Math.round(cur.wind_gusts_10m ?? cur.wind_speed_10m ?? 0), wdir: Math.round(cur.wind_direction_10m ?? 0),
+      metarLive: hasMetarTemp, modelTemp,
+      temp: finalTemp, feels: Math.round(numOr(cur.apparent_temperature, finalTemp)), hum: curHum, dew: dewPoint,
+      press: Math.round((isAirportCity && Number.isFinite(metar.altim) && metar.altim > 0) ? metar.altim : numOr(cur.pressure_msl, 1015)),
+      cloud: Math.max(0, Math.min(100, Math.round(numOr(cur.cloud_cover, 0)))),
+      precip: Number(Math.max(0, numOr(cur.precipitation, nowHP)).toFixed(1)),
+      pop: Math.max(nowPop, Math.max(0, Math.min(100, Math.round(numOr(daily.precipitation_probability_max?.[0], 0))))),
+      wind: Math.max(0, Math.round((isAirportCity && Number.isFinite(metar.wspd)) ? metar.wspd : numOr(cur.wind_speed_10m, 0))),
+      gust: Math.max(0, Math.round(numOr(cur.wind_gusts_10m, numOr(cur.wind_speed_10m, 0)))),
+      wdir: ((Math.round(numOr(cur.wind_direction_10m, 0)) % 360) + 360) % 360,
       stormRisk: nextHours[0]?.sr ?? 0, vsUsual: Math.round(vsUsual),
-      sr: (daily.sunrise?.[0] || "").slice(11, 16) || "06:45", ss: (daily.sunset?.[0] || "").slice(11, 16) || "17:05",
-      daylightSec: Math.round(daily.daylight_duration?.[0] ?? 36600), sunshineSec: Math.round(daily.sunshine_duration?.[0] ?? 24000),
-      day: cur.is_day ?? 1, code: liveCode, min: Math.round(daily.temperature_2m_min?.[0] ?? 0), max: Math.round(daily.temperature_2m_max?.[0] ?? 0),
-      aqi: Math.round(aCur.us_aqi ?? 45), euAqi: Math.round(aCur.european_aqi ?? 35),
-      pm25: Number((aCur.pm2_5 ?? 12).toFixed(1)), pm10: Number((aCur.pm10 ?? 18).toFixed(1)),
-      o3: Math.round(aCur.ozone ?? 42), no2: Math.round(aCur.nitrogen_dioxide ?? 14), so2: Number((aCur.sulphur_dioxide ?? 2.1).toFixed(1)), co: Math.round(aCur.carbon_monoxide ?? 210),
+      sr: safeStr(daily.sunrise?.[0], "", 24).slice(11, 16) || "06:45",
+      ss: safeStr(daily.sunset?.[0], "", 24).slice(11, 16) || "17:05",
+      daylightSec: Math.max(0, Math.round(numOr(daily.daylight_duration?.[0], 36600))),
+      sunshineSec: Math.max(0, Math.round(numOr(daily.sunshine_duration?.[0], 24000))),
+      day: (cur.is_day === 0 || cur.is_day === 1) ? cur.is_day : 1,
+      code: liveCode, min: Math.round(numOr(daily.temperature_2m_min?.[0], 0)), max: Math.round(numOr(daily.temperature_2m_max?.[0], 0)),
+      aqi: Math.max(0, Math.round(numOr(aCur.us_aqi, 45))), euAqi: Math.max(0, Math.round(numOr(aCur.european_aqi, 35))),
+      pm25: Number(Math.max(0, numOr(aCur.pm2_5, 12)).toFixed(1)), pm10: Number(Math.max(0, numOr(aCur.pm10, 18)).toFixed(1)),
+      o3: Math.max(0, Math.round(numOr(aCur.ozone, 42))), no2: Math.max(0, Math.round(numOr(aCur.nitrogen_dioxide, 14))),
+      so2: Number(Math.max(0, numOr(aCur.sulphur_dioxide, 2.1)).toFixed(1)), co: Math.max(0, Math.round(numOr(aCur.carbon_monoxide, 210))),
       hourly: nextHours, daily: nextDays,
     };
   });
   const payload = {
     ts: Date.now(),
-    updatedAtFa: new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(new Date()),
-    updatedAtEn: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(new Date()),
-    dateFa: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(new Date()),
-    dateEn: new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(new Date()),
+    updatedAtFa: new Intl.DateTimeFormat("fa-IR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(nowDate),
+    updatedAtEn: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(nowDate),
+    dateFa: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tehran" }).format(nowDate),
+    dateEn: new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Tehran" }).format(nowDate),
     cities: citiesData,
   };
   if (!isValidWeatherPayload(payload)) throw new Error("Invalid assembled payload");
@@ -383,25 +558,31 @@ async function getWeatherAndAqiPayload(env, ctx, forceRefresh = false) {
   let staleCache = isValidWeatherPayload(memWeatherCache?.data) ? memWeatherCache.data : null;
   if (!forceRefresh && staleCache && Date.now() - memWeatherCache.ts < CACHE_TTL_MS) return { data: staleCache, source: "RAM", stale: false };
   if (!forceRefresh) {
-    try { const e = await caches.default.match(EDGE_CACHE_KEY); if (e) { const p = await e.json(); if (isValidWeatherPayload(p?.data)) { staleCache = p.data; if (Date.now() - p.ts < CACHE_TTL_MS) { memWeatherCache = p; return { data: p.data, source: "Edge", stale: false }; } } } } catch {}
-    if (env.BOT_KV) { try { const c = await env.BOT_KV.get(KV_DATA_KEY); if (c) { const p = JSON.parse(c); if (isValidWeatherPayload(p?.data)) { staleCache = p.data; if (Date.now() - p.ts < CACHE_TTL_MS) { memWeatherCache = p; return { data: p.data, source: "KV", stale: false }; } } } } catch {} }
+    if (typeof caches !== "undefined" && caches.default) {
+      try { const e = await caches.default.match(EDGE_CACHE_KEY); if (e) { const p = await e.json(); if (isValidWeatherPayload(p?.data)) { staleCache = p.data; if (Date.now() - numOr(p.ts, 0) < CACHE_TTL_MS) { memWeatherCache = p; return { data: p.data, source: "Edge", stale: false }; } } } } catch {}
+    }
+    if (env.BOT_KV) { try { const c = await env.BOT_KV.get(KV_DATA_KEY); if (c) { const p = JSON.parse(c); if (isValidWeatherPayload(p?.data)) { staleCache = p.data; if (Date.now() - numOr(p.ts, 0) < CACHE_TTL_MS) { memWeatherCache = p; return { data: p.data, source: "KV", stale: false }; } } } } catch {} }
   }
   try {
-    if (!inFlightWeather || forceRefresh) inFlightWeather = fetchFreshWeatherPayload().finally(() => { inFlightWeather = null; });
+    if (!inFlightWeather || forceRefresh) inFlightWeather = fetchFreshWeatherPayload(ctx, forceRefresh).finally(() => { inFlightWeather = null; });
     const payload = await inFlightWeather, record = { ts: Date.now(), data: payload };
     memWeatherCache = record;
     const persistTask = (async () => {
-      try { await caches.default.put(EDGE_CACHE_KEY, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=900" } })); } catch {}
+      if (typeof caches !== "undefined" && caches.default) {
+        try { await caches.default.put(EDGE_CACHE_KEY, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=900" } })); } catch {}
+      }
       if (env.BOT_KV) { try { await env.BOT_KV.put(KV_DATA_KEY, JSON.stringify(record), { expirationTtl: 86400 }); } catch {} }
     })();
     if (ctx?.waitUntil) ctx.waitUntil(persistTask); else await persistTask;
     return { data: payload, source: "Live", stale: false };
   } catch (err) { if (staleCache) return { data: staleCache, source: "Stale", stale: true }; throw err; }
 }
-function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, isStale) {
+function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, isStale, isTgClient = false) {
   const sdkScript = isBaleClient
     ? `<script async src="https://tapi.bale.ai/js/bale-web-app.js" onload="initHostApp()"></script>`
-    : `<script async src="https://telegram.org/js/telegram-web-app.js" onload="initHostApp()"></script><script async src="https://tapi.bale.ai/js/bale-web-app.js" onload="initHostApp()"></script>`;
+    : isTgClient
+      ? `<script async src="https://telegram.org/js/telegram-web-app.js" onload="initHostApp()"></script>`
+      : `<script async src="https://telegram.org/js/telegram-web-app.js" onload="initHostApp()"></script><script async src="https://tapi.bale.ai/js/bale-web-app.js" onload="initHostApp()"></script>`;
 
   return `<!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -412,10 +593,15 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <title>هواشناسی زنده فارس | TatiliFars</title>
 <link rel="manifest" href="/manifest.json"/>
 ${sdkScript}
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
+  --app-vh:100dvh;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
   --bg1:#0d3d85;--bg2:#1e60b8;--bg3:#4f94db;--card:rgba(12,24,46,0.52);--card-glass:rgba(10,20,40,0.74);--card-border:rgba(255,255,255,0.16);
   --tile-bg:rgba(255,255,255,0.11);--fg:#ffffff;--muted:rgba(255,255,255,0.78);--accent:#93c5fd;--accent-fg:#0b1320;
   --pill-bg:rgba(15,28,52,0.86);--pill-fg:#cbd5e1;--pill-active-bg:#93c5fd;--pill-active-fg:#0b1320;
@@ -423,7 +609,8 @@ ${sdkScript}
   --ease-snappy:cubic-bezier(0.22,1,0.36,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-body{font-family:'Vazirmatn',system-ui,-apple-system,Tahoma,sans-serif;color:var(--fg);min-height:100vh;overflow-x:hidden;position:relative;background:linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);transition:background .6s ease,color .28s ease}
+html{min-height:100%;overscroll-behavior-y:none}
+body{font-family:'Vazirmatn',system-ui,-apple-system,Tahoma,sans-serif;color:var(--fg);min-height:100vh;min-height:100svh;min-height:100dvh;min-height:var(--app-vh,100dvh);overflow-x:hidden;position:relative;background:linear-gradient(175deg,var(--bg1) 0%,var(--bg2) 52%,var(--bg3) 100%);transition:background .6s ease,color .28s ease}
 body.theme-clear-day{--bg1:#0c3b82;--bg2:#1d5db3;--bg3:#5296db}
 body.theme-clear-night{--bg1:#040812;--bg2:#0b1529;--bg3:#162642}
 body.theme-partly-day{--bg1:#184378;--bg2:#3367a0;--bg3:#6b95c2}
@@ -478,7 +665,7 @@ body.wx-snow .m-card::before{
 .compact-header{
   position:fixed;top:0;left:0;right:0;z-index:30;
   display:flex;align-items:center;justify-content:center;gap:10px;
-  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 18px;
+  padding:calc(10px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) 18px calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));
   background:linear-gradient(180deg,var(--bg1) 0%,rgba(0,0,0,0) 100%);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
   -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
@@ -489,7 +676,7 @@ body.wx-snow .m-card::before{
 .compact-header.show{opacity:1;transform:translate3d(0,0,0)}
 .ch-temp{font-size:30px;font-weight:800;letter-spacing:-0.8px}.ch-cond,.ch-city{font-size:14px;font-weight:600;opacity:0.88}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(134px + env(safe-area-inset-bottom,0px));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(12px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) calc(134px + var(--safe-bottom,env(safe-area-inset-bottom,0px))) calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
 /* مخفی شدن کامل صفحه اصلی هنگام باز بودن گذر زمان تا دمای دوتایی و تداخل لایه پیش نیاید */
 body.scrubbing{overflow:hidden;overscroll-behavior:none}
 body.scrubbing .app,body.scrubbing .bottom-dock{opacity:0;visibility:hidden;transform:translate3d(0,44px,0);pointer-events:none;transition:opacity .18s var(--ease-snappy),transform .24s var(--ease-snappy),visibility 0s linear .18s}
@@ -527,8 +714,8 @@ body.scrubbing .compact-header{opacity:0 !important;visibility:hidden !important
 .action-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
 
 .scrub-overlay{
-  position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:space-between;
-  padding:calc(32px + env(safe-area-inset-top,0px)) 20px calc(32px + env(safe-area-inset-bottom,0px));
+  position:fixed;inset:0;height:100vh;height:100svh;height:100dvh;height:var(--app-vh,100dvh);z-index:55;display:none;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:calc(32px + var(--safe-top,env(safe-area-inset-top,0px))) calc(20px + var(--safe-right,env(safe-area-inset-right,0px))) calc(32px + var(--safe-bottom,env(safe-area-inset-bottom,0px))) calc(20px + var(--safe-left,env(safe-area-inset-left,0px)));
   background:linear-gradient(180deg,rgba(0,0,0,0.16) 0%,rgba(0,0,0,0.04) 45%,rgba(0,0,0,0.44) 100%);
   touch-action:none;overscroll-behavior:none;
 }
@@ -551,7 +738,7 @@ body.mode-light .scrub-track-wrap{background:rgba(24,20,22,0.14)}
 .scrub-close-btn{background:var(--accent);color:var(--accent-fg);border:none;border-radius:999px;padding:9px 24px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:transform .16s var(--ease-snappy)}
 .scrub-close-btn:active{transform:scale(0.96)}
 @media (max-height:680px){
-  .scrub-overlay{padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .scrub-overlay{padding:calc(20px + var(--safe-top,env(safe-area-inset-top,0px))) 16px calc(20px + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
   .scrub-big-t{font-size:clamp(68px,22vw,98px)}
   .scrub-bottom{gap:9px;padding:12px 14px}
 }
@@ -694,8 +881,10 @@ body.mode-light .ev-badge.is-soon{color:#92400e;background:rgba(245,158,11,0.16)
 .radar-modal-tabs{margin-bottom:10px}
 .radar-modal-legend{margin-top:10px}
 @media (prefers-reduced-motion:reduce){.radar-live-dot,.moon-halo{animation:none !important}#tab-astro.active>*{animation:none !important}.radar-tab-thumb,.astro-progress-fill,.moon-meter-fill{transition:none !important}}
+.m-card,.g-tile,.act-card,.astro-hero-card,.astro-cell,.moon-card,.events-card{contain:layout style}
+body.gfx-low .compact-header,body.gfx-low .radar-card,body.gfx-low .astro-hero-card,body.gfx-low .astro-cell,body.gfx-low .moon-card,body.gfx-low .events-card,body.gfx-low .scrub-top-time,body.gfx-low .scrub-bottom,body.gfx-low .nav-pill,body.gfx-low .menu-sq-btn,body.gfx-low .radar-fs-btn,body.gfx-low .radar-city-chip{backdrop-filter:none;-webkit-backdrop-filter:none}
 
-.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 16px;pointer-events:none;direction:ltr;transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
+.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) 0 calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));pointer-events:none;direction:ltr;transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
 .nav-pill{position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(4,54px);align-items:center;background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,0.32);touch-action:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .nav-thumb{position:absolute;top:6px;left:6px;width:54px;height:44px;border-radius:999px;background:var(--pill-active-bg);transition:transform .24s var(--ease-snappy);z-index:0;pointer-events:none;will-change:transform}
 .nav-btn{position:relative;z-index:1;width:54px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .18s ease}
@@ -703,9 +892,9 @@ body.mode-light .ev-badge.is-soon{color:#92400e;background:rgba(245,158,11,0.16)
 .menu-sq-btn{pointer-events:auto;width:56px;height:56px;border-radius:18px;border:none;background:var(--menu-bg);color:var(--menu-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,0.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .menu-sq-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 
-.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:flex-end;justify-content:center;padding:12px}
+.modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:flex-end;justify-content:center;padding:calc(12px + var(--safe-top,env(safe-area-inset-top,0px))) calc(12px + var(--safe-right,env(safe-area-inset-right,0px))) calc(12px + var(--safe-bottom,env(safe-area-inset-bottom,0px))) calc(12px + var(--safe-left,env(safe-area-inset-left,0px)))}
 .modal-bg.center{align-items:center}.modal-bg.top-layer{z-index:95}.modal-bg.open{display:flex}
-.sheet-box,.modal-box{width:100%;max-width:430px;max-height:88vh;overflow-y:auto;background:#191516;color:#faf5f5;border:1px solid rgba(255,240,240,0.12);border-radius:28px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,0.52)}
+.sheet-box,.modal-box{width:100%;max-width:430px;max-height:88vh;max-height:calc(var(--app-vh,100dvh) * 0.88);overflow-y:auto;-webkit-overflow-scrolling:touch;background:#191516;color:#faf5f5;border:1px solid rgba(255,240,240,0.12);border-radius:28px;padding:20px;box-shadow:0 24px 50px rgba(0,0,0,0.52)}
 body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#181516;border-color:rgba(24,20,22,0.1)}
 .sheet-title{font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
 .sec-lbl{font-size:12px;font-weight:700;opacity:0.78;margin:14px 0 8px}
@@ -1038,7 +1227,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     <div class="sheet-links">
       <button class="sheet-row-btn" id="install-home-btn" type="button"><span>افزودن به صفحه اصلی گوشی</span><span>＋</span></button>
       <button class="sheet-row-btn" id="menu-30d-btn" type="button"><span id="lbl-menu-30d">نمودار روند ۳۰ روز گذشته</span><span>↗</span></button>
-      <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener"><span id="lbl-menu-ch">کانال تعطیلی فارس (@TatiliFars)</span><span>↗</span></a>
+      <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener noreferrer"><span id="lbl-menu-ch">کانال تعطیلی فارس (@TatiliFars)</span><span>↗</span></a>
       <button class="sheet-row-btn" id="privacy-btn" type="button"><span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span><span id="lbl-menu-priv">حریم خصوصی و امنیت</span></span><span>‹</span></button>
     </div>
     <div class="copyright-btn" id="copyright-trigger">© All rights reserved by <b>Parsa Juju</b></div>
@@ -1088,11 +1277,11 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 <script>
-const PAGE_TOKEN = ${JSON.stringify(pageToken)};
-const INITIAL_DATA = ${JSON.stringify(initialData || null)};
-const INITIAL_NOTICE = ${JSON.stringify(initialNotice || "")};
-const IS_BALE_HOST = ${JSON.stringify(Boolean(isBaleClient))};
-const INITIAL_STALE = ${JSON.stringify(Boolean(isStale))};
+const PAGE_TOKEN = ${safeInlineJson(pageToken)};
+const INITIAL_DATA = ${safeInlineJson(initialData || null)};
+const INITIAL_NOTICE = ${safeInlineJson(initialNotice || "")};
+const IS_BALE_HOST = ${safeInlineJson(Boolean(isBaleClient))};
+const INITIAL_STALE = ${safeInlineJson(Boolean(isStale))};
 
 const FARS_POLY = [
   [31.55,52.10],[31.45,52.95],[30.85,53.65],[30.15,54.15],[29.55,54.85],[28.85,55.25],
@@ -1175,33 +1364,70 @@ const RADAR_META = {
   cloud: { bg1:"#12171f", bg2:"#1e2733", ring:"rgba(203,213,225,0.18)", polyFill:"rgba(148,163,184,0.18)", polyStroke:"rgba(226,232,240,0.52)", sweepRgb:"226,232,240", sweepEdge:"rgba(248,250,252,0.55)", grad:"linear-gradient(90deg,#1e293b,#64748b,#cbd5e1,#f8fafc)", lblKey:"lgCloud", min:"0%", max:"100%" }
 };
 
-function isClientDataValid(d) {
-  return Boolean(d && Array.isArray(d.cities) && d.cities.length > 0 && Array.isArray(d.cities[0].hourly) && d.cities[0].hourly.length >= 12);
+function escHtml(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function safeNum(v, fallback = 0) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+function safeStorageGet(key, fallback = "") {
+  try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch { return fallback; }
+}
+function safeStorageSet(key, val) {
+  try { localStorage.setItem(key, val); } catch {}
+}
+function safeSessionGet(key, fallback = "") {
+  try { const v = sessionStorage.getItem(key); return v !== null ? v : fallback; } catch { return fallback; }
+}
+function safeSessionSet(key, val) {
+  try { if (val) sessionStorage.setItem(key, val); else sessionStorage.removeItem(key); } catch {}
 }
 
+function isClientDataValid(d) {
+  if (!d || !Array.isArray(d.cities) || d.cities.length === 0) return false;
+  return d.cities.every((c) =>
+    c && typeof c.id === "string" && Number.isFinite(Number(c.temp)) &&
+    Array.isArray(c.hourly) && c.hourly.length >= 12 &&
+    Array.isArray(c.daily) && c.daily.length >= 5
+  );
+}
+
+const VALID_MODES = new Set(["sky", "light", "dark"]);
+const VALID_LANGS = new Set(["fa", "en"]);
 let appData = isClientDataValid(INITIAL_DATA) ? INITIAL_DATA : null;
-let selectedCityId = localStorage.getItem("tf_city") || "shiraz", compareCityId = localStorage.getItem("tf_cmp_city") || "marvdasht";
-let displayMode = localStorage.getItem("tf_mode") || "sky", lang = localStorage.getItem("tf_lang") || "fa", activeTab = "today", radarMode = "wind";
-let lastThemeCls = "theme-clear-day", previewScene = null, adminToken = sessionStorage.getItem("tf_adm_tok") || "", lastAdminStatus = null;
+let selectedCityId = safeStorageGet("tf_city", "shiraz").replace(/[^a-z0-9_-]/gi, "").slice(0, 32) || "shiraz";
+let compareCityId = safeStorageGet("tf_cmp_city", "marvdasht").replace(/[^a-z0-9_-]/gi, "").slice(0, 32) || "marvdasht";
+const storedMode = safeStorageGet("tf_mode", "sky");
+const storedLang = safeStorageGet("tf_lang", "fa");
+let displayMode = VALID_MODES.has(storedMode) ? storedMode : "sky";
+let lang = VALID_LANGS.has(storedLang) ? storedLang : "fa";
+let activeTab = "today", radarMode = "wind";
+let lastThemeCls = "theme-clear-day", previewScene = null, adminToken = safeSessionGet("tf_adm_tok", ""), lastAdminStatus = null;
 let windJitterTimer = 0, baseWindDir = 0, baseWindSpeed = 0, trackedSession = false, historyCache = {}, activeDayIdx = 0;
 
 if (!appData) {
   try {
-    const c = localStorage.getItem("tf_cache_v22");
+    const c = safeStorageGet("tf_cache_v22", "");
     if (c) {
       const p = JSON.parse(c);
-      if (isClientDataValid(p)) { appData = p; document.getElementById("stale-bar").classList.add("show"); }
+      if (isClientDataValid(p)) { appData = p; document.getElementById("stale-bar")?.classList.add("show"); }
     }
   } catch {}
 } else if (INITIAL_STALE) {
-  document.getElementById("stale-bar").classList.add("show");
+  document.getElementById("stale-bar")?.classList.add("show");
 }
 
 function T(k) { return (I18N[lang] || I18N.fa)[k] || k; }
-function fmtTempText(n) { const num = Number(n); return Number.isNaN(num) ? "--°" : (num < 0 ? "−" : "") + Math.abs(num) + "°"; }
-function fmtTempNoDeg(n) { const num = Number(n); return Number.isNaN(num) ? "--" : (num < 0 ? "−" : "") + Math.abs(num); }
+function fmtTempText(n) { const num = Number(n); return !Number.isFinite(num) ? "--°" : (num < 0 ? "−" : "") + Math.abs(num) + "°"; }
+function fmtTempNoDeg(n) { const num = Number(n); return !Number.isFinite(num) ? "--" : (num < 0 ? "−" : "") + Math.abs(num); }
 function makeTempSpan(n) { const sp = document.createElement("span"); sp.className = "t-ltr"; sp.textContent = fmtTempText(n); return sp; }
-function fmtTempPlain(n) { const num = Number(n); return Number.isNaN(num) ? "--°" : "\\u200E" + (num < 0 ? "-" + Math.abs(num) : String(num)) + "°"; }
+function fmtTempPlain(n) { const num = Number(n); return !Number.isFinite(num) ? "--°" : "\\u200E" + (num < 0 ? "-" + Math.abs(num) : String(num)) + "°"; }
 function parseHourStrict(hhmm, fallback = 12) {
   if (typeof hhmm !== "string") return fallback;
   const raw = hhmm.trim().split(":")[0];
@@ -1239,30 +1465,167 @@ function isHourDaytime(hourObj, cityObj, hourFloatOverride) {
   return (hF >= srF && hF < ssF) ? 1 : 0;
 }
 
+const hostBoundSet = new WeakSet();
+let hostBackBound = false;
+function getHostInfo() {
+  const tg = window.Telegram?.WebApp;
+  const bale = window.Bale?.WebApp;
+  const isRealTg = Boolean(tg && (tg.initData || (tg.platform && tg.platform !== "unknown") || tg.initDataUnsafe?.user?.id));
+  const isRealBale = Boolean((bale && (bale.initData || (bale.platform && bale.platform !== "unknown") || bale.initDataUnsafe?.user?.id)) || (IS_BALE_HOST && bale));
+  if (isRealBale) return { name: "bale", wa: bale, embedded: true };
+  if (isRealTg) return { name: "tg", wa: tg, embedded: true };
+  if (IS_BALE_HOST) return { name: "bale", wa: null, embedded: true };
+  return { name: "web", wa: null, embedded: false };
+}
+function syncHostViewport() {
+  const { wa } = getHostInfo();
+  const root = document.documentElement.style;
+  try {
+    const vh = (wa && Number.isFinite(wa.viewportStableHeight) && wa.viewportStableHeight > 200)
+      ? wa.viewportStableHeight
+      : (wa && Number.isFinite(wa.viewportHeight) && wa.viewportHeight > 200)
+        ? wa.viewportHeight
+        : window.innerHeight;
+    if (Number.isFinite(vh) && vh > 0) root.setProperty("--app-vh", Math.round(vh) + "px");
+    if (wa) {
+      const sa = wa.safeAreaInset || {};
+      const csa = wa.contentSafeAreaInset || {};
+      const topPx = (Number.isFinite(sa.top) ? sa.top : 0) + (Number.isFinite(csa.top) ? csa.top : 0);
+      const botPx = (Number.isFinite(sa.bottom) ? sa.bottom : 0) + (Number.isFinite(csa.bottom) ? csa.bottom : 0);
+      const leftPx = (Number.isFinite(sa.left) ? sa.left : 0) + (Number.isFinite(csa.left) ? csa.left : 0);
+      const rightPx = (Number.isFinite(sa.right) ? sa.right : 0) + (Number.isFinite(csa.right) ? csa.right : 0);
+      if (topPx > 0) root.setProperty("--safe-top", Math.round(topPx) + "px");
+      if (botPx > 0) root.setProperty("--safe-bottom", Math.round(botPx) + "px");
+      if (leftPx > 0) root.setProperty("--safe-left", Math.round(leftPx) + "px");
+      if (rightPx > 0) root.setProperty("--safe-right", Math.round(rightPx) + "px");
+    }
+  } catch {}
+}
 function syncTopColor(themeCls) {
   const color = displayMode === "dark" ? HEADER_COLORS["mode-dark"] : displayMode === "light" ? HEADER_COLORS["mode-light"] : (HEADER_COLORS[themeCls] || "#0c3b82");
   document.getElementById("meta-theme")?.setAttribute("content", color);
-  try { window.Telegram?.WebApp?.setHeaderColor?.(color); window.Telegram?.WebApp?.setBackgroundColor?.(color); } catch {}
+  const { wa } = getHostInfo();
+  if (!wa) return;
+  try { if (typeof wa.setHeaderColor === "function") wa.setHeaderColor(color); } catch {}
+  try { if (typeof wa.setBackgroundColor === "function") wa.setBackgroundColor(color); } catch {}
+  try { if (typeof wa.setBottomBarColor === "function") wa.setBottomBarColor(color); } catch {}
+}
+function triggerHaptic(kind = "light") {
+  const { wa } = getHostInfo();
+  const hf = wa?.HapticFeedback;
+  if (!hf) return;
+  try {
+    if (kind === "select" && typeof hf.selectionChanged === "function") hf.selectionChanged();
+    else if (typeof hf.impactOccurred === "function") hf.impactOccurred(kind === "medium" ? "medium" : "light");
+  } catch {}
+}
+function setHostVerticalSwipes(enabled) {
+  const { wa } = getHostInfo();
+  if (!wa) return;
+  try {
+    if (enabled && typeof wa.enableVerticalSwipes === "function") wa.enableVerticalSwipes();
+    else if (!enabled && typeof wa.disableVerticalSwipes === "function") wa.disableVerticalSwipes();
+  } catch {}
+}
+function hasAnyOpenOverlay() {
+  const ids = ["admin-modal", "privacy-modal", "hist-modal", "radar-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet", "scrub-overlay"];
+  return ids.some((id) => document.getElementById(id)?.classList.contains("open"));
+}
+function closeTopmostOverlay() {
+  const order = ["admin-modal", "privacy-modal", "hist-modal", "radar-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet"];
+  for (const id of order) {
+    const el = document.getElementById(id);
+    if (el && el.classList.contains("open")) {
+      if (id === "privacy-modal" && typeof closePrivacy === "function") closePrivacy();
+      else el.classList.remove("open");
+      if (id === "radar-modal" && typeof syncRadarAnim === "function") syncRadarAnim();
+      syncBackButton();
+      return true;
+    }
+  }
+  const scrub = document.getElementById("scrub-overlay");
+  if (scrub && scrub.classList.contains("open") && typeof closeScrubOverlay === "function") {
+    closeScrubOverlay(true);
+    return true;
+  }
+  return false;
+}
+function syncBackButton() {
+  const anyOpen = hasAnyOpenOverlay();
+  setHostVerticalSwipes(!anyOpen);
+  const { wa } = getHostInfo();
+  const bb = wa?.BackButton;
+  if (!bb) return;
+  try {
+    if (anyOpen && typeof bb.show === "function") bb.show();
+    else if (!anyOpen && typeof bb.hide === "function") bb.hide();
+  } catch {}
 }
 function sendVisitTrack() {
   if (trackedSession) return;
-  let platform = "web", uid = "", initData = "";
-  if (window.Telegram?.WebApp?.initDataUnsafe?.user?.id) { platform = "tg"; uid = String(window.Telegram.WebApp.initDataUnsafe.user.id); initData = window.Telegram.WebApp.initData || ""; }
-  else if (window.Bale?.WebApp?.initDataUnsafe?.user?.id) { platform = "bale"; uid = String(window.Bale.WebApp.initDataUnsafe.user.id); }
-  else if (IS_BALE_HOST) platform = "bale";
+  const host = getHostInfo();
+  let platform = host.name === "tg" ? "tg" : host.name === "bale" ? "bale" : "web";
+  let uid = "", initData = "";
+  try {
+    if (platform === "tg" && host.wa) {
+      uid = String(host.wa.initDataUnsafe?.user?.id || "");
+      initData = typeof host.wa.initData === "string" ? host.wa.initData : "";
+    } else if (platform === "bale" && host.wa) {
+      uid = String(host.wa.initDataUnsafe?.user?.id || "");
+    }
+  } catch {}
   trackedSession = true;
-  fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json", "X-Page-Token": PAGE_TOKEN, ...(initData ? { "X-Tg-Init-Data": initData } : {}) }, body: JSON.stringify({ platform, uid }) }).catch(() => {});
+  fetch("/api/track", {
+    method: "POST",
+    keepalive: true,
+    headers: { "Content-Type": "application/json", "X-Page-Token": PAGE_TOKEN, ...(initData ? { "X-Tg-Init-Data": initData } : {}) },
+    body: JSON.stringify({ platform, uid }),
+  }).catch(() => {});
 }
 function initHostApp() {
-  if (window.Telegram?.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
-  if (window.Bale?.WebApp) { window.Bale.WebApp.ready(); window.Bale.WebApp.expand(); const l = document.getElementById("ch-link"); if (l) l.href = "https://ble.ir/TatiliFars"; }
-  sendVisitTrack();
+  const host = getHostInfo();
+  const { name, wa } = host;
+  if (wa && !hostBoundSet.has(wa)) {
+    hostBoundSet.add(wa);
+    try { if (typeof wa.ready === "function") wa.ready(); } catch {}
+    try { if (typeof wa.expand === "function") wa.expand(); } catch {}
+    try {
+      if (typeof wa.onEvent === "function") {
+        wa.onEvent("viewportChanged", syncHostViewport);
+        wa.onEvent("safeAreaChanged", syncHostViewport);
+        wa.onEvent("contentSafeAreaChanged", syncHostViewport);
+        wa.onEvent("themeChanged", () => syncTopColor(lastThemeCls));
+      }
+    } catch {}
+    if (!hostBackBound && wa.BackButton && typeof wa.BackButton.onClick === "function") {
+      try { wa.BackButton.onClick(closeTopmostOverlay); hostBackBound = true; } catch {}
+    }
+  }
+  const chLink = document.getElementById("ch-link");
+  if (chLink) {
+    chLink.href = name === "bale" ? "https://ble.ir/TatiliFars" : "https://t.me/TatiliFars";
+    if (!chLink._hostBound) {
+      chLink._hostBound = true;
+      chLink.addEventListener("click", (e) => {
+        const cur = getHostInfo();
+        if (cur.name === "tg" && cur.wa && typeof cur.wa.openTelegramLink === "function" && chLink.href.startsWith("https://t.me/")) {
+          try { e.preventDefault(); cur.wa.openTelegramLink(chLink.href); } catch {}
+        }
+      });
+    }
+  }
+  syncHostViewport();
+  syncTopColor(lastThemeCls);
+  syncBackButton();
+  if (host.embedded) sendVisitTrack();
 }
+window.addEventListener("resize", () => syncHostViewport(), { passive: true });
 initHostApp(); setTimeout(sendVisitTrack, 900);
 
 function setNoticeUI(txt) {
   const box = document.getElementById("notice-banner"), span = document.getElementById("notice-text");
-  if (txt && txt.trim()) { span.textContent = txt.trim(); box.classList.add("show"); } else { span.textContent = ""; box.classList.remove("show"); }
+  if (!box || !span) return;
+  if (typeof txt === "string" && txt.trim()) { span.textContent = txt.trim(); box.classList.add("show"); } else { span.textContent = ""; box.classList.remove("show"); }
 }
 setNoticeUI(INITIAL_NOTICE);
 
@@ -1295,7 +1658,8 @@ const WeatherEngine = (() => {
     "windstorm":{top:[0.11,0.15,0.19],mid:[0.18,0.24,0.29],bot:[0.29,0.36,0.43],cloud:0.86,fog:0.32,sun:0,night:0.15,dust:0.25,spd:0.90}
   };
 
-  let qualityPref = localStorage.getItem("tf_gfx") || "auto", tier = detectTier(), scene = "clear-day";
+  const storedGfx = safeStorageGet("tf_gfx", "auto");
+  let qualityPref = ["auto", "high", "medium", "low"].includes(storedGfx) ? storedGfx : "auto", tier = detectTier(), scene = "clear-day";
   let curP = cloneP(SCENE_PARAMS["clear-day"]), targetP = SCENE_PARAMS["clear-day"];
   let W = window.innerWidth, H = window.innerHeight, dpr = 1, rafId = 0, lastTs = 0, timeSec = 0, running = false;
   let fpsCurrent = 60, fpsAccum = 0, fpsFrames = 0, slowWindows = 0, gl = null, glProg = null, glUni = null, glReady = false;
@@ -1338,7 +1702,10 @@ const WeatherEngine = (() => {
     } catch { glReady = false; }
   }
 
-  function applyTierClasses() { glCanvas.style.display = (glReady && TIER_CFG[tier].useGl && displayMode === "sky") ? "block" : "none"; }
+  function applyTierClasses() {
+    glCanvas.style.display = (glReady && TIER_CFG[tier].useGl && displayMode === "sky") ? "block" : "none";
+    document.body.classList.toggle("gfx-low", tier === 0);
+  }
   function resize() {
     W = window.innerWidth; H = window.innerHeight; const cfg = TIER_CFG[tier]; dpr = Math.min(window.devicePixelRatio || 1, cfg.dprMax);
     fxCanvas.width = Math.max(1, Math.floor(W * dpr)); fxCanvas.height = Math.max(1, Math.floor(H * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1601,7 +1968,8 @@ const WeatherEngine = (() => {
   }
 
   initWebGL(); applyTierClasses(); resize();
-  window.addEventListener("resize", () => { resize(); initParticles(scene); });
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); initParticles(scene); }, 120); }, { passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { running = false; if (rafId) cancelAnimationFrame(rafId); } else { running = true; lastTs = 0; rafId = requestAnimationFrame(loop); } });
   running = true; rafId = requestAnimationFrame(loop);
   return {
@@ -1618,7 +1986,7 @@ const WeatherEngine = (() => {
     },
     getSunTimes() { return { srHour, ssHour }; },
     setScroll(y) { scrollParallax = Math.min(220, Math.max(0, y)); },
-    setQuality(p) { qualityPref=p; try{localStorage.setItem("tf_gfx",p);}catch{} tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); },
+    setQuality(p) { qualityPref=["auto","high","medium","low"].includes(p)?p:"auto"; safeStorageSet("tf_gfx",qualityPref); tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); },
     syncMode: applyTierClasses,
     getInfo() { return { pref:qualityPref, tierName:TIER_CFG[tier].name, fps:fpsCurrent }; }
   };
@@ -1639,6 +2007,7 @@ function switchTab(tabName) {
   const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
   if (prevIdx === idx && tabEls[idx].classList.contains("active")) return;
   activeTab = tabName;
+  triggerHaptic("select");
   const dirCls = idx > prevIdx ? "anim-next" : "anim-prev";
   tabEls.forEach((el, i) => {
     el.classList.remove("active", "anim-next", "anim-prev");
@@ -1648,8 +2017,9 @@ function switchTab(tabName) {
   resetHeroVisual();
   navThumb.style.transform = "translate3d(" + (idx * 54) + "px,0,0)";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
-  document.getElementById("compact-header").classList.toggle("show", tabName !== "today");
+  compactHeaderEl?.classList.toggle("show", tabName !== "today");
   if (tabName === "today" && appData && typeof syncRadarAnim === "function") { syncRadarAnim(); renderFarsRadar(); }
+  else if (typeof syncRadarAnim === "function") syncRadarAnim();
   if (tabName === "astro" && appData && typeof renderAstro === "function") {
     const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
     if (c) renderAstro(c);
@@ -1679,19 +2049,29 @@ swipeRoot.addEventListener("touchend", (e) => {
   else if (dx > 0 && idx > 0) switchTab(TAB_ORDER[idx - 1]);
 }, { passive: true });
 
-let scrollTick = false;
+const heroStageEl = document.getElementById("hero-stage");
+const compactHeaderEl = document.getElementById("compact-header");
+let scrollTick = false, lastScrollRatio = -1, lastChShow = false;
 window.addEventListener("scroll", () => {
   if (activeTab !== "today" || scrollTick) return;
   scrollTick = true;
   requestAnimationFrame(() => {
     scrollTick = false;
-    const y = window.scrollY || 0, hero = document.getElementById("hero-stage"), ch = document.getElementById("compact-header");
+    const y = window.scrollY || 0;
     WeatherEngine.setScroll(y);
-    if (y <= 6) { resetHeroVisual(); ch.classList.remove("show"); return; }
+    if (y <= 6) {
+      if (lastScrollRatio !== 0) { lastScrollRatio = 0; resetHeroVisual(); }
+      if (lastChShow) { lastChShow = false; compactHeaderEl?.classList.remove("show"); }
+      return;
+    }
     const ratio = Math.min(1, y / 180);
-    hero.style.opacity = (1 - ratio * 0.85).toFixed(3);
-    hero.style.transform = "translate3d(0," + (-ratio * 16).toFixed(1) + "px,0) scale(" + (1 - ratio * 0.14).toFixed(3) + ")";
-    ch.classList.toggle("show", y > 145);
+    if (Math.abs(ratio - lastScrollRatio) > 0.004 && heroStageEl) {
+      lastScrollRatio = ratio;
+      heroStageEl.style.opacity = (1 - ratio * 0.85).toFixed(3);
+      heroStageEl.style.transform = "translate3d(0," + (-ratio * 16).toFixed(1) + "px,0) scale(" + (1 - ratio * 0.14).toFixed(3) + ")";
+    }
+    const showCh = y > 145;
+    if (showCh !== lastChShow) { lastChShow = showCh; compactHeaderEl?.classList.toggle("show", showCh); }
   });
 }, { passive: true });
 
@@ -1700,7 +2080,24 @@ const scrubOverlay = document.getElementById("scrub-overlay");
 const scrubRange = document.getElementById("scrub-range");
 const scrubTicks = document.getElementById("scrub-ticks");
 const scrubThumbDot = document.getElementById("scrub-thumb-dot");
-let scrubFloat = 0, scrubStartX = 0, scrubStartFloat = 0, scrubDragging = false, lastScrubScene = "", lastScrubSig = "";
+const scrubTimeLblEl = document.getElementById("scrub-time-lbl");
+const scrubBigTEl = document.getElementById("scrub-big-t");
+const scrubIconEl = document.getElementById("scrub-icon");
+const scrubCondTxtEl = document.getElementById("scrub-cond-txt");
+const scrubRainPillEl = document.getElementById("scrub-rain-pill");
+const scrubTrackFillEl = document.getElementById("scrub-track-fill");
+let scrubFloat = 0, scrubStartX = 0, scrubStartFloat = 0, scrubDragging = false, lastScrubScene = "", lastScrubSig = "", lastScrubIconType = "";
+let scrubRafPending = false, scrubQueuedVal = 0;
+
+function queueScrubFloat(fVal) {
+  scrubQueuedVal = fVal;
+  if (scrubRafPending) return;
+  scrubRafPending = true;
+  requestAnimationFrame(() => {
+    scrubRafPending = false;
+    showScrubFloat(scrubQueuedVal, false);
+  });
+}
 
 function renderScrubTicks(hours) {
   if (!scrubTicks || !Array.isArray(hours) || !hours.length) return;
@@ -1733,20 +2130,23 @@ function showScrubFloat(fVal, snapSolar = false) {
   const intM = Math.min(59, Math.floor((curHourF - intH) * 60));
   const dispH = String(intH).padStart(2, "0");
   const dispM = String(intM).padStart(2, "0");
-  const interpTemp = Math.round(h0.tmp + (h1.tmp - h0.tmp) * frac);
-  const interpPop = Math.round(h0.p + (h1.p - h0.p) * frac);
+  const interpTemp = Math.round(safeNum(h0.tmp, 0) + (safeNum(h1.tmp, 0) - safeNum(h0.tmp, 0)) * frac);
+  const interpPop = Math.round(safeNum(h0.p, 0) + (safeNum(h1.p, 0) - safeNum(h0.p, 0)) * frac);
   const activeH = frac < 0.5 ? h0 : h1;
   const isDayVal = isHourDaytime(activeH, c, curHourF);
   const info = decodeWeather(activeH.c, isDayVal, c.aqi, activeH.w);
   const pct = maxF > 0 ? (scrubFloat / maxF) * 100 : 0;
 
   renderScrubTicks(c.hourly);
-  document.getElementById("scrub-time-lbl").textContent = scrubFloat < 0.08 ? T("now") : (dispH + ":" + dispM);
-  document.getElementById("scrub-big-t").textContent = fmtTempText(interpTemp);
-  document.getElementById("scrub-icon").innerHTML = getWeatherSvg(info.iconType, "hero-mini-svg");
-  document.getElementById("scrub-cond-txt").textContent = info.label;
-  document.getElementById("scrub-rain-pill").textContent = (lang === "en" ? "Rain chance: " : "احتمال بارش: ") + interpPop + "%";
-  document.getElementById("scrub-track-fill").style.width = pct.toFixed(1) + "%";
+  if (scrubTimeLblEl) scrubTimeLblEl.textContent = scrubFloat < 0.08 ? T("now") : (dispH + ":" + dispM);
+  if (scrubBigTEl) scrubBigTEl.textContent = fmtTempText(interpTemp);
+  if (scrubIconEl && lastScrubIconType !== info.iconType) {
+    lastScrubIconType = info.iconType;
+    scrubIconEl.innerHTML = getWeatherSvg(info.iconType, "hero-mini-svg");
+  }
+  if (scrubCondTxtEl) scrubCondTxtEl.textContent = info.label;
+  if (scrubRainPillEl) scrubRainPillEl.textContent = (lang === "en" ? "Rain chance: " : "احتمال بارش: ") + interpPop + "%";
+  if (scrubTrackFillEl) scrubTrackFillEl.style.width = pct.toFixed(1) + "%";
   if (scrubThumbDot) scrubThumbDot.style.left = pct.toFixed(1) + "%";
   if (scrubRange) {
     scrubRange.max = String(maxF);
@@ -1762,10 +2162,13 @@ function openScrubOverlay() {
   if (!appData || scrubOverlay.classList.contains("open")) return;
   lastScrubScene = "";
   lastScrubSig = "";
+  lastScrubIconType = "";
   scrubFloat = 0;
   document.body.classList.add("scrubbing");
   scrubOverlay.classList.add("open");
   scrubOverlay.setAttribute("aria-hidden", "false");
+  triggerHaptic("light");
+  syncBackButton();
   showScrubFloat(0, true);
 }
 
@@ -1775,13 +2178,14 @@ function closeScrubOverlay(shouldRender = true) {
   scrubOverlay.setAttribute("aria-hidden", "true");
   document.body.classList.remove("scrubbing");
   WeatherEngine.setSolarHour(getCurrentTehranHourFloat(), true);
+  syncBackButton();
   if (shouldRender && appData) renderCity(selectedCityId);
 }
 
 document.getElementById("hero-scrub-trigger").addEventListener("click", openScrubOverlay);
-document.getElementById("scrub-reset-btn").addEventListener("click", () => closeScrubOverlay(true));
+document.getElementById("scrub-reset-btn").addEventListener("click", () => { triggerHaptic("light"); closeScrubOverlay(true); });
 if (scrubRange) {
-  scrubRange.addEventListener("input", () => showScrubFloat(parseFloat(scrubRange.value), false));
+  scrubRange.addEventListener("input", () => queueScrubFloat(parseFloat(scrubRange.value)));
   scrubRange.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
   scrubRange.addEventListener("touchmove", (e) => e.stopPropagation(), { passive: true });
 }
@@ -1795,7 +2199,7 @@ scrubOverlay.addEventListener("touchmove", (e) => {
   if (!scrubDragging) return;
   const dx = e.touches[0].clientX - scrubStartX;
   const hoursDelta = dx / 52;
-  showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta), false);
+  queueScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta));
 }, { passive: true });
 scrubOverlay.addEventListener("touchend", () => { scrubDragging = false; }, { passive: true });
 scrubOverlay.addEventListener("pointerdown", (e) => {
@@ -1808,27 +2212,33 @@ window.addEventListener("pointermove", (e) => {
   if (!scrubDragging || e.pointerType === "touch" || !scrubOverlay.classList.contains("open")) return;
   const dx = e.clientX - scrubStartX;
   const hoursDelta = dx / 52;
-  showScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta), false);
+  queueScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta));
 });
 window.addEventListener("pointerup", () => { scrubDragging = false; });
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && scrubOverlay.classList.contains("open")) closeScrubOverlay(true);
+  if (e.key === "Escape") closeTopmostOverlay();
 });
 const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet"), daySheet = document.getElementById("day-sheet"), radarModal = document.getElementById("radar-modal");
-document.getElementById("open-city-picker").addEventListener("click", () => citySheet.classList.add("open"));
-document.getElementById("city-close-x").addEventListener("click", () => citySheet.classList.remove("open"));
-citySheet.addEventListener("click", (e) => { if (e.target === citySheet) citySheet.classList.remove("open"); });
-document.getElementById("menu-open-btn").addEventListener("click", () => { menuSheet.classList.add("open"); renderCompare(); });
-document.getElementById("menu-close-x").addEventListener("click", () => menuSheet.classList.remove("open"));
-menuSheet.addEventListener("click", (e) => { if (e.target === menuSheet) menuSheet.classList.remove("open"); });
-document.getElementById("hs-close").addEventListener("click", () => hourSheet.classList.remove("open"));
-hourSheet.addEventListener("click", (e) => { if (e.target === hourSheet) hourSheet.classList.remove("open"); });
-document.getElementById("ds-close").addEventListener("click", () => daySheet.classList.remove("open"));
-daySheet.addEventListener("click", (e) => { if (e.target === daySheet) daySheet.classList.remove("open"); });
-document.getElementById("rm-close").addEventListener("click", () => { radarModal.classList.remove("open"); if (typeof syncRadarAnim === "function") syncRadarAnim(); });
-radarModal.addEventListener("click", (e) => { if (e.target === radarModal) { radarModal.classList.remove("open"); if (typeof syncRadarAnim === "function") syncRadarAnim(); } });
+function setModalOpen(el, open) {
+  if (!el) return;
+  el.classList.toggle("open", open);
+  syncBackButton();
+}
+document.getElementById("open-city-picker").addEventListener("click", () => { triggerHaptic("light"); setModalOpen(citySheet, true); });
+document.getElementById("city-close-x").addEventListener("click", () => setModalOpen(citySheet, false));
+citySheet.addEventListener("click", (e) => { if (e.target === citySheet) setModalOpen(citySheet, false); });
+document.getElementById("menu-open-btn").addEventListener("click", () => { triggerHaptic("light"); setModalOpen(menuSheet, true); renderCompare(); });
+document.getElementById("menu-close-x").addEventListener("click", () => setModalOpen(menuSheet, false));
+menuSheet.addEventListener("click", (e) => { if (e.target === menuSheet) setModalOpen(menuSheet, false); });
+document.getElementById("hs-close").addEventListener("click", () => setModalOpen(hourSheet, false));
+hourSheet.addEventListener("click", (e) => { if (e.target === hourSheet) setModalOpen(hourSheet, false); });
+document.getElementById("ds-close").addEventListener("click", () => setModalOpen(daySheet, false));
+daySheet.addEventListener("click", (e) => { if (e.target === daySheet) setModalOpen(daySheet, false); });
+document.getElementById("rm-close").addEventListener("click", () => { setModalOpen(radarModal, false); if (typeof syncRadarAnim === "function") syncRadarAnim(); });
+radarModal.addEventListener("click", (e) => { if (e.target === radarModal) { setModalOpen(radarModal, false); if (typeof syncRadarAnim === "function") syncRadarAnim(); } });
 document.getElementById("radar-fs-btn").addEventListener("click", () => {
-  radarModal.classList.add("open");
+  triggerHaptic("light");
+  setModalOpen(radarModal, true);
   if (typeof syncRadarTabsUI === "function") syncRadarTabsUI();
   setTimeout(() => { renderFarsRadar(document.getElementById("radar-modal-canvas")); if (typeof syncRadarAnim === "function") syncRadarAnim(); }, 50);
 });
@@ -1860,7 +2270,11 @@ function applyLanguageUI() {
   if (typeof syncRadarLegend === "function") syncRadarLegend();
   if (typeof lastScrubSig !== "undefined") lastScrubSig = "";
 }
-document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; try{localStorage.setItem("tf_lang",lang);}catch{} applyLanguageUI(); if (appData) { buildCityMenu(); renderCity(selectedCityId); } }));
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+  if (!VALID_LANGS.has(b.dataset.lang)) return;
+  lang = b.dataset.lang; safeStorageSet("tf_lang", lang); triggerHaptic("select");
+  applyLanguageUI(); if (appData) { buildCityMenu(); renderCity(selectedCityId); }
+}));
 
 function applyDisplayMode() {
   document.body.classList.remove("mode-dark", "mode-light");
@@ -1868,7 +2282,11 @@ function applyDisplayMode() {
   document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === displayMode));
   syncTopColor(lastThemeCls); WeatherEngine.syncMode();
 }
-document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { displayMode = b.dataset.mode; try{localStorage.setItem("tf_mode",displayMode);}catch{} applyDisplayMode(); }));
+document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
+  if (!VALID_MODES.has(b.dataset.mode)) return;
+  displayMode = b.dataset.mode; safeStorageSet("tf_mode", displayMode); triggerHaptic("select");
+  applyDisplayMode();
+}));
 applyLanguageUI(); applyDisplayMode();
 
 function windDirLabel(deg) { const fa=["شمالی","شمال‌شرقی","شرقی","جنوب‌شرقی","جنوبی","جنوب‌غربی","غربی","شمال‌غربی"], en=["N","NE","E","SE","S","SW","W","NW"]; return (lang==="en"?en:fa)[Math.round(((deg%360)/45))%8]; }
@@ -1946,66 +2364,71 @@ function addMinutesToHHMM(hhmm, deltaMin) {
 function formatDuration(sec) { const h=Math.floor(sec/3600), m=Math.round((sec%3600)/60); return lang==="en"?(h+"h "+m+"m"):(h+" ساعت و "+m+" دقیقه"); }
 
 function openHourDetail(h) {
+  if (!h || typeof h !== "object") return;
   const c = appData ? (appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0]) : null;
   const en = lang === "en", hInfo = decodeWeather(h.c, isHourDaytime(h, c), 40, h.w);
-  document.getElementById("hs-title").textContent = (en ? "Hourly Details • " : "جزئیات ساعت ") + h.t + " (" + hInfo.label + ")";
+  document.getElementById("hs-title").textContent = (en ? "Hourly Details • " : "جزئیات ساعت ") + String(h.t || "") + " (" + hInfo.label + ")";
+  const srVal = safeNum(h.sr, 0);
   document.getElementById("hs-body").innerHTML =
     '<div class="hd-grid">' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Temp / Feels":"دما / حسی")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(h.tmp)+' / '+fmtTempText(h.fl)+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Rain chance / mm":"احتمال / میزان بارش")+'</span><br><b class="t-ltr" style="font-size:17px">'+h.p+'% • '+h.mm+' mm</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Wind / Gusts":"باد / تندباد")+'</span><br><b class="t-ltr" style="font-size:16px">'+h.w+' / '+h.g+' '+T("kmh")+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Humidity / Cloud":"رطوبت / ابر")+'</span><br><b class="t-ltr" style="font-size:16px">'+h.hum+'% • '+h.cld+'%</b></div>' +
-      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">'+(en?"Storm risk":"ریسک طوفان و رگبار")+'</span><br><b class="t-ltr" style="font-size:16px;color:'+(h.sr>=50?"#f97316":"#34d399")+'">'+h.sr+'%</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Temp / Feels":"دما / حسی")+'</span><br><b class="t-ltr" style="font-size:17px">'+escHtml(fmtTempText(h.tmp))+' / '+escHtml(fmtTempText(h.fl))+'</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Rain chance / mm":"احتمال / میزان بارش")+'</span><br><b class="t-ltr" style="font-size:17px">'+safeNum(h.p,0)+'% • '+safeNum(h.mm,0)+' mm</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Wind / Gusts":"باد / تندباد")+'</span><br><b class="t-ltr" style="font-size:16px">'+safeNum(h.w,0)+' / '+safeNum(h.g,0)+' '+escHtml(T("kmh"))+'</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Humidity / Cloud":"رطوبت / ابر")+'</span><br><b class="t-ltr" style="font-size:16px">'+safeNum(h.hum,0)+'% • '+safeNum(h.cld,0)+'%</b></div>' +
+      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">'+(en?"Storm risk":"ریسک طوفان و رگبار")+'</span><br><b class="t-ltr" style="font-size:16px;color:'+(srVal>=50?"#f97316":"#34d399")+'">'+srVal+'%</b></div>' +
     '</div>';
-  hourSheet.classList.add("open");
+  setModalOpen(hourSheet, true);
 }
 
 function openDayDetail(idx) {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
-  activeDayIdx = Math.max(0, Math.min(c.daily.length - 1, idx));
+  if (!c || !Array.isArray(c.daily) || !c.daily.length) return;
+  activeDayIdx = Math.max(0, Math.min(c.daily.length - 1, safeNum(idx, 0)));
   const d = c.daily[activeDayIdx], en = lang === "en", dInfo = decodeWeather(d.c, 1, 40, d.w);
-  document.getElementById("ds-title").textContent = (en ? d.dayEn : d.dayFa) + " • " + dInfo.label;
+  document.getElementById("ds-title").textContent = String(en ? d.dayEn : d.dayFa) + " • " + dInfo.label;
   document.getElementById("ds-body").innerHTML =
     '<div class="hd-grid">' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"High / Low":"بیشینه / کمینه")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(d.max)+' / '+fmtTempText(d.min)+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Rain / Hours":"بارش / ساعات بارانی")+'</span><br><b class="t-ltr" style="font-size:16px">'+d.p+'% • '+d.mm+'mm ('+d.rh+'h)</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Wind / Gusts":"باد / تندباد")+'</span><br><b class="t-ltr" style="font-size:16px">'+d.w+' / '+d.g+' '+T("kmh")+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Sunrise / Sunset":"طلوع / غروب")+'</span><br><b class="t-ltr" style="font-size:16px">'+d.sr+' / '+d.ss+'</b></div>' +
-      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">'+(en?"Daylight / Sunshine":"طول روز / آفتاب مفید")+'</span><br><b style="font-size:14px">'+formatDuration(d.dl)+' • '+Math.round((d.sn||0)/3600)+(en?"h sun":" ساعت آفتاب")+'</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"High / Low":"بیشینه / کمینه")+'</span><br><b class="t-ltr" style="font-size:17px">'+escHtml(fmtTempText(d.max))+' / '+escHtml(fmtTempText(d.min))+'</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Rain / Hours":"بارش / ساعات بارانی")+'</span><br><b class="t-ltr" style="font-size:16px">'+safeNum(d.p,0)+'% • '+safeNum(d.mm,0)+'mm ('+safeNum(d.rh,0)+'h)</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Wind / Gusts":"باد / تندباد")+'</span><br><b class="t-ltr" style="font-size:16px">'+safeNum(d.w,0)+' / '+safeNum(d.g,0)+' '+escHtml(T("kmh"))+'</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Sunrise / Sunset":"طلوع / غروب")+'</span><br><b class="t-ltr" style="font-size:16px">'+escHtml(d.sr || "--:--")+' / '+escHtml(d.ss || "--:--")+'</b></div>' +
+      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">'+(en?"Daylight / Sunshine":"طول روز / آفتاب مفید")+'</span><br><b style="font-size:14px">'+escHtml(formatDuration(safeNum(d.dl, 36600)))+' • '+Math.round(safeNum(d.sn,0)/3600)+(en?"h sun":" ساعت آفتاب")+'</b></div>' +
     '</div>';
-  daySheet.classList.add("open");
+  setModalOpen(daySheet, true);
 }
 document.getElementById("ds-prev").addEventListener("click", () => openDayDetail(activeDayIdx - 1));
 document.getElementById("ds-next").addEventListener("click", () => openDayDetail(activeDayIdx + 1));
 
 function render24hChart(hours) {
-  const svg = document.getElementById("chart24-svg"); if (!hours.length) return;
-  const minT = Math.min(...hours.map((h) => h.tmp)) - 2, maxT = Math.max(...hours.map((h) => h.tmp)) + 2, span = Math.max(1, maxT - minT);
+  const svg = document.getElementById("chart24-svg"); if (!svg || !Array.isArray(hours) || !hours.length) return;
+  const temps = hours.map((h) => safeNum(h.tmp, 0));
+  const minT = Math.min(...temps) - 2, maxT = Math.max(...temps) + 2, span = Math.max(1, maxT - minT);
   const W = 340, H = 124, padX = 18, padT = 18, padB = 34;
   const xOf = (i) => padX + (i / Math.max(1, hours.length - 1)) * (W - padX * 2);
   const yOf = (t) => padT + (1 - (t - minT) / span) * (H - padT - padB);
-  const pts = hours.map((h, i) => xOf(i).toFixed(1) + "," + yOf(h.tmp).toFixed(1)).join(" ");
+  const pts = temps.map((t, i) => xOf(i).toFixed(1) + "," + yOf(t).toFixed(1)).join(" ");
   const area = pts + " " + xOf(hours.length-1).toFixed(1) + "," + (H-padB) + " " + xOf(0).toFixed(1) + "," + (H-padB);
   let bars = "", axisLabels = "", hitAreas = "";
   hours.forEach((h, i) => {
-    const x = xOf(i), bh = h.p >= 15 ? Math.max(5, (h.p / 100) * 24) : 4;
-    bars += '<rect x="'+(x-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="'+(h.p>=15?"#60a5fa":"currentColor")+'" opacity="'+(h.p>=15?"0.65":"0.14")+'"/>';
+    const pVal = safeNum(h.p, 0);
+    const x = xOf(i), bh = pVal >= 15 ? Math.max(5, (pVal / 100) * 24) : 4;
+    bars += '<rect x="'+(x-3).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="6" height="'+bh.toFixed(1)+'" rx="3" fill="'+(pVal>=15?"#60a5fa":"currentColor")+'" opacity="'+(pVal>=15?"0.65":"0.14")+'"/>';
     if (i === 0 || i === 6 || i === 12 || i === 18 || i === hours.length - 1) {
-      axisLabels += '<text x="'+x.toFixed(1)+'" y="'+(H-8)+'" direction="ltr" fill="currentColor" opacity="0.65" font-size="9.5" text-anchor="middle">'+(i===0?T("now"):h.t)+'</text>';
+      axisLabels += '<text x="'+x.toFixed(1)+'" y="'+(H-8)+'" direction="ltr" fill="currentColor" opacity="0.65" font-size="9.5" text-anchor="middle">'+escHtml(i===0?T("now"):h.t)+'</text>';
     }
     hitAreas += '<rect x="'+(x-7).toFixed(1)+'" y="0" width="14" height="'+(H-padB)+'" fill="transparent" style="cursor:pointer" data-hidx="'+i+'"/>';
   });
   let hiI = 0, loI = 0;
-  hours.forEach((h, i) => { if (h.tmp > hours[hiI].tmp) hiI = i; if (h.tmp < hours[loI].tmp) loI = i; });
+  temps.forEach((t, i) => { if (t > temps[hiI]) hiI = i; if (t < temps[loI]) loI = i; });
   svg.setAttribute("viewBox", "0 0 340 124");
   svg.innerHTML =
     bars + '<polygon points="'+area+'" fill="#60a5fa" opacity="0.14"/>' +
     '<polyline points="'+pts+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<circle cx="'+xOf(hiI).toFixed(1)+'" cy="'+yOf(hours[hiI].tmp).toFixed(1)+'" r="4" fill="#fbbf24"/>' +
-    '<text x="'+xOf(hiI).toFixed(1)+'" y="'+(yOf(hours[hiI].tmp)-6).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+fmtTempText(hours[hiI].tmp)+'</text>' +
-    '<circle cx="'+xOf(loI).toFixed(1)+'" cy="'+yOf(hours[loI].tmp).toFixed(1)+'" r="4" fill="#60a5fa"/>' +
-    '<text x="'+xOf(loI).toFixed(1)+'" y="'+(yOf(hours[loI].tmp)+13).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+fmtTempText(hours[loI].tmp)+'</text>' +
+    '<circle cx="'+xOf(hiI).toFixed(1)+'" cy="'+yOf(temps[hiI]).toFixed(1)+'" r="4" fill="#fbbf24"/>' +
+    '<text x="'+xOf(hiI).toFixed(1)+'" y="'+(yOf(temps[hiI])-6).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+escHtml(fmtTempText(temps[hiI]))+'</text>' +
+    '<circle cx="'+xOf(loI).toFixed(1)+'" cy="'+yOf(temps[loI]).toFixed(1)+'" r="4" fill="#60a5fa"/>' +
+    '<text x="'+xOf(loI).toFixed(1)+'" y="'+(yOf(temps[loI])+13).toFixed(1)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" font-size="10.5" text-anchor="middle">'+escHtml(fmtTempText(temps[loI]))+'</text>' +
     axisLabels + hitAreas;
   svg.onclick = (e) => {
     const idx = e.target?.getAttribute?.("data-hidx");
@@ -2014,7 +2437,7 @@ function render24hChart(hours) {
 }
 
 const reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-let radarSweepAngle = 0, radarRafId = 0, radarLastTs = 0;
+let radarSweepAngle = 0, radarRafId = 0, radarLastTs = 0, radarInViewport = true;
 
 function syncRadarTabsUI() {
   const idx = Math.max(0, RADAR_MODES.indexOf(radarMode));
@@ -2032,7 +2455,12 @@ function syncRadarLegend() {
     const lEl = document.getElementById(lId), bEl = document.getElementById(bId), rEl = document.getElementById(rId);
     if (lEl) lEl.textContent = T(meta.lblKey);
     if (bEl) bEl.style.background = meta.grad;
-    if (rEl) rEl.innerHTML = "<span>" + meta.min + "</span><span>" + meta.max + "</span>";
+    if (rEl) {
+      rEl.textContent = "";
+      const s1 = document.createElement("span"); s1.textContent = meta.min;
+      const s2 = document.createElement("span"); s2.textContent = meta.max;
+      rEl.append(s1, s2);
+    }
   });
 }
 
@@ -2244,23 +2672,36 @@ function renderFarsRadar(targetCanvas, sweepAngleOverride) {
 
 function radarAnimTick(ts) {
   const modalOpen = radarModal && radarModal.classList.contains("open");
-  const visible = !document.hidden && !reducedMotion && (activeTab === "today" || modalOpen);
+  const visible = !document.hidden && !reducedMotion && ((activeTab === "today" && radarInViewport) || modalOpen);
   if (!visible || !appData) { radarRafId = 0; radarLastTs = 0; return; }
   radarRafId = requestAnimationFrame(radarAnimTick);
   if (!radarLastTs) { radarLastTs = ts; return; }
   const dt = (ts - radarLastTs) / 1000;
-  if (dt < 0.04) return;
+  if (dt < 0.036) return;
   radarLastTs = ts;
   radarSweepAngle = (radarSweepAngle + dt * 0.72) % (Math.PI * 2);
   if (modalOpen) renderFarsRadar(document.getElementById("radar-modal-canvas"), radarSweepAngle);
-  else if (activeTab === "today") renderFarsRadar(document.getElementById("radar-canvas"), radarSweepAngle);
+  else if (activeTab === "today" && radarInViewport) renderFarsRadar(document.getElementById("radar-canvas"), radarSweepAngle);
 }
 
 function syncRadarAnim() {
   const modalOpen = radarModal && radarModal.classList.contains("open");
-  const shouldRun = !document.hidden && !reducedMotion && appData && (activeTab === "today" || modalOpen);
+  const shouldRun = !document.hidden && !reducedMotion && appData && ((activeTab === "today" && radarInViewport) || modalOpen);
   if (shouldRun && !radarRafId) { radarLastTs = 0; radarRafId = requestAnimationFrame(radarAnimTick); }
   else if (!shouldRun && radarRafId) { cancelAnimationFrame(radarRafId); radarRafId = 0; }
+}
+
+if (typeof IntersectionObserver !== "undefined") {
+  const radarCardEl = document.getElementById("radar-canvas");
+  if (radarCardEl) {
+    try {
+      const obs = new IntersectionObserver((entries) => {
+        radarInViewport = entries.some((e) => e.isIntersecting);
+        syncRadarAnim();
+      }, { threshold: 0.05 });
+      obs.observe(radarCardEl);
+    } catch {}
+  }
 }
 
 function bindRadarCanvasClick(canvasId) {
@@ -2273,24 +2714,30 @@ function bindRadarCanvasClick(canvasId) {
     const x = e.clientX - rect.left, y = e.clientY - rect.top;
     let best = null, bestD = 26;
     pts.forEach((p) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bestD) { bestD = d; best = p.c; } });
-    if (best && best.id !== selectedCityId) renderCity(best.id);
+    if (best && best.id !== selectedCityId) { triggerHaptic("select"); renderCity(best.id); }
   });
 }
 bindRadarCanvasClick("radar-canvas");
 bindRadarCanvasClick("radar-modal-canvas");
 
 document.querySelectorAll(".r-tab").forEach((b) => b.addEventListener("click", () => {
+  if (!RADAR_MODES.includes(b.dataset.rmode)) return;
   radarMode = b.dataset.rmode;
+  triggerHaptic("select");
   syncRadarTabsUI();
   renderFarsRadar();
   if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
 }));
 document.addEventListener("visibilitychange", syncRadarAnim);
+let radarResizeTimer = 0;
 window.addEventListener("resize", () => {
-  if (!appData) return;
-  if (activeTab === "today") renderFarsRadar();
-  if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
-});
+  clearTimeout(radarResizeTimer);
+  radarResizeTimer = setTimeout(() => {
+    if (!appData) return;
+    if (activeTab === "today") renderFarsRadar();
+    if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
+  }, 140);
+}, { passive: true });
 syncRadarTabsUI();
 
 function renderMini30dChart(c) {
@@ -2300,62 +2747,66 @@ function renderMini30dChart(c) {
 }
 
 const histModal = document.getElementById("hist-modal");
-document.getElementById("h30-close-x").addEventListener("click", () => histModal.classList.remove("open"));
-histModal.addEventListener("click", (e) => { if (e.target === histModal) histModal.classList.remove("open"); });
+document.getElementById("h30-close-x").addEventListener("click", () => setModalOpen(histModal, false));
+histModal.addEventListener("click", (e) => { if (e.target === histModal) setModalOpen(histModal, false); });
 
 function renderHistoryModal(hData, selectedIdx) {
-  const days = hData.days || []; if (!days.length) return;
+  const days = Array.isArray(hData?.days) ? hData.days : []; if (!days.length) return;
   const isInitial = typeof selectedIdx !== "number";
   const prevChips = document.getElementById("h30-chips"), prevScroll = (!isInitial && prevChips) ? prevChips.scrollLeft : null;
-  const idx = isInitial ? days.length - 1 : selectedIdx, en = lang === "en";
+  const idx = isInitial ? days.length - 1 : Math.max(0, Math.min(days.length - 1, selectedIdx)), en = lang === "en";
 
-  document.getElementById("h30-title").textContent = (en ? "Last 30 days • " : "روند ۳۰ روز گذشته • ") + (en ? hData.cityEn : hData.cityFa);
+  document.getElementById("h30-title").textContent = (en ? "Last 30 days • " : "روند ۳۰ روز گذشته • ") + String(en ? hData.cityEn : hData.cityFa);
   const subEl = document.getElementById("h30-sub"); subEl.textContent = "";
-  const anomSpan = document.createElement("span"); anomSpan.className = "t-ltr"; anomSpan.textContent = (hData.avgAnom > 0 ? "+" : "") + hData.avgAnom + "°";
+  const avgAnom = safeNum(hData.avgAnom, 0);
+  const anomSpan = document.createElement("span"); anomSpan.className = "t-ltr"; anomSpan.textContent = (avgAnom > 0 ? "+" : "") + avgAnom + "°";
   subEl.append(en ? "Avg anomaly: " : "میانگین انحراف: ", anomSpan);
 
-  const minT = Math.min(...days.map((d) => d.lo)) - 2, maxT = Math.max(...days.map((d) => d.hi)) + 2, spanT = Math.max(1, maxT - minT);
+  const minT = Math.min(...days.map((d) => safeNum(d.lo, 0))) - 2, maxT = Math.max(...days.map((d) => safeNum(d.hi, 0))) + 2, spanT = Math.max(1, maxT - minT);
   const W = 340, H = 165, padL = 28, padR = 10, padT = 14, padB = 22, cw = W - padL - padR, ch = H - padT - padB;
   const xOf = (i) => padL + (i / Math.max(1, days.length - 1)) * cw, yOf = (t) => padT + (1 - (t - minT) / spanT) * ch;
-  const hiPts = days.map((d, i) => xOf(i).toFixed(1) + "," + yOf(d.hi).toFixed(1)).join(" ");
-  const loPts = days.map((d, i) => xOf(i).toFixed(1) + "," + yOf(d.lo).toFixed(1)).join(" ");
-  const areaPts = hiPts + " " + days.slice().reverse().map((d, ri) => xOf(days.length - 1 - ri).toFixed(1) + "," + yOf(d.lo).toFixed(1)).join(" ");
-  const selD = days[idx], selX = xOf(idx).toFixed(1), selY = yOf(selD.hi).toFixed(1), maxPr = Math.max(5, ...days.map((d) => d.pr));
+  const hiPts = days.map((d, i) => xOf(i).toFixed(1) + "," + yOf(safeNum(d.hi, 0)).toFixed(1)).join(" ");
+  const loPts = days.map((d, i) => xOf(i).toFixed(1) + "," + yOf(safeNum(d.lo, 0)).toFixed(1)).join(" ");
+  const areaPts = hiPts + " " + days.slice().reverse().map((d, ri) => xOf(days.length - 1 - ri).toFixed(1) + "," + yOf(safeNum(d.lo, 0)).toFixed(1)).join(" ");
+  const selD = days[idx], selX = xOf(idx).toFixed(1), selY = yOf(safeNum(selD.hi, 0)).toFixed(1), maxPr = Math.max(5, ...days.map((d) => safeNum(d.pr, 0)));
   let barsSvg = "";
-  days.forEach((d, i) => { if (d.pr > 0) { const bh = Math.max(3, (d.pr / maxPr) * 28); barsSvg += '<rect x="'+(xOf(i)-2.5).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="5" height="'+bh.toFixed(1)+'" rx="2" fill="#60a5fa" opacity="0.7"/>'; } });
+  days.forEach((d, i) => { const pr = safeNum(d.pr, 0); if (pr > 0) { const bh = Math.max(3, (pr / maxPr) * 28); barsSvg += '<rect x="'+(xOf(i)-2.5).toFixed(1)+'" y="'+(H-padB-bh).toFixed(1)+'" width="5" height="'+bh.toFixed(1)+'" rx="2" fill="#60a5fa" opacity="0.7"/>'; } });
 
+  const selAnom = safeNum(selD.anom, 0);
   document.getElementById("h30-body").innerHTML =
     '<div class="h30-chart-wrap"><svg class="h30-svg" viewBox="0 0 '+W+' '+H+'">' +
-      '<text x="2" y="'+(padT+4)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" opacity="0.55" font-size="9">'+fmtTempText(maxT)+'</text>' +
-      '<text x="2" y="'+(H-padB)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" opacity="0.55" font-size="9">'+fmtTempText(minT)+'</text>' +
-      '<line x1="'+padL+'" y1="'+yOf(hData.usualHigh).toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yOf(hData.usualHigh).toFixed(1)+'" stroke="currentColor" opacity="0.32" stroke-dasharray="4 4"/>' +
+      '<text x="2" y="'+(padT+4)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" opacity="0.55" font-size="9">'+escHtml(fmtTempText(maxT))+'</text>' +
+      '<text x="2" y="'+(H-padB)+'" direction="ltr" unicode-bidi="bidi-override" fill="currentColor" opacity="0.55" font-size="9">'+escHtml(fmtTempText(minT))+'</text>' +
+      '<line x1="'+padL+'" y1="'+yOf(safeNum(hData.usualHigh, 15)).toFixed(1)+'" x2="'+(W-padR)+'" y2="'+yOf(safeNum(hData.usualHigh, 15)).toFixed(1)+'" stroke="currentColor" opacity="0.32" stroke-dasharray="4 4"/>' +
       barsSvg + '<polygon points="'+areaPts+'" fill="#60a5fa" opacity="0.16"/><polyline points="'+loPts+'" fill="none" stroke="currentColor" opacity="0.45" stroke-width="1.5"/><polyline points="'+hiPts+'" fill="none" stroke="#60a5fa" stroke-width="2.2"/><line x1="'+selX+'" y1="'+padT+'" x2="'+selX+'" y2="'+(H-padB)+'" stroke="#93c5fd" opacity="0.45"/><circle cx="'+selX+'" cy="'+selY+'" r="4.5" fill="#60a5fa" stroke="#fff" stroke-width="1.6"/>' +
     '</svg></div><div class="h30-days-scroll" id="h30-chips"></div>' +
-    '<div class="h30-detail-card"><div style="font-weight:700;font-size:13.5px">'+(en?selD.fullEn:selD.fullFa)+'</div><div class="h30-detail-grid">' +
-      '<div><span style="opacity:0.7">'+(en?"High":"بیشینه")+'</span><br><b class="t-ltr">'+fmtTempText(selD.hi)+'</b></div>' +
-      '<div><span style="opacity:0.7">'+(en?"Low":"کمینه")+'</span><br><b class="t-ltr">'+fmtTempText(selD.lo)+'</b></div>' +
-      '<div><span style="opacity:0.7">'+(en?"Usual":"معمول")+'</span><br><b class="t-ltr">'+fmtTempText(selD.usual)+'</b></div>' +
-      '<div><span style="opacity:0.7">'+(en?"Anomaly":"انحراف")+'</span><br><b class="t-ltr">'+(selD.anom>0?"+":"")+selD.anom+'°</b></div>' +
-      '<div><span style="opacity:0.7">'+(en?"Rain":"بارش")+'</span><br><b class="t-ltr">'+selD.pr+' mm</b></div>' +
+    '<div class="h30-detail-card"><div style="font-weight:700;font-size:13.5px">'+escHtml(en?selD.fullEn:selD.fullFa)+'</div><div class="h30-detail-grid">' +
+      '<div><span style="opacity:0.7">'+(en?"High":"بیشینه")+'</span><br><b class="t-ltr">'+escHtml(fmtTempText(selD.hi))+'</b></div>' +
+      '<div><span style="opacity:0.7">'+(en?"Low":"کمینه")+'</span><br><b class="t-ltr">'+escHtml(fmtTempText(selD.lo))+'</b></div>' +
+      '<div><span style="opacity:0.7">'+(en?"Usual":"معمول")+'</span><br><b class="t-ltr">'+escHtml(fmtTempText(selD.usual))+'</b></div>' +
+      '<div><span style="opacity:0.7">'+(en?"Anomaly":"انحراف")+'</span><br><b class="t-ltr">'+(selAnom>0?"+":"")+selAnom+'°</b></div>' +
+      '<div><span style="opacity:0.7">'+(en?"Rain":"بارش")+'</span><br><b class="t-ltr">'+safeNum(selD.pr,0)+' mm</b></div>' +
     '</div></div>' +
     '<div class="h30-stat-row">' +
-      '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Warmest":"گرم‌ترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(hData.warmest.temp)+'</b><br><span style="opacity:0.75">'+(en?hData.warmest.labelEn:hData.warmest.labelFa)+'</span></div>' +
-      '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Coolest":"سردترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+fmtTempText(hData.coolest.temp)+'</b><br><span style="opacity:0.75">'+(en?hData.coolest.labelEn:hData.coolest.labelFa)+'</span></div>' +
-    '</div><div class="h30-stat-box" style="margin-top:8px;display:flex;justify-content:space-between"><span>'+(en?"Total rain":"مجموع بارش ۳۰ روزه")+'</span><b class="t-ltr">'+hData.totalRain+' mm</b></div>';
+      '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Warmest":"گرم‌ترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+escHtml(fmtTempText(hData.warmest?.temp))+'</b><br><span style="opacity:0.75">'+escHtml(en?hData.warmest?.labelEn:hData.warmest?.labelFa)+'</span></div>' +
+      '<div class="h30-stat-box"><span style="opacity:0.7">'+(en?"Coolest":"سردترین روز")+'</span><br><b class="t-ltr" style="font-size:17px">'+escHtml(fmtTempText(hData.coolest?.temp))+'</b><br><span style="opacity:0.75">'+escHtml(en?hData.coolest?.labelEn:hData.coolest?.labelFa)+'</span></div>' +
+    '</div><div class="h30-stat-box" style="margin-top:8px;display:flex;justify-content:space-between"><span>'+(en?"Total rain":"مجموع بارش ۳۰ روزه")+'</span><b class="t-ltr">'+safeNum(hData.totalRain,0)+' mm</b></div>';
 
   const cwEl = document.getElementById("h30-chips");
-  days.forEach((d, i) => { const b = document.createElement("button"); b.type="button"; b.className="h30-chip"+(i===idx?" active":""); b.textContent=en?d.labelEn:d.labelFa; b.onclick=()=>renderHistoryModal(hData,i); cwEl.appendChild(b); });
+  const chipFrag = document.createDocumentFragment();
+  days.forEach((d, i) => { const b = document.createElement("button"); b.type="button"; b.className="h30-chip"+(i===idx?" active":""); b.textContent=String(en?d.labelEn:d.labelFa); b.onclick=()=>renderHistoryModal(hData,i); chipFrag.appendChild(b); });
+  cwEl.appendChild(chipFrag);
   if (prevScroll !== null) cwEl.scrollLeft = prevScroll; else cwEl.scrollLeft = cwEl.scrollWidth;
 }
 
 async function open30DayHistory() {
-  menuSheet.classList.remove("open"); histModal.classList.add("open");
+  setModalOpen(menuSheet, false); setModalOpen(histModal, true);
   document.getElementById("h30-body").textContent = lang === "en" ? "Loading 30-day archive..." : "در حال دریافت آرشیو واقعی ۳۰ روزه...";
   if (historyCache[selectedCityId]) { renderHistoryModal(historyCache[selectedCityId]); return; }
   try {
     const res = await fetch("/api/history?city=" + encodeURIComponent(selectedCityId), { headers: { "X-Page-Token": PAGE_TOKEN } });
     const json = await res.json();
-    if (res.ok && json?.days) { historyCache[selectedCityId] = json; renderHistoryModal(json); }
+    if (res.ok && json && Array.isArray(json.days) && json.days.length) { historyCache[selectedCityId] = json; renderHistoryModal(json); }
     else document.getElementById("h30-body").textContent = lang === "en" ? "Archive unavailable." : "دریافت آرشیو انجام نشد.";
   } catch { document.getElementById("h30-body").textContent = lang === "en" ? "Network error." : "خطا در ارتباط."; }
 }
@@ -2365,20 +2816,25 @@ document.getElementById("menu-30d-btn").addEventListener("click", open30DayHisto
 function renderActivities(c, activeScene) {
   const en = lang === "en", rainy = ["drizzle","rain","heavy-rain","storm","hail","sleet"].includes(activeScene) || c.pop >= 55;
   document.getElementById("act-umbrella").textContent = rainy ? (en?"Yes, bring an umbrella":"بله، احتمال بارش بالاست؛ چتر همراه داشته باشید") : (en?"No umbrella needed":"خیر، فعلاً نیازی به چتر نیست");
-  const list = document.getElementById("activities-list"); list.textContent = "";
+  const list = document.getElementById("activities-list");
+  const frag = document.createDocumentFragment();
   [
-    { name:en?"Best time for a run":"پیاده‌روی و دویدن", calc:(h)=>Math.max(0,Math.min(10,10-(h.p>=60?6:h.p>=30?3:0)-(h.tmp<4||h.tmp>34?4:0)-(c.aqi>150?5:0))) },
-    { name:en?"Best time for a ride":"دوچرخه‌سواری", calc:(h)=>Math.max(0,Math.min(10,10-(h.p>=50?7:h.p>=25?3:0)-(h.w>28?4:h.w>18?2:0))) },
-    { name:en?"Hang the laundry?":"پهن کردن لباس", calc:(h)=>Math.max(0,Math.min(10,10-(h.p>=40?8:h.p>=20?4:0)-(c.hum>78?3:0))) },
+    { name:en?"Best time for a run":"پیاده‌روی و دویدن", calc:(h)=>Math.max(0,Math.min(10,10-(safeNum(h.p,0)>=60?6:safeNum(h.p,0)>=30?3:0)-(safeNum(h.tmp,15)<4||safeNum(h.tmp,15)>34?4:0)-(safeNum(c.aqi,45)>150?5:0))) },
+    { name:en?"Best time for a ride":"دوچرخه‌سواری", calc:(h)=>Math.max(0,Math.min(10,10-(safeNum(h.p,0)>=50?7:safeNum(h.p,0)>=25?3:0)-(safeNum(h.w,0)>28?4:safeNum(h.w,0)>18?2:0))) },
+    { name:en?"Hang the laundry?":"پهن کردن لباس", calc:(h)=>Math.max(0,Math.min(10,10-(safeNum(h.p,0)>=40?8:safeNum(h.p,0)>=20?4:0)-(safeNum(c.hum,40)>78?3:0))) },
   ].forEach((act) => {
-    const hours = c.hourly.slice(0, 10), scores = hours.map((h) => act.calc(h)), curScore = scores[0] ?? 5, bestH = hours[scores.indexOf(Math.max(...scores))];
+    const hours = (Array.isArray(c.hourly) ? c.hourly : []).slice(0, 10);
+    if (!hours.length) return;
+    const scores = hours.map((h) => act.calc(h)), curScore = scores[0] ?? 5, bestH = hours[scores.indexOf(Math.max(...scores))];
     const status = curScore >= 7 ? (en?"Great conditions":"شرایط عالی است") : curScore >= 4 ? (en?"Fair — best at ":"متوسط — بهترین زمان: ")+(bestH?.t||"") : (en?"Not great today":"امروز مناسب نیست");
     const card = document.createElement("div"); card.className = "act-card";
-    card.innerHTML = '<div class="act-top"><div><div class="act-title">'+act.name+'</div><div class="act-status">'+status+'</div></div><div class="act-score">'+curScore+'/10</div></div>' +
+    card.innerHTML = '<div class="act-top"><div><div class="act-title">'+escHtml(act.name)+'</div><div class="act-status">'+escHtml(status)+'</div></div><div class="act-score">'+curScore+'/10</div></div>' +
       '<div class="act-dots">' + scores.map((s) => '<div class="act-dot" style="height:'+(6+Math.round((s/10)*10))+'px;background:'+(s>=7?"#34d399":s>=4?"#fbbf24":"#f97316")+'"></div>').join("") + '</div>' +
-      '<div class="act-times"><span>'+(hours[0]?.t||"")+'</span><span>'+(hours[5]?.t||"")+'</span><span>'+(hours[hours.length-1]?.t||"")+'</span></div>';
-    list.appendChild(card);
+      '<div class="act-times"><span>'+escHtml(hours[0]?.t||"")+'</span><span>'+escHtml(hours[5]?.t||"")+'</span><span>'+escHtml(hours[hours.length-1]?.t||"")+'</span></div>';
+    frag.appendChild(card);
   });
+  list.textContent = "";
+  list.appendChild(frag);
 }
 
 function renderAstro(c) {
@@ -2454,10 +2910,10 @@ function renderAstro(c) {
       '<circle cx="' + x0 + '" cy="' + baseY + '" r="3.4" fill="' + strokeCol + '"/>' +
       '<circle cx="' + x1 + '" cy="' + baseY + '" r="3.4" fill="currentColor" opacity="0.45"/>' +
       orbSvg +
-      '<text x="' + x0 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + startLbl + '</text>' +
-      '<text x="' + x0 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + startSub + '</text>' +
-      '<text x="' + x1 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + endLbl + '</text>' +
-      '<text x="' + x1 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + endSub + '</text>';
+      '<text x="' + x0 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + escHtml(startLbl) + '</text>' +
+      '<text x="' + x0 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + escHtml(startSub) + '</text>' +
+      '<text x="' + x1 + '" y="' + (baseY + 15) + '" fill="currentColor" opacity="0.88" font-size="10.5" font-weight="700" text-anchor="middle" direction="ltr">' + escHtml(endLbl) + '</text>' +
+      '<text x="' + x1 + '" y="' + (baseY + 26) + '" fill="currentColor" opacity="0.58" font-size="9" text-anchor="middle">' + escHtml(endSub) + '</text>';
   }
 
   document.getElementById("a-sr").textContent = srText;
@@ -2544,17 +3000,26 @@ function renderAstro(c) {
 function renderCompare() {
   if (!appData) return;
   const c1 = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0], c2 = appData.cities.find((x) => x.id === compareCityId) || appData.cities[1] || appData.cities[0];
-  const grid = document.getElementById("cmp-grid"); grid.textContent = "";
+  const grid = document.getElementById("cmp-grid");
+  const frag = document.createDocumentFragment();
   [c1, c2].forEach((c) => {
     const col = document.createElement("div"); col.className = "cmp-col";
-    col.innerHTML = "<b>"+(lang==="en"?c.en:c.name)+"</b><br><span class='t-ltr' style='font-size:20px;font-weight:700'>"+fmtTempText(c.temp)+"</span><br>"+decodeWeather(c.code,c.day,c.aqi,c.wind).label;
-    grid.appendChild(col);
+    col.innerHTML = "<b>"+escHtml(lang==="en"?c.en:c.name)+"</b><br><span class='t-ltr' style='font-size:20px;font-weight:700'>"+escHtml(fmtTempText(c.temp))+"</span><br>"+escHtml(decodeWeather(c.code,c.day,c.aqi,c.wind).label);
+    frag.appendChild(col);
   });
+  grid.textContent = "";
+  grid.appendChild(frag);
 }
-document.getElementById("cmp-select").addEventListener("change", (e) => { compareCityId = e.target.value; try{localStorage.setItem("tf_cmp_city",compareCityId);}catch{} renderCompare(); });
+document.getElementById("cmp-select").addEventListener("change", (e) => {
+  compareCityId = String(e.target.value || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 32);
+  safeStorageSet("tf_cmp_city", compareCityId);
+  triggerHaptic("select");
+  renderCompare();
+});
 
 function renderCity(cityId) {
-  selectedCityId = cityId; try{localStorage.setItem("tf_city",cityId);}catch{}
+  if (appData && !appData.cities.some((x) => x.id === cityId)) cityId = appData.cities[0].id;
+  selectedCityId = cityId; safeStorageSet("tf_city", cityId);
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === cityId) || appData.cities[0], en = lang === "en";
   document.querySelectorAll(".city-opt[data-id]").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
@@ -2562,7 +3027,8 @@ function renderCity(cityId) {
   lastThemeCls = "theme-" + activeScene;
   const isSnowy = activeScene === "snow" || activeScene === "sleet";
   const wasScrubbing = scrubOverlay && scrubOverlay.classList.contains("open");
-  document.body.className = lastThemeCls + (displayMode==="dark"?" mode-dark":displayMode==="light"?" mode-light":"") + (["snow","hail","sleet"].includes(activeScene)||c.temp<=0?" wx-frost":"") + (isSnowy?" wx-snow":"") + (wasScrubbing?" scrubbing":"");
+  const isGfxLow = document.body.classList.contains("gfx-low");
+  document.body.className = lastThemeCls + (displayMode==="dark"?" mode-dark":displayMode==="light"?" mode-light":"") + (["snow","hail","sleet"].includes(activeScene)||c.temp<=0?" wx-frost":"") + (isSnowy?" wx-snow":"") + (wasScrubbing?" scrubbing":"") + (isGfxLow?" gfx-low":"");
   syncTopColor(lastThemeCls);
   WeatherEngine.setSunTimes(c.sr, c.ss);
   if (!wasScrubbing) {
@@ -2590,29 +3056,30 @@ function renderCity(cityId) {
   document.getElementById("wear-pill").textContent = getClothingTip(c, activeScene);
 
   document.getElementById("brief-txt").textContent = en
-    ? ("Currently "+info.label.toLowerCase()+" in "+c.en+", humidity "+c.hum+"%, wind "+c.wind+" km/h (gusts "+c.gust+").")
-    : ("هوای "+c.name+" اکنون "+info.label+" با رطوبت "+c.hum+"٪ و باد "+c.wind+" کیلومتر/ساعت (تندباد "+c.gust+") است.");
+    ? ("Currently "+info.label.toLowerCase()+" in "+c.en+", humidity "+safeNum(c.hum,0)+"%, wind "+safeNum(c.wind,0)+" km/h (gusts "+safeNum(c.gust,0)+").")
+    : ("هوای "+c.name+" اکنون "+info.label+" با رطوبت "+safeNum(c.hum,0)+"٪ و باد "+safeNum(c.wind,0)+" کیلومتر/ساعت (تندباد "+safeNum(c.gust,0)+") است.");
   document.getElementById("sources-row").innerHTML =
-    '<span class="src-chip"><span class="src-dot"></span>'+(c.metarLive?("METAR "+c.icao+" ("+(en?c.stationEn:c.stationFa)+")"):(en?c.stationEn:c.stationFa))+'</span>' +
-    '<span class="src-chip t-ltr">Open-Meteo: ' + fmtTempText(c.modelTemp) + '</span>';
+    '<span class="src-chip"><span class="src-dot"></span>'+escHtml(c.metarLive?("METAR "+c.icao+" ("+(en?c.stationEn:c.stationFa)+")"):(en?c.stationEn:c.stationFa))+'</span>' +
+    '<span class="src-chip t-ltr">Open-Meteo: ' + escHtml(fmtTempText(c.modelTemp)) + '</span>';
 
-  const rnCard = document.getElementById("rain-now-card"), isRaining = ["drizzle","rain","heavy-rain","storm","hail","sleet"].includes(activeScene) || c.precip > 0 || (c.hourly[0]?.p || 0) >= 50;
+  const rnCard = document.getElementById("rain-now-card"), isRaining = ["drizzle","rain","heavy-rain","storm","hail","sleet"].includes(activeScene) || safeNum(c.precip,0) > 0 || safeNum(c.hourly[0]?.p,0) >= 50;
   rnCard.classList.toggle("show", isRaining);
   if (isRaining) {
     const h6 = c.hourly.slice(0, 6);
     document.getElementById("rn-dots").innerHTML = h6.map((h) => {
-      const cnt = h.mm >= 3 || h.p >= 80 ? 3 : h.mm >= 0.8 || h.p >= 50 ? 2 : 1;
+      const cnt = safeNum(h.mm,0) >= 3 || safeNum(h.p,0) >= 80 ? 3 : safeNum(h.mm,0) >= 0.8 || safeNum(h.p,0) >= 50 ? 2 : 1;
       return '<div class="rn-col">' + Array.from({length:cnt}).map(() => '<span class="rn-dot"></span>').join("") + '</div>';
     }).join("");
-    document.getElementById("rn-times").innerHTML = h6.map((h, i) => '<span>'+(i===0?T("now"):h.t)+'</span>').join("");
+    document.getElementById("rn-times").innerHTML = h6.map((h, i) => '<span>'+escHtml(i===0?T("now"):h.t)+'</span>').join("");
   }
 
   const hRow = document.getElementById("hourly-row");
   const hFrag = document.createDocumentFragment();
   c.hourly.forEach((h, idx) => {
     const hIsDay = isHourDaytime(h, c);
+    const pVal = safeNum(h.p, 0);
     const item = document.createElement("div"); item.className = "h-card";
-    item.innerHTML = '<div class="h-time">'+(idx===0?T("now"):h.t)+'</div>' + getWeatherSvg(decodeWeather(h.c,hIsDay,40,h.w).iconType,"h-svg") + '<div class="h-pop">'+(h.p>=15?h.p+"%":"")+'</div><div class="h-temp t-ltr">'+fmtTempText(h.tmp)+'</div>';
+    item.innerHTML = '<div class="h-time">'+escHtml(idx===0?T("now"):h.t)+'</div>' + getWeatherSvg(decodeWeather(h.c,hIsDay,40,h.w).iconType,"h-svg") + '<div class="h-pop">'+(pVal>=15?pVal+"%":"")+'</div><div class="h-temp t-ltr">'+escHtml(fmtTempText(h.tmp))+'</div>';
     item.onclick = () => openHourDetail(h);
     hFrag.appendChild(item);
   });
@@ -2620,46 +3087,54 @@ function renderCity(cityId) {
   hRow.appendChild(hFrag);
   render24hChart(c.hourly);
 
-  const dList = document.getElementById("daily-list"); dList.textContent = "";
-  const weekMin = Math.min(...c.daily.map((d) => d.min)), weekMax = Math.max(...c.daily.map((d) => d.max)), span = Math.max(1, weekMax - weekMin);
+  const dList = document.getElementById("daily-list");
+  const dFrag = document.createDocumentFragment();
+  const weekMin = Math.min(...c.daily.map((d) => safeNum(d.min, 0))), weekMax = Math.max(...c.daily.map((d) => safeNum(d.max, 0))), span = Math.max(1, weekMax - weekMin);
   c.daily.forEach((d, dIdx) => {
-    const leftPct = Math.round(((d.min - weekMin) / span) * 100), widthPct = Math.max(18, Math.round(((d.max - d.min) / span) * 100));
+    const dMin = safeNum(d.min, 0), dMax = safeNum(d.max, 0), dP = safeNum(d.p, 0);
+    const leftPct = Math.round(((dMin - weekMin) / span) * 100), widthPct = Math.max(18, Math.round(((dMax - dMin) / span) * 100));
     const row = document.createElement("div"); row.className = "d-row";
-    row.innerHTML = '<div>'+(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherSvg(decodeWeather(d.c,1,40,0).iconType,"d-svg")+'<span class="d-pop">'+(d.p>=15?d.p+"%":"")+'</span></div><div class="d-temps"><span class="t-ltr" style="opacity:0.75">'+fmtTempText(d.min)+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="t-ltr">'+fmtTempText(d.max)+'</span></div>';
+    row.innerHTML = '<div>'+escHtml(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherSvg(decodeWeather(d.c,1,40,0).iconType,"d-svg")+'<span class="d-pop">'+(dP>=15?dP+"%":"")+'</span></div><div class="d-temps"><span class="t-ltr" style="opacity:0.75">'+escHtml(fmtTempText(dMin))+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="t-ltr">'+escHtml(fmtTempText(dMax))+'</span></div>';
     row.onclick = () => openDayDetail(dIdx);
-    dList.appendChild(row);
+    dFrag.appendChild(row);
   });
+  dList.textContent = "";
+  dList.appendChild(dFrag);
 
   document.getElementById("radar-city-lbl").textContent = cityTitle;
-  document.getElementById("rs-dir-val").textContent = windDirLabel(c.wdir);
-  document.getElementById("rs-spd-val").textContent = c.wind + " " + T("kmh");
-  document.getElementById("rs-gst-val").textContent = c.gust + " " + T("kmh");
+  document.getElementById("rs-dir-val").textContent = windDirLabel(safeNum(c.wdir, 0));
+  document.getElementById("rs-spd-val").textContent = safeNum(c.wind, 0) + " " + T("kmh");
+  document.getElementById("rs-gst-val").textContent = safeNum(c.gust, 0) + " " + T("kmh");
   syncRadarTabsUI();
   renderFarsRadar();
   if (radarModal && radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
   syncRadarAnim();
   if (wasScrubbing) showScrubFloat(scrubFloat, true);
 
-  const aq = aqiMeta(c.aqi);
-  document.getElementById("c-aqi").textContent = String(c.aqi); document.getElementById("c-aqi").style.color = aq.color;
-  document.getElementById("c-aqi-lbl").textContent = aq.label; document.getElementById("eu-aqi-lbl").textContent = "EU AQI: " + (c.euAqi || "--");
-  document.getElementById("poll-list").innerHTML = [["PM2.5",c.pm25+" µg/m³"],["PM10",c.pm10+" µg/m³"],["O₃",c.o3+" µg/m³"],["NO₂",c.no2+" µg/m³"],["SO₂",c.so2+" µg/m³"],["CO",c.co+" µg/m³"]].map(([k,v]) => '<div class="poll-row"><span class="poll-k">'+k+'</span><span class="poll-v">'+v+'</span></div>').join("");
-  document.getElementById("aqi-strip").innerHTML = Array.from({length:8}).map((_,i) => '<div class="aqi-bar-seg" style="background:'+aqiMeta(Math.max(15, c.aqi + (i-3)*4)).color+'"></div>').join("");
+  const aqiVal = safeNum(c.aqi, 45);
+  const aq = aqiMeta(aqiVal);
+  document.getElementById("c-aqi").textContent = String(aqiVal); document.getElementById("c-aqi").style.color = aq.color;
+  document.getElementById("c-aqi-lbl").textContent = aq.label; document.getElementById("eu-aqi-lbl").textContent = "EU AQI: " + (c.euAqi ?? "--");
+  document.getElementById("poll-list").innerHTML = [["PM2.5",safeNum(c.pm25,0)+" µg/m³"],["PM10",safeNum(c.pm10,0)+" µg/m³"],["O₃",safeNum(c.o3,0)+" µg/m³"],["NO₂",safeNum(c.no2,0)+" µg/m³"],["SO₂",safeNum(c.so2,0)+" µg/m³"],["CO",safeNum(c.co,0)+" µg/m³"]].map(([k,v]) => '<div class="poll-row"><span class="poll-k">'+escHtml(k)+'</span><span class="poll-v">'+escHtml(v)+'</span></div>').join("");
+  document.getElementById("aqi-strip").innerHTML = Array.from({length:8}).map((_,i) => '<div class="aqi-bar-seg" style="background:'+aqiMeta(Math.max(15, aqiVal + (i-3)*4)).color+'"></div>').join("");
   renderMini30dChart(c);
 
-  document.getElementById("d-hum").textContent = c.hum + "%"; document.getElementById("hum-wave").style.height = Math.max(15, Math.min(90, c.hum)) + "%";
+  const humVal = safeNum(c.hum, 0), popVal = safeNum(c.pop, 0), stormVal = safeNum(c.stormRisk, 0), pressVal = safeNum(c.press, 1015), cloudVal = safeNum(c.cloud, 0);
+  document.getElementById("d-hum").textContent = humVal + "%"; document.getElementById("hum-wave").style.height = Math.max(15, Math.min(90, humVal)) + "%";
   const dewEl = document.getElementById("d-dew"); dewEl.textContent = ""; dewEl.append(T("dew")+" ", makeTempSpan(c.dew));
-  document.getElementById("d-usual").textContent = c.vsUsual > 1 ? (en?"Warmer":"گرم‌تر") : c.vsUsual < -1 ? (en?"Cooler":"خنک‌تر") : (en?"Normal":"معمول");
-  document.getElementById("d-usual-sub").textContent = (c.vsUsual > 0 ? "+" : "") + c.vsUsual + "° " + (en?"vs week avg":"نسبت به هفته");
-  document.getElementById("d-pop").textContent = c.pop + "%"; document.getElementById("pop-bar").style.width = c.pop + "%";
-  document.getElementById("d-precip").textContent = c.precip + " mm";
-  document.getElementById("d-storm").textContent = c.stormRisk + "%"; document.getElementById("storm-bar").style.width = c.stormRisk + "%";
-  document.getElementById("d-storm-sub").textContent = c.stormRisk >= 50 ? (en?"High risk":"ریسک بالا") : c.stormRisk >= 25 ? (en?"Moderate":"متوسط") : (en?"Low":"کم / پایدار");
-  document.getElementById("d-press").textContent = String(c.press); document.getElementById("press-bar").style.width = Math.max(10, Math.min(100, Math.round(((c.press - 980) / 60) * 100))) + "%";
-  document.getElementById("d-cloud").textContent = c.cloud + "%"; document.getElementById("cloud-bar").style.width = c.cloud + "%";
-  document.getElementById("d-wind").textContent = String(c.wind); startWindCompass(c.wdir, c.wind); document.getElementById("d-wdir").textContent = T("kmh") + " | " + windDirLabel(c.wdir);
-  document.getElementById("d-aqi").textContent = String(c.aqi); document.getElementById("d-aqi-dot").style.background = aq.color; document.getElementById("d-aqi-sub").textContent = aq.label;
-  const dlH = Math.floor((c.daylightSec||36600)/3600), dlM = Math.round(((c.daylightSec||36600)%3600)/60), snH = Math.floor((c.sunshineSec||24000)/3600);
+  const vsU = safeNum(c.vsUsual, 0);
+  document.getElementById("d-usual").textContent = vsU > 1 ? (en?"Warmer":"گرم‌تر") : vsU < -1 ? (en?"Cooler":"خنک‌تر") : (en?"Normal":"معمول");
+  document.getElementById("d-usual-sub").textContent = (vsU > 0 ? "+" : "") + vsU + "° " + (en?"vs week avg":"نسبت به هفته");
+  document.getElementById("d-pop").textContent = popVal + "%"; document.getElementById("pop-bar").style.width = Math.max(0, Math.min(100, popVal)) + "%";
+  document.getElementById("d-precip").textContent = safeNum(c.precip, 0) + " mm";
+  document.getElementById("d-storm").textContent = stormVal + "%"; document.getElementById("storm-bar").style.width = Math.max(0, Math.min(100, stormVal)) + "%";
+  document.getElementById("d-storm-sub").textContent = stormVal >= 50 ? (en?"High risk":"ریسک بالا") : stormVal >= 25 ? (en?"Moderate":"متوسط") : (en?"Low":"کم / پایدار");
+  document.getElementById("d-press").textContent = String(pressVal); document.getElementById("press-bar").style.width = Math.max(10, Math.min(100, Math.round(((pressVal - 980) / 60) * 100))) + "%";
+  document.getElementById("d-cloud").textContent = cloudVal + "%"; document.getElementById("cloud-bar").style.width = Math.max(0, Math.min(100, cloudVal)) + "%";
+  document.getElementById("d-wind").textContent = String(safeNum(c.wind, 0)); startWindCompass(safeNum(c.wdir, 0), safeNum(c.wind, 0)); document.getElementById("d-wdir").textContent = T("kmh") + " | " + windDirLabel(safeNum(c.wdir, 0));
+  document.getElementById("d-aqi").textContent = String(aqiVal); document.getElementById("d-aqi-dot").style.background = aq.color; document.getElementById("d-aqi-sub").textContent = aq.label;
+  const dlSec = safeNum(c.daylightSec, 36600), snSec = safeNum(c.sunshineSec, 24000);
+  const dlH = Math.floor(dlSec/3600), dlM = Math.round((dlSec%3600)/60), snH = Math.floor(snSec/3600);
   document.getElementById("d-daylight").textContent = en ? (dlH+"h "+dlM+"m") : (dlH+"س "+dlM+"د");
   document.getElementById("d-sunshine").textContent = T("sunshine") + ": " + snH + (en?"h":" ساعت");
 
@@ -2667,65 +3142,70 @@ function renderCity(cityId) {
 }
 
 function buildCityMenu() {
-  const grid = document.getElementById("city-grid"), sel = document.getElementById("cmp-select"); grid.textContent = ""; sel.textContent = "";
+  const grid = document.getElementById("city-grid"), sel = document.getElementById("cmp-select");
+  const btnFrag = document.createDocumentFragment(), optFrag = document.createDocumentFragment();
   appData.cities.forEach((c) => {
     const lbl = lang === "en" ? c.en : c.name;
-    const btn = document.createElement("button"); btn.className = "city-opt" + (c.id === selectedCityId ? " active" : ""); btn.dataset.id = c.id; btn.textContent = lbl;
-    btn.onclick = () => { renderCity(c.id); citySheet.classList.remove("open"); }; grid.appendChild(btn);
-    const opt = document.createElement("option"); opt.value = c.id; opt.textContent = lbl; if (c.id === compareCityId) opt.selected = true; sel.appendChild(opt);
+    const btn = document.createElement("button"); btn.type = "button"; btn.className = "city-opt" + (c.id === selectedCityId ? " active" : ""); btn.dataset.id = c.id; btn.textContent = lbl;
+    btn.onclick = () => { triggerHaptic("select"); renderCity(c.id); setModalOpen(citySheet, false); }; btnFrag.appendChild(btn);
+    const opt = document.createElement("option"); opt.value = c.id; opt.textContent = lbl; if (c.id === compareCityId) opt.selected = true; optFrag.appendChild(opt);
   });
+  grid.textContent = ""; grid.appendChild(btnFrag);
+  sel.textContent = ""; sel.appendChild(optFrag);
 }
 
 document.getElementById("quick-report-btn").addEventListener("click", async () => {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0], info = decodeWeather(c.code, c.day, c.aqi, c.wind);
   const text = lang === "en" ? (c.en+" ("+appData.updatedAtEn+")\\n"+fmtTempPlain(c.temp)+" | "+info.label+"\\n@TatiliFars") : ("هوای "+c.name+" ("+appData.updatedAtFa+")\\nدما: "+fmtTempPlain(c.temp)+" | "+info.label+"\\nکمینه "+fmtTempPlain(c.min)+" / بیشینه "+fmtTempPlain(c.max)+"\\n@TatiliFars");
-  try { await navigator.clipboard.writeText(text); document.getElementById("report-btn-txt").textContent = T("copied"); setTimeout(() => { document.getElementById("report-btn-txt").textContent = T("copyReport"); }, 1600); } catch {}
+  try { await navigator.clipboard.writeText(text); triggerHaptic("light"); document.getElementById("report-btn-txt").textContent = T("copied"); setTimeout(() => { document.getElementById("report-btn-txt").textContent = T("copyReport"); }, 1600); } catch {}
 });
 
 const pModal = document.getElementById("privacy-modal"), admModal = document.getElementById("admin-modal"), admLoginView = document.getElementById("admin-login-view"), admPanelView = document.getElementById("admin-panel-view"), admPassInput = document.getElementById("admin-pass-input"), admLoginErr = document.getElementById("admin-login-err"), admActionMsg = document.getElementById("admin-action-msg");
-function closePrivacy() { pModal.classList.remove("open"); try{localStorage.setItem("tf_privacy_v2","1");}catch{} }
-document.getElementById("privacy-btn").addEventListener("click", () => { menuSheet.classList.remove("open"); pModal.classList.add("open"); });
+function closePrivacy() { setModalOpen(pModal, false); safeStorageSet("tf_privacy_v2", "1"); }
+document.getElementById("privacy-btn").addEventListener("click", () => { setModalOpen(menuSheet, false); setModalOpen(pModal, true); });
 document.getElementById("privacy-close").addEventListener("click", closePrivacy);
 pModal.addEventListener("click", (e) => { if (e.target === pModal) closePrivacy(); });
-try { if (!localStorage.getItem("tf_privacy_v2")) setTimeout(() => pModal.classList.add("open"), 450); } catch {}
+if (!safeStorageGet("tf_privacy_v2", "")) setTimeout(() => setModalOpen(pModal, true), 450);
 
 function buildQualityButtons() {
-  const g = document.getElementById("quality-grid"), info = WeatherEngine.getInfo(); g.textContent = "";
-  QUALITY_OPTIONS.forEach((q) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+(info.pref===q.key?" active":""); b.textContent=q.label; b.onclick=()=>{ WeatherEngine.setQuality(q.key); buildQualityButtons(); if(lastAdminStatus) renderAdminStats(lastAdminStatus); }; g.appendChild(b); });
+  const g = document.getElementById("quality-grid"), info = WeatherEngine.getInfo(), frag = document.createDocumentFragment();
+  QUALITY_OPTIONS.forEach((q) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+(info.pref===q.key?" active":""); b.textContent=q.label; b.onclick=()=>{ triggerHaptic("select"); WeatherEngine.setQuality(q.key); buildQualityButtons(); if(lastAdminStatus) renderAdminStats(lastAdminStatus); }; frag.appendChild(b); });
+  g.textContent = ""; g.appendChild(frag);
 }
 function buildFxTestButtons() {
-  const g = document.getElementById("fx-test-grid"); g.textContent = "";
-  FX_PRESETS.forEach((p) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+((p.key==="real"&&!previewScene)||previewScene===p.key?" active":""); b.textContent=p.label; b.onclick=()=>{ previewScene=p.key==="real"?null:p.key; document.getElementById("preview-bar").classList.toggle("show", Boolean(previewScene)); document.getElementById("preview-label").textContent="پیش‌نمایش: "+p.label; renderCity(selectedCityId); buildFxTestButtons(); admModal.classList.remove("open"); }; g.appendChild(b); });
+  const g = document.getElementById("fx-test-grid"), frag = document.createDocumentFragment();
+  FX_PRESETS.forEach((p) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+((p.key==="real"&&!previewScene)||previewScene===p.key?" active":""); b.textContent=p.label; b.onclick=()=>{ previewScene=p.key==="real"?null:p.key; document.getElementById("preview-bar").classList.toggle("show", Boolean(previewScene)); document.getElementById("preview-label").textContent="پیش‌نمایش: "+p.label; renderCity(selectedCityId); buildFxTestButtons(); setModalOpen(admModal, false); }; frag.appendChild(b); });
+  g.textContent = ""; g.appendChild(frag);
 }
 document.getElementById("preview-exit").addEventListener("click", () => { previewScene = null; document.getElementById("preview-bar").classList.remove("show"); renderCity(selectedCityId); buildFxTestButtons(); });
 
 function renderAdminStats(st) {
   if (!st) return; lastAdminStatus = st; const g = WeatherEngine.getInfo(), u = st.users || { tgCount:0, baleCount:0, totalUsers:0, webVisits:0, tgIds:[], baleIds:[] };
-  document.getElementById("admin-stats").innerHTML = [["کاربران تلگرام",u.tgCount+" نفر"],["کاربران بله",u.baleCount+" نفر"],["مجموع کاربران",u.totalUsers+" (وب: "+u.webVisits+")"],["گرافیک",g.tierName+" | "+g.fps+" FPS"],["آخرین آپدیت",(st.updatedAt||"-")+" ("+(st.cacheSource||"-")+")"],["اتصالات","TG:"+(st.hasTg?"فعال":"خاموش")+" | KV:"+(st.hasKv?"فعال":"خاموش")]].map(([k,v]) => '<div class="adm-tile">'+k+'<br><b>'+v+'</b></div>').join("");
-  document.getElementById("admin-ids-box").textContent = "TG ("+u.tgCount+"): "+(u.tgIds.length?u.tgIds.join(", "):"-")+"\\nBale ("+u.baleCount+"): "+(u.baleIds.length?u.baleIds.join(", "):"-");
-  document.getElementById("admin-notice-input").value = st.notice || "";
+  document.getElementById("admin-stats").innerHTML = [["کاربران تلگرام",safeNum(u.tgCount,0)+" نفر"],["کاربران بله",safeNum(u.baleCount,0)+" نفر"],["مجموع کاربران",safeNum(u.totalUsers,0)+" (وب: "+safeNum(u.webVisits,0)+")"],["گرافیک",g.tierName+" | "+safeNum(g.fps,0)+" FPS"],["آخرین آپدیت",(st.updatedAt||"-")+" ("+(st.cacheSource||"-")+")"],["اتصالات","TG:"+(st.hasTg?"فعال":"خاموش")+" | KV:"+(st.hasKv?"فعال":"خاموش")]].map(([k,v]) => '<div class="adm-tile">'+escHtml(k)+'<br><b>'+escHtml(v)+'</b></div>').join("");
+  document.getElementById("admin-ids-box").textContent = "TG ("+safeNum(u.tgCount,0)+"): "+((Array.isArray(u.tgIds)&&u.tgIds.length)?u.tgIds.join(", "):"-")+"\\nBale ("+safeNum(u.baleCount,0)+"): "+((Array.isArray(u.baleIds)&&u.baleIds.length)?u.baleIds.join(", "):"-");
+  document.getElementById("admin-notice-input").value = typeof st.notice === "string" ? st.notice : "";
 }
-document.getElementById("copy-ids-btn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(document.getElementById("admin-ids-box").textContent||""); document.getElementById("copy-ids-btn").textContent="کپی شد"; setTimeout(()=>{document.getElementById("copy-ids-btn").textContent="کپی لیست";},1400); } catch {} });
+document.getElementById("copy-ids-btn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(document.getElementById("admin-ids-box").textContent||""); triggerHaptic("light"); document.getElementById("copy-ids-btn").textContent="کپی شد"; setTimeout(()=>{document.getElementById("copy-ids-btn").textContent="کپی لیست";},1400); } catch {} });
 
 async function openAdminModal() {
-  menuSheet.classList.remove("open"); admLoginErr.textContent=""; admActionMsg.textContent=""; admModal.classList.add("open");
+  setModalOpen(menuSheet, false); admLoginErr.textContent=""; admActionMsg.textContent=""; setModalOpen(admModal, true);
   if (adminToken) {
     try { const r = await fetch("/api/admin/status", { headers: { "X-Admin-Token": adminToken } }); if (r.ok) { const j = await r.json(); admLoginView.style.display="none"; admPanelView.style.display="block"; renderAdminStats(j.status); buildQualityButtons(); buildFxTestButtons(); return; } } catch {}
-    adminToken = ""; sessionStorage.removeItem("tf_adm_tok");
+    adminToken = ""; safeSessionSet("tf_adm_tok", "");
   }
   admLoginView.style.display="block"; admPanelView.style.display="none"; admPassInput.value=""; setTimeout(()=>admPassInput.focus(), 120);
 }
 document.getElementById("copyright-trigger").addEventListener("click", (e) => { e.stopPropagation(); openAdminModal(); });
-document.getElementById("admin-x").addEventListener("click", () => admModal.classList.remove("open"));
-admModal.addEventListener("click", (e) => { if (e.target === admModal) admModal.classList.remove("open"); });
+document.getElementById("admin-x").addEventListener("click", () => setModalOpen(admModal, false));
+admModal.addEventListener("click", (e) => { if (e.target === admModal) setModalOpen(admModal, false); });
 
 async function submitAdminLogin() {
   admLoginErr.textContent = ""; const password = admPassInput.value.trim(); if (!password) { admLoginErr.textContent="رمز را وارد کنید."; return; }
   try {
     const r = await fetch("/api/admin/login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ password }) });
     const j = await r.json(); if (!r.ok || !j.ok) { admLoginErr.textContent = j.error || "ورود ناموفق."; return; }
-    adminToken = j.token; sessionStorage.setItem("tf_adm_tok", adminToken); admLoginView.style.display="none"; admPanelView.style.display="block";
+    adminToken = j.token; safeSessionSet("tf_adm_tok", adminToken); admLoginView.style.display="none"; admPanelView.style.display="block";
     renderAdminStats(j.status); buildQualityButtons(); buildFxTestButtons();
   } catch { admLoginErr.textContent = "خطا در ارتباط."; }
 }
@@ -2733,7 +3213,7 @@ document.getElementById("admin-login-btn").addEventListener("click", submitAdmin
 admPassInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitAdminLogin(); });
 document.getElementById("admin-refresh-btn").addEventListener("click", async () => {
   admActionMsg.textContent = "در حال دریافت...";
-  try { const r = await fetch("/api/admin/refresh", { method:"POST", headers:{"X-Admin-Token":adminToken} }); const j = await r.json(); if (j.ok && j.data) { appData=j.data; try{localStorage.setItem("tf_cache_v22",JSON.stringify(appData));}catch{} renderCity(selectedCityId); renderAdminStats(j.status); admActionMsg.textContent="به‌روزرسانی شد."; } else admActionMsg.textContent=j.error||"خطا."; } catch { admActionMsg.textContent="خطا."; }
+  try { const r = await fetch("/api/admin/refresh", { method:"POST", headers:{"X-Admin-Token":adminToken} }); const j = await r.json(); if (j.ok && j.data && isClientDataValid(j.data)) { appData=j.data; safeStorageSet("tf_cache_v22",JSON.stringify(appData)); renderCity(selectedCityId); renderAdminStats(j.status); admActionMsg.textContent="به‌روزرسانی شد."; } else admActionMsg.textContent=j.error||"خطا."; } catch { admActionMsg.textContent="خطا."; }
 });
 async function saveAdminNotice(text) {
   admActionMsg.textContent = "در حال ذخیره...";
@@ -2741,20 +3221,29 @@ async function saveAdminNotice(text) {
 }
 document.getElementById("admin-notice-save").addEventListener("click", () => saveAdminNotice(document.getElementById("admin-notice-input").value));
 document.getElementById("admin-notice-clear").addEventListener("click", () => saveAdminNotice(""));
-document.getElementById("admin-logout-btn").addEventListener("click", () => { adminToken=""; sessionStorage.removeItem("tf_adm_tok"); admModal.classList.remove("open"); });
+document.getElementById("admin-logout-btn").addEventListener("click", () => { adminToken=""; safeSessionSet("tf_adm_tok", ""); setModalOpen(admModal, false); });
 
-if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
+try {
+  const isSwHost = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if (isSwHost && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+} catch {}
 let deferredInstallPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstallPrompt = e; });
 document.getElementById("install-home-btn").addEventListener("click", async () => {
-  if (window.Telegram?.WebApp?.addToHomeScreen) { window.Telegram.WebApp.addToHomeScreen(); menuSheet.classList.remove("open"); return; }
-  if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice.catch(()=>{}); deferredInstallPrompt = null; menuSheet.classList.remove("open"); return; }
+  const host = getHostInfo();
+  if (host.wa && typeof host.wa.addToHomeScreen === "function") {
+    try { host.wa.addToHomeScreen(); setModalOpen(menuSheet, false); return; } catch {}
+  }
+  if (deferredInstallPrompt) {
+    try { deferredInstallPrompt.prompt(); await deferredInstallPrompt.userChoice.catch(()=>{}); } catch {}
+    deferredInstallPrompt = null; setModalOpen(menuSheet, false); return;
+  }
   alert(lang === "en" ? "Open in Chrome/Safari and tap 'Add to Home screen'." : "اگر داخل مرورگر هستید، گزینه نصب را از منوی مرورگر (⋮) بزنید؛ در تلگرام آپدیت‌شده مستقیم اضافه می‌شود.");
 });
 
 async function bootstrapWeatherData() {
   if (isClientDataValid(appData)) {
-    try { localStorage.setItem("tf_cache_v22", JSON.stringify(appData)); } catch {}
+    safeStorageSet("tf_cache_v22", JSON.stringify(appData));
     buildCityMenu();
     renderCity(selectedCityId);
     return;
@@ -2765,8 +3254,8 @@ async function bootstrapWeatherData() {
       const j = await r.json();
       if (isClientDataValid(j)) {
         appData = j;
-        try { localStorage.setItem("tf_cache_v22", JSON.stringify(appData)); } catch {}
-        document.getElementById("stale-bar").classList.toggle("show", Boolean(j.stale));
+        safeStorageSet("tf_cache_v22", JSON.stringify(appData));
+        document.getElementById("stale-bar")?.classList.toggle("show", Boolean(j.stale));
         if (typeof j.notice === "string") setNoticeUI(j.notice);
         buildCityMenu();
         renderCity(selectedCityId);
@@ -2786,12 +3275,17 @@ async function formatStatsMessage(env) {
 }
 
 async function handleBotUpdate(env, update, appUrl) {
+  if (!update || typeof update !== "object") return;
   const cfg = getConfig(env); if (!cfg.BOT_TOKEN) return;
-  if (update.my_chat_member) { const c = update.my_chat_member.chat, st = update.my_chat_member.new_chat_member?.status; if (c && ["member","administrator"].includes(st)) await tg(cfg.BOT_TOKEN, "leaveChat", { chat_id: c.id }); return; }
-  const msg = update.message; if (!msg || !msg.chat || msg.chat.type !== "private") return;
+  if (update.my_chat_member && typeof update.my_chat_member === "object") {
+    const c = update.my_chat_member.chat, st = update.my_chat_member.new_chat_member?.status;
+    if (c && c.id && ["member","administrator"].includes(st)) await tg(cfg.BOT_TOKEN, "leaveChat", { chat_id: c.id });
+    return;
+  }
+  const msg = update.message; if (!msg || typeof msg !== "object" || !msg.chat || msg.chat.type !== "private") return;
   const uid = String(msg.from?.id || msg.chat.id); await trackUserVisit(env, "tg", uid);
   if (!checkRateLimit(`tg:${uid}`, 8)) return;
-  const text = (msg.text || "").trim();
+  const text = (typeof msg.text === "string" ? msg.text : "").trim();
   if ((text === "/stats" || text === "/amar") && isAdminNumericId(cfg, uid)) { await tg(cfg.BOT_TOKEN, "sendMessage", { chat_id: msg.chat.id, text: await formatStatsMessage(env) }); return; }
   if (text.startsWith("/start") || text === "/app" || text === "/hava") {
     await tg(cfg.BOT_TOKEN, "sendMessage", {
@@ -2803,11 +3297,12 @@ async function handleBotUpdate(env, update, appUrl) {
 }
 
 async function handleBaleUpdate(env, update, appUrl) {
+  if (!update || typeof update !== "object") return;
   const cfg = getConfig(env); if (!cfg.BALE_TOKEN) return;
-  const msg = update.message; if (!msg || !msg.chat || msg.chat.type !== "private") return;
+  const msg = update.message; if (!msg || typeof msg !== "object" || !msg.chat || msg.chat.type !== "private") return;
   const uid = String(msg.from?.id || msg.chat.id); await trackUserVisit(env, "bale", uid);
   if (!checkRateLimit(`bale:${uid}`, 8)) return;
-  const text = (msg.text || "").trim();
+  const text = (typeof msg.text === "string" ? msg.text : "").trim();
   if ((text === "/stats" || text === "/amar") && isAdminNumericId(cfg, uid)) { await baleApi(cfg.BALE_TOKEN, "sendMessage", { chat_id: msg.chat.id, text: await formatStatsMessage(env) }); return; }
   if (text.startsWith("/start") || text === "/app" || text === "/hava") {
     await baleApi(cfg.BALE_TOKEN, "sendMessage", {
@@ -2825,96 +3320,125 @@ async function buildAdminStatusObj(env, cfg, cacheSource = "RAM") {
 
 export default {
   async fetch(request, env, ctx) {
-    isolateReqCount += 1;
-    const url = new URL(request.url), cfg = getConfig(env), clientIp = request.headers.get("CF-Connecting-IP") || "0.0.0.0", clientFp = await getClientFingerprint(request);
-    if (request.method !== "GET" && request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: securityHeaders() });
+    try {
+      isolateReqCount += 1;
+      const url = new URL(request.url), cfg = getConfig(env), clientIp = request.headers.get("CF-Connecting-IP") || "0.0.0.0", clientFp = await getClientFingerprint(request);
+      if (request.method !== "GET" && request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: securityHeaders() });
 
-    if (url.pathname === "/api/track" && request.method === "POST") {
-      const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || "");
-      const tgCheck = request.headers.get("X-Tg-Init-Data") ? await verifyTelegramInitData(request.headers.get("X-Tg-Init-Data"), cfg.BOT_TOKEN) : { valid: false, userId: null };
-      if (!validPage && !tgCheck.valid) return jsonResponse({ ok: false }, 403);
-      let body = {}; try { body = await request.json(); } catch {}
-      ctx.waitUntil(trackUserVisit(env, tgCheck.valid ? "tg" : (body.platform === "bale" ? "bale" : body.platform === "tg" ? "tg" : "web"), tgCheck.userId || body.uid || "").catch(() => {}));
-      return jsonResponse({ ok: true });
-    }
-
-    if (url.pathname === "/api/history" && request.method === "GET") {
-      if (!(await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || ""))) return jsonResponse({ error: "Forbidden" }, 403);
-      try { return jsonResponse(await getCity30DayHistory(env, ctx, (url.searchParams.get("city") || "shiraz").toLowerCase()), 200, { "Cache-Control": "private, max-age=1800" }); }
-      catch { return jsonResponse({ error: "Archive unavailable" }, 502); }
-    }
-
-    if (url.pathname.startsWith("/api/admin/")) {
-      if (!cfg.ADMIN_PASS) return jsonResponse({ ok: false, error: "دسترسی مدیریت غیرفعال است." }, 503);
-      if (url.pathname === "/api/admin/login" && request.method === "POST") {
-        const lockState = await getAdminLockState(env, clientIp);
-        if (lockState.locked) return jsonResponse({ ok: false, error: `تلاش ناموفق زیاد بود. ${Math.max(1, Math.ceil(lockState.retrySec / 60))} دقیقه دیگر امتحان کنید.` }, 429);
-        let body; try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "درخواست نامعتبر." }, 400); }
-        if (!timingSafeEqual(String(body.password || "").trim(), cfg.ADMIN_PASS)) { await recordAdminFail(env, lockState); return jsonResponse({ ok: false, error: "رمز عبور اشتباه است." }, 401); }
-        await clearAdminFails(env, lockState.key);
-        return jsonResponse({ ok: true, token: await createBoundToken(cfg.ADMIN_SIGNING_KEY, "admin", clientFp, ADMIN_SESSION_MS), status: await buildAdminStatusObj(env, cfg, memWeatherCache ? "RAM" : "Empty") });
-      }
-      if (!(await verifyBoundToken(cfg.ADMIN_SIGNING_KEY, "admin", clientFp, request.headers.get("X-Admin-Token") || ""))) return jsonResponse({ ok: false, error: "نشست مدیریت منقضی شده." }, 401);
-      if (url.pathname === "/api/admin/status" && request.method === "GET") return jsonResponse({ ok: true, status: await buildAdminStatusObj(env, cfg, memWeatherCache ? "RAM" : "Empty") });
-      if (url.pathname === "/api/admin/refresh" && request.method === "POST") {
-        try { const { data, source } = await getWeatherAndAqiPayload(env, ctx, true); return jsonResponse({ ok: true, data, status: await buildAdminStatusObj(env, cfg, source) }); }
-        catch { return jsonResponse({ ok: false, error: "به‌روزرسانی انجام نشد." }, 502); }
-      }
-      if (url.pathname === "/api/admin/notice" && request.method === "POST") {
-        let body; try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "داده نامعتبر." }, 400); }
-        return jsonResponse({ ok: true, notice: await setAdminNotice(env, body.text) });
-      }
-      return jsonResponse({ ok: false, error: "Not Found" }, 404);
-    }
-
-    if (request.method === "GET") {
-      if (!checkRateLimit(`ip:${clientIp}`, 45)) return new Response("Too Many Requests", { status: 429, headers: securityHeaders() });
-      if (url.pathname === "/sw.js") {
-        return new Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});", {
-          headers: { "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600" },
-        });
-      }
-      if (url.pathname === "/manifest.json") {
-        return jsonResponse({
-          name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", scope: "/", display: "standalone",
-          background_color: "#141112", theme_color: "#141112",
-          icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d3d85'/%3E%3Ccircle cx='96' cy='86' r='36' fill='%23fbbf24'/%3E%3Cpath d='M52 132h88a24 24 0 0 0 3-47.8A34 34 0 0 0 76 76a28 28 0 0 0-24 56z' fill='%23fff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
-        });
-      }
-      if (url.pathname === "/api/data") {
+      if (url.pathname === "/api/track" && request.method === "POST") {
         const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || "");
-        const tgCheck = request.headers.get("X-Tg-Init-Data") ? await verifyTelegramInitData(request.headers.get("X-Tg-Init-Data"), cfg.BOT_TOKEN) : { valid: false };
-        if (!validPage && !tgCheck.valid) return jsonResponse({ error: "Forbidden" }, 403);
+        const tgInit = request.headers.get("X-Tg-Init-Data") || "";
+        const tgCheck = tgInit ? await verifyTelegramInitData(tgInit, cfg.BOT_TOKEN) : { valid: false, userId: null };
+        if (!validPage && !tgCheck.valid) return jsonResponse({ ok: false }, 403);
+        const parsed = await readJsonLimited(request, 2048);
+        if (parsed.tooLarge) return jsonResponse({ ok: false }, 413);
+        const body = parsed.data || {};
+        const platform = tgCheck.valid ? "tg" : (body.platform === "bale" ? "bale" : body.platform === "tg" ? "tg" : "web");
+        const uid = tgCheck.userId || (typeof body.uid === "string" || typeof body.uid === "number" ? String(body.uid) : "");
+        const trackTask = trackUserVisit(env, platform, uid).catch(() => {});
+        if (ctx?.waitUntil) ctx.waitUntil(trackTask); else await trackTask;
+        return jsonResponse({ ok: true });
+      }
+
+      if (url.pathname === "/api/history" && request.method === "GET") {
+        if (!checkRateLimit(`hist:${clientIp}`, 30)) return jsonResponse({ error: "Too Many Requests" }, 429);
+        if (!(await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || ""))) return jsonResponse({ error: "Forbidden" }, 403);
+        const rawCity = (url.searchParams.get("city") || "").trim().toLowerCase();
+        const cityId = rawCity === "" ? "shiraz" : rawCity;
+        if (!CITY_ID_SET.has(cityId)) return jsonResponse({ error: "Invalid city" }, 400);
         try {
-          const [wRes, notice] = await Promise.all([getWeatherAndAqiPayload(env, ctx, false), getAdminNotice(env)]);
-          return jsonResponse({ ...wRes.data, stale: wRes.stale, notice }, 200, { "Cache-Control": "private, max-age=300" });
+          return jsonResponse(await getCity30DayHistory(env, ctx, cityId), 200, { "Cache-Control": "private, max-age=1800, stale-while-revalidate=3600" });
         } catch {
-          return jsonResponse({ error: "Upstream unavailable" }, 502);
+          return jsonResponse({ error: "Archive unavailable" }, 502);
         }
       }
-      const ua = (request.headers.get("User-Agent") || "").toLowerCase(), ref = (request.headers.get("Referer") || "").toLowerCase();
-      const isBaleClient = ua.includes("bale") || ref.includes("bale.ai") || ref.includes("ble.ir");
-      const [pageToken, weatherRes, initialNotice] = await Promise.all([
-        createBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, 6 * 60 * 60 * 1000),
-        getWeatherAndAqiPayload(env, ctx, false).catch(() => ({ data: null, stale: true })),
-        getAdminNotice(env),
-      ]);
-      return new Response(renderMiniAppHtml(pageToken, weatherRes.data, initialNotice, isBaleClient, weatherRes.stale), { headers: securityHeaders({ "Content-Type": "text/html; charset=utf-8" }) });
-    }
 
-    if (request.method === "POST") {
-      if (Number(request.headers.get("content-length") || "0") > 15360) return new Response("Payload Too Large", { status: 413, headers: securityHeaders() });
-      if (url.pathname.startsWith("/bale")) {
-        if (!cfg.BALE_SECRET || !timingSafeEqual(url.pathname.replace(/^\/bale\/?/, "").trim(), cfg.BALE_SECRET)) return new Response("Forbidden", { status: 403, headers: securityHeaders() });
-        let update; try { update = await request.json(); } catch { return new Response("Bad Request", { status: 400 }); }
-        ctx.waitUntil(handleBaleUpdate(env, update, `${url.origin}/`).catch(() => {}));
+      if (url.pathname.startsWith("/api/admin/")) {
+        if (!cfg.ADMIN_PASS) return jsonResponse({ ok: false, error: "دسترسی مدیریت غیرفعال است." }, 503);
+        if (url.pathname === "/api/admin/login" && request.method === "POST") {
+          const lockState = await getAdminLockState(env, clientIp);
+          if (lockState.locked) return jsonResponse({ ok: false, error: `تلاش ناموفق زیاد بود. ${Math.max(1, Math.ceil(lockState.retrySec / 60))} دقیقه دیگر امتحان کنید.` }, 429);
+          const parsed = await readJsonLimited(request, 2048);
+          if (parsed.tooLarge) return jsonResponse({ ok: false, error: "درخواست بیش از حد بزرگ است." }, 413);
+          if (!parsed.ok || !parsed.data || typeof parsed.data.password !== "string") return jsonResponse({ ok: false, error: "درخواست نامعتبر." }, 400);
+          if (!timingSafeEqual(parsed.data.password.trim().slice(0, 256), cfg.ADMIN_PASS)) { await recordAdminFail(env, lockState); return jsonResponse({ ok: false, error: "رمز عبور اشتباه است." }, 401); }
+          await clearAdminFails(env, lockState.key);
+          return jsonResponse({ ok: true, token: await createBoundToken(cfg.ADMIN_SIGNING_KEY, "admin", clientFp, ADMIN_SESSION_MS), status: await buildAdminStatusObj(env, cfg, memWeatherCache ? "RAM" : "Empty") });
+        }
+        if (!(await verifyBoundToken(cfg.ADMIN_SIGNING_KEY, "admin", clientFp, request.headers.get("X-Admin-Token") || ""))) return jsonResponse({ ok: false, error: "نشست مدیریت منقضی شده." }, 401);
+        if (url.pathname === "/api/admin/status" && request.method === "GET") return jsonResponse({ ok: true, status: await buildAdminStatusObj(env, cfg, memWeatherCache ? "RAM" : "Empty") });
+        if (url.pathname === "/api/admin/refresh" && request.method === "POST") {
+          try { const { data, source } = await getWeatherAndAqiPayload(env, ctx, true); return jsonResponse({ ok: true, data, status: await buildAdminStatusObj(env, cfg, source) }); }
+          catch { return jsonResponse({ ok: false, error: "به‌روزرسانی انجام نشد." }, 502); }
+        }
+        if (url.pathname === "/api/admin/notice" && request.method === "POST") {
+          const parsed = await readJsonLimited(request, 2048);
+          if (parsed.tooLarge) return jsonResponse({ ok: false, error: "متن بیش از حد طولانی است." }, 413);
+          if (!parsed.ok || !parsed.data || (parsed.data.text !== undefined && typeof parsed.data.text !== "string")) return jsonResponse({ ok: false, error: "داده نامعتبر." }, 400);
+          return jsonResponse({ ok: true, notice: await setAdminNotice(env, parsed.data.text || "") });
+        }
+        return jsonResponse({ ok: false, error: "Not Found" }, 404);
+      }
+
+      if (request.method === "GET") {
+        if (!checkRateLimit(`ip:${clientIp}`, 45)) return new Response("Too Many Requests", { status: 429, headers: securityHeaders() });
+        if (url.pathname === "/sw.js") {
+          return new Response("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});", {
+            headers: securityHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600", "Service-Worker-Allowed": "/" }),
+          });
+        }
+        if (url.pathname === "/manifest.json") {
+          return jsonResponse({
+            name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", scope: "/", display: "standalone",
+            background_color: "#141112", theme_color: "#141112",
+            icons: [{ src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230d3d85'/%3E%3Ccircle cx='96' cy='86' r='36' fill='%23fbbf24'/%3E%3Cpath d='M52 132h88a24 24 0 0 0 3-47.8A34 34 0 0 0 76 76a28 28 0 0 0-24 56z' fill='%23fff'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" }]
+          }, 200, { "Cache-Control": "public, max-age=86400" });
+        }
+        if (url.pathname === "/api/data") {
+          const validPage = await verifyBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, request.headers.get("X-Page-Token") || "");
+          const tgInit = request.headers.get("X-Tg-Init-Data") || "";
+          const tgCheck = tgInit ? await verifyTelegramInitData(tgInit, cfg.BOT_TOKEN) : { valid: false };
+          if (!validPage && !tgCheck.valid) return jsonResponse({ error: "Forbidden" }, 403);
+          try {
+            const [wRes, notice] = await Promise.all([getWeatherAndAqiPayload(env, ctx, false), getAdminNotice(env)]);
+            return jsonResponse({ ...wRes.data, stale: wRes.stale, notice }, 200, { "Cache-Control": "private, max-age=300, stale-while-revalidate=600" });
+          } catch {
+            return jsonResponse({ error: "Upstream unavailable" }, 502);
+          }
+        }
+        const ua = (request.headers.get("User-Agent") || "").toLowerCase(), ref = (request.headers.get("Referer") || "").toLowerCase();
+        const isBaleClient = ua.includes("bale") || ref.includes("bale.ai") || ref.includes("ble.ir");
+        const isTgClient = !isBaleClient && (ua.includes("telegram") || ref.includes("telegram.org") || ref.includes("t.me") || url.searchParams.has("tgWebAppPlatform"));
+        const [pageToken, weatherRes, initialNotice] = await Promise.all([
+          createBoundToken(cfg.SIGNING_KEY, "miniapp", clientFp, 6 * 60 * 60 * 1000),
+          getWeatherAndAqiPayload(env, ctx, false).catch(() => ({ data: null, stale: true })),
+          getAdminNotice(env),
+        ]);
+        return new Response(renderMiniAppHtml(pageToken, weatherRes.data, initialNotice, isBaleClient, weatherRes.stale, isTgClient), {
+          headers: securityHeaders({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache" }),
+        });
+      }
+
+      if (request.method === "POST") {
+        const parsed = await readJsonLimited(request, MAX_POST_BYTES);
+        if (parsed.tooLarge) return new Response("Payload Too Large", { status: 413, headers: securityHeaders() });
+        const appUrl = `${url.origin}/`;
+        if (url.pathname === "/bale" || url.pathname.startsWith("/bale/")) {
+          if (!cfg.BALE_SECRET || !timingSafeEqual(url.pathname.replace(/^\/bale\/?/, "").trim(), cfg.BALE_SECRET)) return new Response("Forbidden", { status: 403, headers: securityHeaders() });
+          if (!parsed.ok || !parsed.data) return new Response("Bad Request", { status: 400, headers: securityHeaders() });
+          const baleTask = handleBaleUpdate(env, parsed.data, appUrl).catch(() => {});
+          if (ctx?.waitUntil) ctx.waitUntil(baleTask); else await baleTask;
+          return new Response("OK", { headers: securityHeaders() });
+        }
+        if (!cfg.WEBHOOK_SECRET || !timingSafeEqual(request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "", cfg.WEBHOOK_SECRET)) return new Response("Unauthorized", { status: 403, headers: securityHeaders() });
+        if (!parsed.ok || !parsed.data) return new Response("Bad Request", { status: 400, headers: securityHeaders() });
+        const tgTask = handleBotUpdate(env, parsed.data, appUrl).catch(() => {});
+        if (ctx?.waitUntil) ctx.waitUntil(tgTask); else await tgTask;
         return new Response("OK", { headers: securityHeaders() });
       }
-      if (!cfg.WEBHOOK_SECRET || !timingSafeEqual(request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "", cfg.WEBHOOK_SECRET)) return new Response("Unauthorized", { status: 403, headers: securityHeaders() });
-      let update; try { update = await request.json(); } catch { return new Response("Bad Request", { status: 400 }); }
-      ctx.waitUntil(handleBotUpdate(env, update, `${url.origin}/`).catch(() => {}));
       return new Response("OK", { headers: securityHeaders() });
+    } catch {
+      return jsonResponse({ error: "Internal Server Error" }, 500);
     }
-    return new Response("OK", { headers: securityHeaders() });
   },
 };
