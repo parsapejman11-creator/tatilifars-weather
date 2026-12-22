@@ -1179,14 +1179,21 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 <canvas id="scene-mid" aria-hidden="true"></canvas>
 <canvas id="fx-fg" aria-hidden="true"></canvas>
 
-<svg width="0" height="0" style="position:absolute">
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
-    <linearGradient id="v-sun" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFF3B0"/><stop offset="52%" stop-color="#FCD34D"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
-    <linearGradient id="v-moon" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="55%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#94A3B8"/></linearGradient>
-    <linearGradient id="v-cl-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.98"/><stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.92"/></linearGradient>
-    <linearGradient id="v-cl-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.96"/><stop offset="100%" stop-color="#64748B" stop-opacity="0.92"/></linearGradient>
-    <linearGradient id="v-rn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BAE6FD"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient>
-    <linearGradient id="v-bt" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FEF9C3"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient>
+    <radialGradient id="v-sun-halo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FDE047" stop-opacity="0.62"/><stop offset="55%" stop-color="#F59E0B" stop-opacity="0.22"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
+    <radialGradient id="v-sun" cx="34%" cy="28%" r="72%"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="38%" stop-color="#FDE047"/><stop offset="82%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#EA580C"/></radialGradient>
+    <radialGradient id="v-moon-halo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#E0E7FF" stop-opacity="0.46"/><stop offset="60%" stop-color="#93C5FD" stop-opacity="0.14"/><stop offset="100%" stop-color="#93C5FD" stop-opacity="0"/></radialGradient>
+    <linearGradient id="v-moon" x1="15%" y1="10%" x2="85%" y2="92%"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="52%" stop-color="#E2E8F0"/><stop offset="100%" stop-color="#94A3B8"/></linearGradient>
+    <linearGradient id="v-cl-l" x1="18%" y1="6%" x2="72%" y2="100%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.99"/><stop offset="58%" stop-color="#F1F5F9" stop-opacity="0.96"/><stop offset="100%" stop-color="#CBD5E1" stop-opacity="0.93"/></linearGradient>
+    <linearGradient id="v-cl-b" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#F8FAFC" stop-opacity="0.82"/><stop offset="100%" stop-color="#94A3B8" stop-opacity="0.72"/></linearGradient>
+    <linearGradient id="v-cl-d" x1="18%" y1="4%" x2="76%" y2="100%"><stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.98"/><stop offset="52%" stop-color="#94A3B8" stop-opacity="0.95"/><stop offset="100%" stop-color="#64748B" stop-opacity="0.94"/></linearGradient>
+    <linearGradient id="v-cl-st" x1="18%" y1="4%" x2="76%" y2="100%"><stop offset="0%" stop-color="#CBD5E1" stop-opacity="0.98"/><stop offset="52%" stop-color="#64748B" stop-opacity="0.96"/><stop offset="100%" stop-color="#334155" stop-opacity="0.96"/></linearGradient>
+    <linearGradient id="v-cl-hi" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.72"/><stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="v-rn" x1="25%" y1="0%" x2="75%" y2="100%"><stop offset="0%" stop-color="#E0F2FE"/><stop offset="48%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/></linearGradient>
+    <linearGradient id="v-rn-h" x1="30%" y1="0%" x2="70%" y2="100%"><stop offset="0%" stop-color="#BAE6FD"/><stop offset="50%" stop-color="#0EA5E9"/><stop offset="100%" stop-color="#0369A1"/></linearGradient>
+    <linearGradient id="v-bt" x1="20%" y1="0%" x2="80%" y2="100%"><stop offset="0%" stop-color="#FEF9C3"/><stop offset="48%" stop-color="#FACC15"/><stop offset="100%" stop-color="#EA580C"/></linearGradient>
+    <linearGradient id="v-fog" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.18"/><stop offset="50%" stop-color="#F8FAFC" stop-opacity="0.92"/><stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.18"/></linearGradient>
   </defs>
 </svg>
 
@@ -3128,7 +3135,7 @@ function showScrubFloat(fVal, snapSolar = false) {
   if (scrubBigTEl) scrubBigTEl.textContent = fmtTempText(interpTemp);
   if (scrubIconEl && lastScrubIconType !== info.iconType) {
     lastScrubIconType = info.iconType;
-    scrubIconEl.innerHTML = getWeatherSvg(info.iconType, "hero-mini-svg");
+    scrubIconEl.innerHTML = getWeatherIconSVG(info.iconType, isDayVal, 26, "hero-mini-svg");
   }
   if (scrubCondTxtEl) scrubCondTxtEl.textContent = info.label;
   if (scrubRainPillEl) scrubRainPillEl.textContent = (lang === "en" ? "Rain: " : "احتمال بارش: ") + interpPop + "%";
@@ -3380,40 +3387,85 @@ function getClothingTip(c, sk) {
   if (sk==="hail") return "مراقب تگرگ باشید؛ در فضای سرپوشیده بمانید"; if (["rain","heavy-rain","storm","drizzle"].includes(sk)) return "چتر و بارانی همراه داشته باشید"; if (sk==="snow"||c.feels<=4) return "کاپشن و لباس گرم بپوشید"; if (c.feels<=12) return "ژاکت یا هودی گرم مناسب است"; if (c.feels<=22) return "لباس آستین‌بلند سبک"; return "لباس خنک";
 }
 
-function getWeatherSvg(type, cls) {
-  const rimL = ' stroke="rgba(255,255,255,0.52)" stroke-width="0.9" stroke-linejoin="round"';
-  const rimD = ' stroke="rgba(226,232,240,0.28)" stroke-width="0.9" stroke-linejoin="round"';
-  const cloudBack = '<path d="M22 33h24a7.5 7.5 0 0 0 .8-15 10.5 10.5 0 0 0-20.1-2.5A8.5 8.5 0 0 0 22 33z" fill="url(#v-cl-l)" opacity="0.52"/>';
-  const cloudL = '<path d="M17.5 43h29.2a9.2 9.2 0 0 0 1.4-18.3 13 13 0 0 0-24.9-2.8A10.2 10.2 0 0 0 17.5 43z" fill="url(#v-cl-l)"' + rimL + '/>';
-  const cloudD = '<path d="M17.5 43h29.2a9.2 9.2 0 0 0 1.4-18.3 13 13 0 0 0-24.9-2.8A10.2 10.2 0 0 0 17.5 43z" fill="url(#v-cl-d)"' + rimD + '/>';
-  const cloudLowL = '<path d="M17 41h29.8a8.8 8.8 0 0 0 1.2-17.5 12.6 12.6 0 0 0-24.1-2.6A9.8 9.8 0 0 0 17 41z" fill="url(#v-cl-l)"' + rimL + '/>';
-  const cloudLowD = '<path d="M17 41h29.8a8.8 8.8 0 0 0 1.2-17.5 12.6 12.6 0 0 0-24.1-2.6A9.8 9.8 0 0 0 17 41z" fill="url(#v-cl-d)"' + rimD + '/>';
-  const sunGlow = '<circle cx="32" cy="32" r="21" fill="url(#v-sun)" opacity="0.16"/><circle cx="32" cy="32" r="15.5" fill="url(#v-sun)" opacity="0.22"/>';
-  const sunFull = sunGlow + '<circle cx="32" cy="32" r="11.2" fill="url(#v-sun)" stroke="rgba(255,250,210,0.6)" stroke-width="0.9"/><g stroke="#FDE68A" stroke-width="2.1" stroke-linecap="round" opacity="0.92"><line x1="32" y1="10.5" x2="32" y2="15"/><line x1="32" y1="49" x2="32" y2="53.5"/><line x1="10.5" y1="32" x2="15" y2="32"/><line x1="49" y1="32" x2="53.5" y2="32"/><line x1="16.8" y1="16.8" x2="20" y2="20"/><line x1="44" y1="44" x2="47.2" y2="47.2"/><line x1="47.2" y1="16.8" x2="44" y2="20"/><line x1="20" y1="44" x2="16.8" y2="47.2"/></g>';
-  const moonFull = '<circle cx="32" cy="32" r="20" fill="#CBD5E1" opacity="0.12"/><path d="M39.5 15a16.5 16.5 0 1 0 9.5 28.8A13.2 13.2 0 0 1 39.5 15z" fill="url(#v-moon)" stroke="rgba(255,255,255,0.45)" stroke-width="0.8"/><path d="M48 16l.8 2.4 2.4.8-2.4.8L48 22.4l-.8-2.4-2.4-.8 2.4-.8z" fill="#F8FAFC" opacity="0.9"/><circle cx="52.5" cy="27.5" r="1.25" fill="#E2E8F0" opacity="0.8"/><circle cx="43.5" cy="24.5" r="0.9" fill="#CBD5E1" opacity="0.68"/>';
-  const sunCorner = '<circle cx="42" cy="21" r="13.5" fill="url(#v-sun)" opacity="0.2"/><circle cx="42" cy="21" r="8.8" fill="url(#v-sun)" stroke="rgba(255,250,210,0.55)" stroke-width="0.8"/>';
-  const moonCorner = '<circle cx="44" cy="20" r="12" fill="#CBD5E1" opacity="0.12"/><path d="M47 11.2a9.8 9.8 0 1 0 6.8 16A7.9 7.9 0 0 1 47 11.2z" fill="url(#v-moon)" stroke="rgba(255,255,255,0.38)" stroke-width="0.7"/><circle cx="52.5" cy="14" r="1" fill="#F8FAFC" opacity="0.85"/>';
-  const drop = (x, y, s) => '<path d="M' + x + ' ' + y + 'c-' + (1.6 * s) + ' ' + (2.7 * s) + '-' + (2.3 * s) + ' ' + (4.3 * s) + '-' + (2.3 * s) + ' ' + (5.7 * s) + 'a' + (2.3 * s) + ' ' + (2.3 * s) + ' 0 1 0 ' + (4.6 * s) + ' 0c0-' + (1.4 * s) + '-' + (0.7 * s) + '-' + (3 * s) + '-' + (2.3 * s) + '-' + (5.7 * s) + 'z" fill="url(#v-rn)"/>';
-  const flake = (x, y, r) => '<g stroke="#E0F2FE" stroke-width="1.65" stroke-linecap="round"><line x1="' + x + '" y1="' + (y - r) + '" x2="' + x + '" y2="' + (y + r) + '"/><line x1="' + (x - r * 0.86) + '" y1="' + (y - r * 0.5) + '" x2="' + (x + r * 0.86) + '" y2="' + (y + r * 0.5) + '"/><line x1="' + (x - r * 0.86) + '" y1="' + (y + r * 0.5) + '" x2="' + (x + r * 0.86) + '" y2="' + (y - r * 0.5) + '"/></g>';
+function getWeatherIconSVG(code, isDay = 1, size = 24, cls = "") {
+  const type = typeof code === "string"
+    ? code
+    : decodeWeather(safeNum(code, 0), isDay ? 1 : 0, 40, 0).iconType;
+  const rimL = ' stroke="rgba(255,255,255,0.68)" stroke-width="0.95" stroke-linejoin="round"';
+  const rimD = ' stroke="rgba(226,232,240,0.34)" stroke-width="0.95" stroke-linejoin="round"';
+  const cloudBackL = '<path d="M23.5 34.5h23a7.8 7.8 0 0 0 .9-15.5 10.8 10.8 0 0 0-20.7-2.6 8.6 8.6 0 0 0-3.2 18.1z" fill="url(#v-cl-b)"/>';
+  const cloudBackD = '<path d="M23.5 34.5h23a7.8 7.8 0 0 0 .9-15.5 10.8 10.8 0 0 0-20.7-2.6 8.6 8.6 0 0 0-3.2 18.1z" fill="url(#v-cl-d)" opacity="0.68"/>';
+  const cloudGlassHi = '<ellipse cx="29.5" cy="24.5" rx="9.5" ry="4.4" fill="url(#v-cl-hi)"/>';
+  const cloudL = '<path d="M16.5 44h30.8a9.5 9.5 0 0 0 1.4-18.9 13.4 13.4 0 0 0-25.8-2.9A10.4 10.4 0 0 0 16.5 44z" fill="url(#v-cl-l)"' + rimL + '/>' + cloudGlassHi;
+  const cloudD = '<path d="M16.5 44h30.8a9.5 9.5 0 0 0 1.4-18.9 13.4 13.4 0 0 0-25.8-2.9A10.4 10.4 0 0 0 16.5 44z" fill="url(#v-cl-d)"' + rimD + '/>' + '<ellipse cx="29.5" cy="24.5" rx="9" ry="4" fill="url(#v-cl-hi)" opacity="0.55"/>';
+  const cloudLowL = '<path d="M16 40.5h31.6a9.1 9.1 0 0 0 1.3-18.1 13 13 0 0 0-24.9-2.8A10 10 0 0 0 16 40.5z" fill="url(#v-cl-l)"' + rimL + '/>' + '<ellipse cx="29" cy="22" rx="9.2" ry="4.1" fill="url(#v-cl-hi)"/>';
+  const cloudLowD = '<path d="M16 40.5h31.6a9.1 9.1 0 0 0 1.3-18.1 13 13 0 0 0-24.9-2.8A10 10 0 0 0 16 40.5z" fill="url(#v-cl-d)"' + rimD + '/>' + '<ellipse cx="29" cy="22" rx="8.8" ry="3.8" fill="url(#v-cl-hi)" opacity="0.48"/>';
+  const cloudLowSt = '<path d="M16 40.5h31.6a9.1 9.1 0 0 0 1.3-18.1 13 13 0 0 0-24.9-2.8A10 10 0 0 0 16 40.5z" fill="url(#v-cl-st)"' + rimD + '/>' + '<ellipse cx="29" cy="22" rx="8.5" ry="3.5" fill="url(#v-cl-hi)" opacity="0.34"/>';
+
+  const sunFull =
+    '<circle cx="32" cy="32" r="26" fill="url(#v-sun-halo)"/>' +
+    '<g stroke="#FDE047" stroke-width="2.6" stroke-linecap="round" opacity="0.88">' +
+      '<line x1="32" y1="8.5" x2="32" y2="12.5"/><line x1="32" y1="51.5" x2="32" y2="55.5"/>' +
+      '<line x1="8.5" y1="32" x2="12.5" y2="32"/><line x1="51.5" y1="32" x2="55.5" y2="32"/>' +
+      '<line x1="15.4" y1="15.4" x2="18.3" y2="18.3"/><line x1="45.7" y1="45.7" x2="48.6" y2="48.6"/>' +
+      '<line x1="48.6" y1="15.4" x2="45.7" y2="18.3"/><line x1="18.3" y1="45.7" x2="15.4" y2="48.6"/>' +
+    '</g>' +
+    '<circle cx="32" cy="32" r="14.2" fill="url(#v-sun)" stroke="rgba(255,251,235,0.62)" stroke-width="0.9"/>' +
+    '<ellipse cx="27.5" cy="26.5" rx="5.2" ry="3.2" transform="rotate(-24 27.5 26.5)" fill="#FFFFFF" opacity="0.42"/>';
+
+  const moonFull =
+    '<circle cx="31" cy="32" r="24" fill="url(#v-moon-halo)"/>' +
+    '<path d="M39.2 13.5a17.6 17.6 0 1 0 10.6 31.2A14.2 14.2 0 0 1 39.2 13.5z" fill="url(#v-moon)" stroke="rgba(255,255,255,0.58)" stroke-width="0.85" stroke-linejoin="round"/>' +
+    '<path d="M47.5 15l1.1 3.1 3.1 1.1-3.1 1.1-1.1 3.1-1.1-3.1-3.1-1.1 3.1-1.1z" fill="#FFFFFF" opacity="0.95"/>' +
+    '<circle cx="53.5" cy="28.5" r="1.5" fill="#E0F2FE" opacity="0.85"/>' +
+    '<circle cx="43" cy="25.5" r="1.1" fill="#E2E8F0" opacity="0.72"/>';
+
+  const sunCorner =
+    '<circle cx="42.5" cy="21" r="17.5" fill="url(#v-sun-halo)"/>' +
+    '<circle cx="42.5" cy="21" r="10.6" fill="url(#v-sun)" stroke="rgba(255,251,235,0.6)" stroke-width="0.85"/>' +
+    '<ellipse cx="39.2" cy="17.2" rx="3.8" ry="2.2" transform="rotate(-24 39.2 17.2)" fill="#FFFFFF" opacity="0.42"/>';
+
+  const moonCorner =
+    '<circle cx="43.5" cy="20" r="15.5" fill="url(#v-moon-halo)"/>' +
+    '<path d="M47.2 10.2a10.8 10.8 0 1 0 7.4 17.8 8.7 8.7 0 0 1-7.4-17.8z" fill="url(#v-moon)" stroke="rgba(255,255,255,0.52)" stroke-width="0.75" stroke-linejoin="round"/>' +
+    '<path d="M52.8 12l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="#FFFFFF" opacity="0.92"/>';
+
+  const rainDrop = (x, y, len, w = 2.9, heavy = false) =>
+    '<line x1="' + x + '" y1="' + y + '" x2="' + (x - len * 0.34).toFixed(1) + '" y2="' + (y + len).toFixed(1) + '" stroke="url(#' + (heavy ? "v-rn-h" : "v-rn") + ')" stroke-width="' + w + '" stroke-linecap="round"/>';
+
+  const snowCrystal = (x, y, r) =>
+    '<g stroke="#E0F2FE" stroke-width="1.9" stroke-linecap="round">' +
+      '<line x1="' + x + '" y1="' + (y - r) + '" x2="' + x + '" y2="' + (y + r) + '"/>' +
+      '<line x1="' + (x - r * 0.87).toFixed(1) + '" y1="' + (y - r * 0.5).toFixed(1) + '" x2="' + (x + r * 0.87).toFixed(1) + '" y2="' + (y + r * 0.5).toFixed(1) + '"/>' +
+      '<line x1="' + (x - r * 0.87).toFixed(1) + '" y1="' + (y + r * 0.5).toFixed(1) + '" x2="' + (x + r * 0.87).toFixed(1) + '" y2="' + (y - r * 0.5).toFixed(1) + '"/>' +
+    '</g><circle cx="' + x + '" cy="' + y + '" r="1.4" fill="#FFFFFF"/>';
+
   const s = {
     "clear-day": sunFull,
     "clear-night": moonFull,
     "partly-day": sunCorner + cloudL,
     "partly-night": moonCorner + cloudL,
-    "cloudy": cloudBack + cloudL,
-    "cloudy-night": '<path d="M22 33h24a7.5 7.5 0 0 0 .8-15 10.5 10.5 0 0 0-20.1-2.5A8.5 8.5 0 0 0 22 33z" fill="url(#v-cl-d)" opacity="0.58"/>' + cloudD,
-    "drizzle": sunCorner + cloudLowL + drop(23, 45.5, 0.92) + drop(33, 47.5, 0.85) + drop(43, 45, 0.92),
-    "rain": cloudLowD + drop(22, 45, 1.05) + drop(32.5, 47, 1.15) + drop(43, 45, 1.05),
-    "heavy-rain": cloudLowD + '<g stroke="url(#v-rn)" stroke-width="2.4" stroke-linecap="round"><line x1="20" y1="45" x2="16.5" y2="55"/><line x1="29.5" y1="45.5" x2="25.5" y2="57.5"/><line x1="39" y1="45" x2="35.5" y2="55"/><line x1="48" y1="45.5" x2="44.5" y2="56"/></g>',
-    "hail": cloudLowD + '<g fill="#E0F2FE" stroke="rgba(186,230,253,0.7)" stroke-width="0.6"><circle cx="22" cy="49" r="2.7"/><circle cx="32.5" cy="52.5" r="2.9"/><circle cx="43" cy="48.5" r="2.6"/><circle cx="27.5" cy="57" r="2.1"/><circle cx="38.5" cy="56.5" r="2.1"/></g>',
-    "storm": cloudLowD + '<path d="M35.5 36.5L23.5 50h9.2l-2.6 10.5L42.5 46h-9.2z" fill="url(#v-bt)" stroke="rgba(255,255,255,0.45)" stroke-width="0.7" stroke-linejoin="round"/>' + drop(19, 46, 0.8) + drop(46, 46, 0.8),
-    "snow": cloudLowL + flake(22, 50, 3.6) + flake(33, 53.5, 3.9) + flake(44, 49.5, 3.5),
-    "sleet": cloudLowD + drop(22, 46, 0.96) + flake(33, 52.5, 3.5) + drop(43.5, 46.5, 0.96),
-    "fog": cloudLowL + '<g fill="#CBD5E1"><rect x="13" y="45" width="38" height="3.2" rx="1.6" opacity="0.82"/><rect x="18" y="50.8" width="28" height="3" rx="1.5" opacity="0.58"/><rect x="23" y="56.4" width="18" height="2.6" rx="1.3" opacity="0.38"/></g>',
-    "dust": '<g fill="none" stroke-linecap="round"><path d="M12 24h29a5 5 0 1 0-4.2-7.8" stroke="#FBBF24" stroke-width="2.6" opacity="0.88"/><path d="M10 34h36a5.5 5.5 0 1 1-4.8 8.2" stroke="#F59E0B" stroke-width="2.6" opacity="0.78"/><path d="M16 44h19" stroke="#FCD34D" stroke-width="2.3" opacity="0.65"/></g><circle cx="48" cy="24" r="1.4" fill="#FDE68A" opacity="0.8"/><circle cx="15" cy="18" r="1.2" fill="#FCD34D" opacity="0.7"/>',
-    "windstorm": '<g fill="none" stroke="#E2E8F0" stroke-linecap="round"><path d="M11 25h29a6 6 0 1 0-5.4-8.6" stroke-width="2.5" opacity="0.92"/><path d="M9 34.5h39a5.8 5.8 0 1 1-5.2 8.4" stroke-width="2.5" opacity="0.8"/><path d="M16 44.5h17" stroke-width="2.2" opacity="0.58"/></g>'
+    "cloudy": cloudBackL + cloudL,
+    "cloudy-night": cloudBackD + cloudD,
+    "drizzle": sunCorner + cloudLowL + rainDrop(23, 45, 7.5, 2.7) + rainDrop(33.5, 47.5, 7.5, 2.7) + rainDrop(44, 45, 7.5, 2.7),
+    "rain": cloudLowD + rainDrop(22, 44.5, 9.5, 3.1) + rainDrop(33, 46.5, 10.5, 3.2) + rainDrop(44, 44.5, 9.5, 3.1),
+    "heavy-rain": cloudLowSt + rainDrop(19.5, 44, 11.5, 3.1, true) + rainDrop(28.5, 45.5, 12.5, 3.2, true) + rainDrop(38, 44, 11.5, 3.1, true) + rainDrop(47, 45.5, 12, 3.1, true),
+    "hail": cloudLowSt + '<g fill="#E0F2FE" stroke="#7DD3FC" stroke-width="0.9"><circle cx="21.5" cy="48.5" r="3"/><circle cx="32.5" cy="52" r="3.2"/><circle cx="43.5" cy="48" r="2.9"/><circle cx="27" cy="57" r="2.3"/><circle cx="38.5" cy="56.5" r="2.3"/></g>',
+    "storm": cloudLowSt + rainDrop(20, 45.5, 8.5, 2.7, true) + rainDrop(46, 45.5, 8.5, 2.7, true) + '<path d="M36 35.5L23.5 49.5h8.8l-2.8 11.5L43 45.5h-8.8z" fill="url(#v-bt)" stroke="rgba(255,255,255,0.55)" stroke-width="0.75" stroke-linejoin="round"/>',
+    "snow": cloudLowL + snowCrystal(21.5, 50, 4.1) + snowCrystal(33, 53.5, 4.4) + snowCrystal(44.5, 49.5, 4),
+    "sleet": cloudLowD + rainDrop(21.5, 45, 9, 2.9) + snowCrystal(33.5, 52.5, 4.1) + rainDrop(44.5, 45.5, 9, 2.9),
+    "fog": cloudLowL + '<g fill="url(#v-fog)"><rect x="11" y="44.5" width="42" height="3.6" rx="1.8"/><rect x="16" y="50.5" width="32" height="3.4" rx="1.7" opacity="0.82"/><rect x="21" y="56.3" width="22" height="3" rx="1.5" opacity="0.58"/></g>',
+    "dust": '<g fill="none" stroke-linecap="round"><path d="M11 24h29.5a5.2 5.2 0 1 0-4.4-8" stroke="#FBBF24" stroke-width="3" opacity="0.92"/><path d="M9.5 34.5h36.5a5.6 5.6 0 1 1-4.8 8.4" stroke="#F59E0B" stroke-width="3" opacity="0.82"/><path d="M16 45h20" stroke="#FCD34D" stroke-width="2.6" opacity="0.7"/></g><circle cx="49" cy="23.5" r="1.7" fill="#FDE68A" opacity="0.9"/><circle cx="15" cy="17.5" r="1.4" fill="#FCD34D" opacity="0.8"/>',
+    "windstorm": '<g fill="none" stroke="#E2E8F0" stroke-linecap="round"><path d="M10.5 24.5h29.5a6.2 6.2 0 1 0-5.4-8.8" stroke-width="2.9" opacity="0.95"/><path d="M9 35h39a5.8 5.8 0 1 1-5.2 8.4" stroke-width="2.9" opacity="0.84"/><path d="M16 45.5h18" stroke-width="2.5" opacity="0.62"/></g>'
   };
-  return '<svg class="' + cls + '" viewBox="0 0 64 64" fill="none" aria-hidden="true">' + (s[type] || s["clear-day"]) + '</svg>';
+  const sz = Number.isFinite(Number(size)) && Number(size) > 0 ? Math.round(Number(size)) : 24;
+  const clsAttr = cls ? ' class="' + escHtml(cls) + '"' : "";
+  return '<svg' + clsAttr + ' width="' + sz + '" height="' + sz + '" viewBox="0 0 64 64" fill="none" style="display:block;flex-shrink:0" aria-hidden="true">' + (s[type] || s["clear-day"]) + '</svg>';
+}
+
+function getWeatherSvg(type, cls, size) {
+  const defSize = cls === "d-svg" ? 23 : 26;
+  return getWeatherIconSVG(type, 1, size || defSize, cls || "");
 }
 
 function decodeWeather(code, isDay, aqi, wind) {
@@ -5201,11 +5253,11 @@ function renderCity(cityId) {
   document.getElementById("city-name").textContent = cityTitle;
   document.getElementById("date-sub").textContent = en ? appData.dateEn : appData.dateFa;
   document.getElementById("upd-time").textContent = T("upd") + " " + (en ? appData.updatedAtEn : appData.updatedAtFa);
-  document.getElementById("hero-icon-box").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-mini-svg");
+  document.getElementById("hero-icon-box").innerHTML = getWeatherIconSVG(previewScene || info.iconType, c.day, 26, "hero-mini-svg");
   document.getElementById("cond-line").textContent = info.label;
   document.getElementById("temp-main").textContent = fmtTempNoDeg(c.temp);
   document.getElementById("ch-temp").textContent = fmtTempText(c.temp);
-  document.getElementById("ch-icon").innerHTML = getWeatherSvg(previewScene || info.iconType, "hero-mini-svg");
+  document.getElementById("ch-icon").innerHTML = getWeatherIconSVG(previewScene || info.iconType, c.day, 24, "hero-mini-svg");
   document.getElementById("ch-cond").textContent = info.label;
   document.getElementById("ch-city").textContent = "• " + cityTitle;
 
@@ -5246,7 +5298,7 @@ function renderCity(cityId) {
     const hIsDay = isHourDaytime(h, c);
     const pVal = safeNum(h.p, 0);
     const item = document.createElement("div"); item.className = "h-card";
-    item.innerHTML = '<div class="h-time">'+escHtml(idx===0?T("now"):h.t)+'</div>' + getWeatherSvg(decodeWeather(h.c,hIsDay,40,h.w).iconType,"h-svg") + '<div class="h-pop">'+(pVal>=15?pVal+"%":"")+'</div><div class="h-temp t-ltr">'+escHtml(fmtTempText(h.tmp))+'</div>';
+    item.innerHTML = '<div class="h-time">'+escHtml(idx===0?T("now"):h.t)+'</div>' + getWeatherIconSVG(decodeWeather(h.c,hIsDay,40,h.w).iconType,hIsDay,26,"h-svg") + '<div class="h-pop">'+(pVal>=15?pVal+"%":"")+'</div><div class="h-temp t-ltr">'+escHtml(fmtTempText(h.tmp))+'</div>';
     item.onclick = () => openHourDetail(h);
     hFrag.appendChild(item);
   });
@@ -5262,7 +5314,7 @@ function renderCity(cityId) {
       const dMin = safeNum(d.min, 0), dMax = safeNum(d.max, 0), dP = safeNum(d.p, 0);
       const leftPct = Math.round(((dMin - weekMin) / span) * 100), widthPct = Math.max(18, Math.round(((dMax - dMin) / span) * 100));
       const row = document.createElement("div"); row.className = "d-row";
-      row.innerHTML = '<div>'+escHtml(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherSvg(decodeWeather(d.c,1,40,0).iconType,"d-svg")+'<span class="d-pop">'+(dP>=15?dP+"%":"")+'</span></div><div class="d-temps"><span class="t-ltr" style="opacity:0.75">'+escHtml(fmtTempText(dMin))+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="t-ltr">'+escHtml(fmtTempText(dMax))+'</span></div>';
+      row.innerHTML = '<div>'+escHtml(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherIconSVG(d.c,1,23,"d-svg")+'<span class="d-pop">'+(dP>=15?dP+"%":"")+'</span></div><div class="d-temps"><span class="t-ltr" style="opacity:0.75">'+escHtml(fmtTempText(dMin))+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="t-ltr">'+escHtml(fmtTempText(dMax))+'</span></div>';
       row.onclick = () => openDayDetail(dIdx);
       dFrag.appendChild(row);
     });
