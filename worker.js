@@ -774,18 +774,27 @@ body.mode-light .scrub-track-wrap{background:rgba(24,20,22,0.14)}
 .bar-wrap{width:58px;height:5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#facc15)}
 
 .fars-cities-card{background:var(--card-glass);border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 24px rgba(0,0,0,0.16);overflow:hidden}
-.cm-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px;margin-bottom:12px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);direction:ltr}
+.fars-head-stack{display:flex;flex-direction:column;gap:2px}
+.fars-map-sub{font-size:11px;color:var(--muted);font-weight:500}
+.cm-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px;margin-bottom:10px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);direction:ltr}
 .cm-tab-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:999px;background:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,0.18);transition:transform .24s var(--ease-snappy);pointer-events:none;z-index:0}
 .cm-tab{position:relative;z-index:1;padding:6px 4px;border-radius:999px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:opacity .16s ease}
 .cm-tab.active{color:var(--accent-fg)}
-.fars-cities-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.fars-city-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 5px;border-radius:16px;background:var(--tile-bg);border:1px solid var(--card-border);color:inherit;font-family:inherit;cursor:pointer;text-align:center;transition:transform .16s var(--ease-snappy),opacity .16s ease}
-.fars-city-tile:active{transform:scale(0.96)}
-.fars-city-tile.active{background:var(--accent);color:var(--accent-fg);border-color:transparent;box-shadow:0 4px 12px rgba(0,0,0,0.16)}
-.fars-city-name{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.fars-city-ico{width:22px;height:22px}
-.fars-city-val{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.wind-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.fars-map-stage{position:relative;width:100%;height:296px;border-radius:22px;overflow:hidden;background:radial-gradient(circle at 46% 42%,rgba(48,66,94,0.38) 0%,rgba(13,20,34,0.68) 72%,rgba(9,14,24,0.82) 100%);border:1px solid rgba(255,255,255,0.08);direction:ltr}
+body.mode-light .fars-map-stage{background:radial-gradient(circle at 46% 42%,rgba(226,232,240,0.85) 0%,rgba(203,213,225,0.72) 100%);border-color:rgba(24,20,22,0.08)}
+.fars-relief-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.fars-map-pts{position:absolute;inset:0;z-index:2}
+.fars-map-pt{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);border:none;background:transparent;padding:0;margin:0;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.fars-map-dot{width:6px;height:6px;border-radius:50%;background:rgba(226,232,240,0.82);border:1px solid rgba(15,23,42,0.65);box-shadow:0 1px 3px rgba(0,0,0,0.45);transition:transform .16s var(--ease-snappy),opacity .16s ease;pointer-events:none}
+body.mode-light .fars-map-dot{background:rgba(51,65,85,0.78);border-color:rgba(255,255,255,0.9);box-shadow:0 1px 2px rgba(15,23,42,0.22)}
+.fars-map-pt.active .fars-map-dot{width:9px;height:9px;background:#f8fafc;border:2px solid #0f172a;box-shadow:0 0 0 5px rgba(226,232,240,0.22),0 2px 6px rgba(0,0,0,0.45)}
+body.mode-light .fars-map-pt.active .fars-map-dot{background:#1e293b;border-color:#f8fafc;box-shadow:0 0 0 5px rgba(30,41,59,0.16),0 2px 6px rgba(15,23,42,0.2)}
+.fars-map-pill{position:absolute;z-index:4;pointer-events:none;padding:4px 10px;border-radius:999px;background:rgba(22,31,48,0.86);border:1px solid rgba(226,232,240,0.22);color:#f8fafc;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,0.34);transform:translate(-50%,-100%);transition:transform .18s var(--ease-snappy),opacity .16s ease;display:inline-flex;align-items:center;gap:5px;direction:rtl}
+body.mode-light .fars-map-pill{background:rgba(255,255,255,0.94);border-color:rgba(30,41,59,0.16);color:#0f172a;box-shadow:0 6px 16px rgba(15,23,42,0.16)}
+.fars-map-pill.below{transform:translate(-50%,0)}
+.fars-map-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;padding:4px 12px;border-radius:999px;background:rgba(15,23,42,0.62);border:1px solid rgba(255,255,255,0.12);color:rgba(226,232,240,0.84);font-size:10.5px;font-weight:500;white-space:nowrap;pointer-events:none;direction:rtl}
+body.mode-light .fars-map-hint{background:rgba(255,255,255,0.82);border-color:rgba(15,23,42,0.1);color:#334155}
+.wind-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .rs-pill{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:3px}
 .rs-lbl{font-size:10.5px;color:var(--muted);font-weight:600}
 .rs-val{font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
@@ -916,10 +925,11 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 .h-scroll-btn,.scrub-step-btn,.desk-brand,.nav-label{display:none}
 
 @media (hover:hover) and (pointer:fine){
-  .h-card,.astro-cell,.g-tile,.act-card,.ev-row,.d-row,.city-pill-btn,.action-pill,.cm-tab,.city-opt,.sheet-row-btn,.nav-btn,.menu-sq-btn,.hist-trigger,.scrub-close-btn,.scrub-step-btn,.h-scroll-btn,.day-nav-btn,.fars-city-tile{transition:transform .16s var(--ease-snappy),opacity .16s ease}
+  .h-card,.astro-cell,.g-tile,.act-card,.ev-row,.d-row,.city-pill-btn,.action-pill,.cm-tab,.city-opt,.sheet-row-btn,.nav-btn,.menu-sq-btn,.hist-trigger,.scrub-close-btn,.scrub-step-btn,.h-scroll-btn,.day-nav-btn{transition:transform .16s var(--ease-snappy),opacity .16s ease}
   .big-temp-wrap:hover{transform:scale(1.02)}
-  .h-card:hover,.fars-city-tile:hover:not(.active),.astro-cell:hover,.g-tile:hover,.act-card:hover,.hist-trigger:hover{border-color:rgba(255,255,255,0.28);transform:translate3d(0,-2px,0)}
-  body.mode-light .h-card:hover,body.mode-light .fars-city-tile:hover:not(.active),body.mode-light .astro-cell:hover,body.mode-light .g-tile:hover,body.mode-light .act-card:hover,body.mode-light .hist-trigger:hover{border-color:rgba(24,20,22,0.2)}
+  .fars-map-pt:hover:not(.active) .fars-map-dot{transform:scale(1.45);opacity:1}
+  .h-card:hover,.astro-cell:hover,.g-tile:hover,.act-card:hover,.hist-trigger:hover{border-color:rgba(255,255,255,0.28);transform:translate3d(0,-2px,0)}
+  body.mode-light .h-card:hover,body.mode-light .astro-cell:hover,body.mode-light .g-tile:hover,body.mode-light .act-card:hover,body.mode-light .hist-trigger:hover{border-color:rgba(24,20,22,0.2)}
   .d-row:hover,.ev-row:hover,.sheet-row-btn:hover,.city-opt:hover:not(.active),.nav-btn:hover:not(.active),.day-nav-btn:hover{background:var(--tile-bg)}
   .city-pill-btn:hover,.menu-sq-btn:hover,.h-scroll-btn:hover,.scrub-step-btn:hover{border-color:rgba(255,255,255,0.32);transform:translate3d(0,-1px,0)}
   body.mode-light .city-pill-btn:hover,body.mode-light .menu-sq-btn:hover,body.mode-light .h-scroll-btn:hover,body.mode-light .scrub-step-btn:hover{border-color:rgba(24,20,22,0.24)}
@@ -930,6 +940,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 
 @media (min-width:900px){
   .compact-header{display:none !important}
+  .fars-map-stage{height:340px}
   .app{max-width:1040px;padding:24px 102px 36px 24px}
   html[dir="ltr"] .app{padding:24px 24px 36px 102px}
 
@@ -1102,7 +1113,10 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 
       <div class="m-card fars-cities-card" id="fars-cities-card">
         <div class="m-head">
-          <span id="lbl-fars-cities">هوای شهرهای فارس</span>
+          <span class="fars-head-stack">
+            <span id="lbl-fars-cities">هوای شهرهای فارس</span>
+            <span class="fars-map-sub" id="lbl-fars-sub">نقشه ناهمواری‌ها و شهرهای فارس</span>
+          </span>
           <span class="m-head-muted" id="fars-cities-city-lbl">شیراز</span>
         </div>
         <div class="cm-tabs" id="city-metric-tabs">
@@ -1112,7 +1126,12 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
           <button class="cm-tab" data-cmode="wind" id="cmt-wind" type="button">باد</button>
           <button class="cm-tab" data-cmode="cloud" id="cmt-cloud" type="button">ابر</button>
         </div>
-        <div class="fars-cities-grid" id="fars-cities-grid"></div>
+        <div class="fars-map-stage" id="fars-map-stage">
+          <canvas class="fars-relief-canvas" id="fars-relief-canvas" aria-hidden="true"></canvas>
+          <div class="fars-map-pts" id="fars-map-pts"></div>
+          <div class="fars-map-pill" id="fars-map-pill" aria-live="polite"></div>
+          <div class="fars-map-hint" id="lbl-fars-hint">لمس نقاط برای مشاهده وضعیت آب‌وهوا</div>
+        </div>
         <div class="wind-stats3">
           <div class="rs-pill"><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val"><svg class="rs-dir-ico" id="rs-dir-arrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg><span id="rs-dir-val">-</span></div></div>
           <div class="rs-pill"><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
@@ -1348,7 +1367,7 @@ const I18N = {
     dir:"rtl", copyReport:"کپی گزارش هوا", copied:"کپی شد", briefTitle:"خلاصه وضعیت و منابع رصد",
     rnTitle:"در حال بارش", rnSub:"شدت بارش ساعات آینده", rnH:"شدید", rnM:"متوسط", rnL:"سبک",
     hourly:"نمودار ۲۴ ساعت آینده", hourlySub:"دما و بارش (لمس برای جزئیات)", daily:"پیش‌بینی ۷ روزه", dailySub:"لمس برای جزئیات",
-    farsCities:"هوای شهرهای فارس",
+    farsCities:"هوای شهرهای فارس", farsSub:"نقشه ناهمواری‌ها و شهرهای فارس", farsHint:"لمس نقاط برای مشاهده وضعیت آب‌وهوا",
     cmTemp:"دما", cmRain:"باران", cmWind:"باد", cmCloud:"ابر",
     rsDir:"جهت باد", rsSpd:"سرعت باد", rsGst:"تندباد", conf:"اطمینان پیش‌بینی · بالا",
     aqiCard:"کیفیت هوا و ریزآلاینده‌ها", h30Title:"روند ۳۰ روز گذشته", h30Cta:"نمودار کامل ↗",
@@ -1374,7 +1393,7 @@ const I18N = {
     dir:"ltr", copyReport:"Copy report", copied:"Copied", briefTitle:"Weather Brief & Sources",
     rnTitle:"Raining now", rnSub:"Intensity next hours", rnH:"Heavy", rnM:"Mod", rnL:"Light",
     hourly:"Next 24 Hours", hourlySub:"Temp & rain (tap)", daily:"7-Day Forecast", dailySub:"Tap for details",
-    farsCities:"Fars Cities Weather",
+    farsCities:"Fars Cities Weather", farsSub:"Topographic relief & cities of Fars", farsHint:"Tap a point to view weather",
     cmTemp:"Temp", cmRain:"Rain", cmWind:"Wind", cmCloud:"Cloud",
     rsDir:"Direction", rsSpd:"Wind", rsGst:"Gusts", conf:"Forecast confidence · High",
     aqiCard:"Air Quality & Pollutants", h30Title:"Last 30 Days", h30Cta:"Full chart ↗",
@@ -2112,6 +2131,7 @@ function switchTab(tabName) {
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
   compactHeaderEl?.classList.toggle("show", window.innerWidth < 900 && tabName !== "today");
   WeatherEngine.syncLoop();
+  if (tabName === "today" && appData && typeof renderFarsCitiesCard === "function") renderFarsCitiesCard();
   if (tabName === "astro" && appData && typeof renderAstro === "function") {
     const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
     if (c) renderAstro(c);
@@ -2421,7 +2441,7 @@ function applyLanguageUI() {
   const map = {
     "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-rn-title":"rnTitle","rn-sub":"rnSub","rn-h":"rnH","rn-m":"rnM","rn-l":"rnL",
     "lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub",
-    "lbl-fars-cities":"farsCities","cmt-temp":"cmTemp","cmt-rain":"cmRain","cmt-wind":"cmWind","cmt-cloud":"cmCloud",
+    "lbl-fars-cities":"farsCities","lbl-fars-sub":"farsSub","lbl-fars-hint":"farsHint","cmt-temp":"cmTemp","cmt-rain":"cmRain","cmt-wind":"cmWind","cmt-cloud":"cmCloud",
     "rs-dir-lbl":"rsDir","rs-spd-lbl":"rsSpd","rs-gst-lbl":"rsGst","lbl-conf":"conf","lbl-aqi-card":"aqiCard",
     "lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub",
     "lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub",
@@ -2459,6 +2479,7 @@ function applyDisplayMode() {
   if (displayMode === "dark") document.body.classList.add("mode-dark"); else if (displayMode === "light") document.body.classList.add("mode-light");
   document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === displayMode));
   syncTopColor(lastThemeCls); WeatherEngine.syncMode();
+  if (typeof drawFarsReliefBase === "function") drawFarsReliefBase(true);
 }
 document.querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => {
   if (!VALID_MODES.has(b.dataset.mode)) return;
@@ -2607,6 +2628,254 @@ function render24hChart(hours) {
   };
 }
 
+const FARS_RELIEF_POLY = [
+  [31.58,52.32],[31.42,52.68],[31.08,52.95],[30.86,53.28],[30.65,53.68],[30.22,54.02],
+  [29.88,54.22],[29.55,54.52],[29.38,54.92],[29.02,55.02],[28.66,54.94],[28.34,54.76],
+  [27.95,54.82],[27.62,54.74],[27.42,54.48],[27.28,54.12],[27.18,53.72],[27.08,53.28],
+  [27.18,52.86],[27.42,52.52],[27.68,52.34],[28.05,52.16],[28.36,51.92],[28.72,51.72],
+  [29.10,51.48],[29.42,51.30],[29.66,51.18],[29.88,51.24],[30.08,51.16],[30.30,51.28],
+  [30.52,51.54],[30.72,51.74],[30.98,51.92],[31.26,52.04],[31.52,52.12],[31.58,52.32]
+];
+const FARS_BOUNDS = { minLat: 26.95, maxLat: 31.72, minLon: 50.95, maxLon: 55.18 };
+let farsReliefSig = "";
+
+function projectFarsLL(lat, lon, W, H) {
+  const padX = Math.max(22, W * 0.11);
+  const padTop = Math.max(20, H * 0.085);
+  const padBot = Math.max(36, H * 0.14);
+  const availW = Math.max(10, W - padX * 2);
+  const availH = Math.max(10, H - padTop - padBot);
+  const lonSpan = FARS_BOUNDS.maxLon - FARS_BOUNDS.minLon;
+  const latSpan = FARS_BOUNDS.maxLat - FARS_BOUNDS.minLat;
+  const cosLat = 0.87;
+  const isoY = 0.88;
+  const aspect = (lonSpan * cosLat) / (latSpan * isoY);
+  let drawW = availW, drawH = availW / aspect;
+  if (drawH > availH) { drawH = availH; drawW = availH * aspect; }
+  const offX = (W - drawW) * 0.5;
+  const offY = padTop + (availH - drawH) * 0.45;
+  return {
+    x: offX + ((lon - FARS_BOUNDS.minLon) / lonSpan) * drawW,
+    y: offY + ((FARS_BOUNDS.maxLat - lat) / latSpan) * drawH
+  };
+}
+
+function farsHash2(ix, iy) {
+  const s = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453123;
+  return s - Math.floor(s);
+}
+function farsNoise2(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = farsHash2(ix, iy), b = farsHash2(ix + 1, iy);
+  const c = farsHash2(ix, iy + 1), d = farsHash2(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+function zagrosElevation(u, v) {
+  // Rotate along NW-SE Zagros strike axis
+  const rx = u * 0.72 + v * 0.69;
+  const ry = -u * 0.69 + v * 0.72;
+  let val = 0, amp = 0.56, freq = 1.0, wx = rx * 3.1, wy = ry * 6.4;
+  for (let i = 0; i < 4; i++) {
+    const n = farsNoise2(wx * freq + i * 3.7, wy * freq - i * 2.1);
+    const ridge = 1 - Math.abs(n * 2 - 1);
+    val += ridge * ridge * amp;
+    amp *= 0.48;
+    freq *= 2.08;
+  }
+  // Stronger highland belt along NW/central spine and soft drop in SE basin
+  const spine = Math.exp(-Math.pow((ry + 0.08) * 2.1, 2));
+  const nwBoost = Math.max(0.28, 1.08 - (rx + 0.5) * 0.55);
+  return Math.max(0, Math.min(1, val * (0.58 + 0.42 * spine) * nwBoost));
+}
+
+function drawFarsReliefBase(force = false) {
+  const cv = document.getElementById("fars-relief-canvas");
+  const stage = document.getElementById("fars-map-stage");
+  if (!cv || !stage) return;
+  const W = stage.clientWidth || 320;
+  const H = stage.clientHeight || 296;
+  const isLight = document.body.classList.contains("mode-light");
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const sig = W + "x" + H + "@" + dpr.toFixed(1) + ":" + (isLight ? "L" : "D");
+  if (!force && farsReliefSig === sig) return;
+  farsReliefSig = sig;
+  const tw = Math.round(W * dpr), th = Math.round(H * dpr);
+  if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+  const ctx2 = cv.getContext("2d");
+  if (!ctx2) return;
+  ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx2.clearRect(0, 0, W, H);
+
+  const polyPts = FARS_RELIEF_POLY.map(([lat, lon]) => projectFarsLL(lat, lon, W, H));
+  const depth = Math.max(8, Math.min(13, Math.round(H * 0.038)));
+  const tracePoly = (dx, dy) => {
+    ctx2.beginPath();
+    polyPts.forEach((p, i) => { if (i === 0) ctx2.moveTo(p.x + dx, p.y + dy); else ctx2.lineTo(p.x + dx, p.y + dy); });
+    ctx2.closePath();
+  };
+
+  // Soft grounded ambient drop shadow beneath the sculpted slab (no shadowBlur cost)
+  ctx2.fillStyle = isLight ? "rgba(15,23,42,0.08)" : "rgba(0,0,0,0.28)";
+  tracePoly(5, depth + 10); ctx2.fill();
+  ctx2.fillStyle = isLight ? "rgba(15,23,42,0.11)" : "rgba(0,0,0,0.34)";
+  tracePoly(2, depth + 5); ctx2.fill();
+
+  // Extruded 2.5D rock skirt (faceted vertical sides)
+  for (let i = 0; i < polyPts.length - 1; i++) {
+    const a = polyPts[i], b = polyPts[i + 1];
+    const ex = b.x - a.x, ey = b.y - a.y;
+    const len = Math.hypot(ex, ey) || 1;
+    // Outward normal approximation for directional skirt shading
+    const nx = -ey / len, ny = ex / len;
+    const lit = Math.max(0, Math.min(1, (-nx * 0.6 + ny * 0.4) * 0.5 + 0.5));
+    if (isLight) {
+      const r = Math.round(148 + lit * 42), g = Math.round(158 + lit * 40), bl = Math.round(172 + lit * 38);
+      ctx2.fillStyle = "rgb(" + r + "," + g + "," + bl + ")";
+    } else {
+      const r = Math.round(16 + lit * 28), g = Math.round(23 + lit * 34), bl = Math.round(35 + lit * 42);
+      ctx2.fillStyle = "rgb(" + r + "," + g + "," + bl + ")";
+    }
+    ctx2.beginPath();
+    ctx2.moveTo(a.x, a.y);
+    ctx2.lineTo(b.x, b.y);
+    ctx2.lineTo(b.x, b.y + depth);
+    ctx2.lineTo(a.x, a.y + depth);
+    ctx2.closePath();
+    ctx2.fill();
+  }
+
+  // Compute bounding box of projected province for compact single-pass hillshading
+  let minX = W, maxX = 0, minY = H, maxY = 0;
+  polyPts.forEach((p) => { if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x; if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y; });
+  const bw = Math.max(40, Math.ceil(maxX - minX + 4));
+  const bh = Math.max(40, Math.ceil(maxY - minY + 4));
+  const ox = Math.floor(minX - 2), oy = Math.floor(minY - 2);
+  // Render heightfield at crisp low-res (~1px-2px grid) scaled smoothly inside clipped slab
+  const step = Math.max(1, Math.min(2, Math.round(Math.max(bw, bh) / 170)));
+  const gw = Math.max(16, Math.ceil(bw / step)), gh = Math.max(16, Math.ceil(bh / step));
+  const off = document.createElement("canvas");
+  off.width = gw; off.height = gh;
+  const octx = off.getContext("2d");
+  if (octx && typeof octx.createImageData === "function") {
+    const heights = new Float32Array(gw * gh);
+    for (let y = 0; y < gh; y++) {
+      const v = (y / (gh - 1)) - 0.5;
+      for (let x = 0; x < gw; x++) {
+        const u = (x / (gw - 1)) - 0.5;
+        heights[y * gw + x] = zagrosElevation(u, v);
+      }
+    }
+    const img = octx.createImageData(gw, gh);
+    const data = img.data;
+    const lx = -0.62, ly = -0.58, lz = 0.52;
+    const zScale = 7.6;
+    for (let y = 0; y < gh; y++) {
+      const ym = y > 0 ? y - 1 : 0, yp = y < gh - 1 ? y + 1 : gh - 1;
+      for (let x = 0; x < gw; x++) {
+        const xm = x > 0 ? x - 1 : 0, xp = x < gw - 1 ? x + 1 : gw - 1;
+        const h = heights[y * gw + x];
+        const dx = (heights[y * gw + xp] - heights[y * gw + xm]) * zScale;
+        const dy = (heights[yp * gw + x] - heights[ym * gw + x]) * zScale;
+        const nLen = Math.hypot(-dx, -dy, 1) || 1;
+        const dot = Math.max(0, ((-dx * lx) + (-dy * ly) + lz) / nLen);
+        const shade = Math.max(0, Math.min(1, 0.24 + dot * 0.78));
+        const elev = h * 0.42;
+        const t = Math.max(0, Math.min(1, shade * 0.72 + elev * 0.55));
+        const pIdx = (y * gw + x) * 4;
+        if (isLight) {
+          data[pIdx]     = Math.round(186 + t * 58);
+          data[pIdx + 1] = Math.round(194 + t * 54);
+          data[pIdx + 2] = Math.round(206 + t * 47);
+        } else {
+          data[pIdx]     = Math.round(19 + t * 84);
+          data[pIdx + 1] = Math.round(27 + t * 96);
+          data[pIdx + 2] = Math.round(42 + t * 110);
+        }
+        data[pIdx + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+  }
+
+  // Clip terrain inside top province face
+  ctx2.save();
+  tracePoly(0, 0);
+  ctx2.clip();
+  ctx2.fillStyle = isLight ? "#dbe2eb" : "#253146";
+  ctx2.fillRect(ox, oy, bw, bh);
+  if (octx) {
+    ctx2.imageSmoothingEnabled = true;
+    ctx2.drawImage(off, ox, oy, bw, bh);
+  }
+  // Subtle directional wash matching calm NW top-down light
+  const wash = ctx2.createLinearGradient(ox, oy, ox + bw, oy + bh);
+  if (isLight) {
+    wash.addColorStop(0, "rgba(255,255,255,0.22)");
+    wash.addColorStop(1, "rgba(30,41,59,0.16)");
+  } else {
+    wash.addColorStop(0, "rgba(148,176,214,0.14)");
+    wash.addColorStop(0.55, "rgba(15,23,42,0.04)");
+    wash.addColorStop(1, "rgba(5,9,18,0.34)");
+  }
+  ctx2.fillStyle = wash;
+  ctx2.fillRect(ox, oy, bw, bh);
+
+  // Subtle inner beveled edge stroke
+  ctx2.strokeStyle = isLight ? "rgba(255,255,255,0.58)" : "rgba(186,210,238,0.26)";
+  ctx2.lineWidth = 3.2;
+  tracePoly(0.8, 0.8);
+  ctx2.stroke();
+  ctx2.restore();
+
+  // Outer crisp beveled province rim
+  ctx2.strokeStyle = isLight ? "rgba(255,255,255,0.72)" : "rgba(176,202,232,0.36)";
+  ctx2.lineWidth = 1.25;
+  tracePoly(0, 0);
+  ctx2.stroke();
+
+  // Subtle bottom lip edge on skirt
+  ctx2.strokeStyle = isLight ? "rgba(71,85,105,0.22)" : "rgba(2,6,14,0.55)";
+  ctx2.lineWidth = 1;
+  ctx2.beginPath();
+  for (let i = 0; i < polyPts.length - 1; i++) {
+    const a = polyPts[i], b = polyPts[i + 1];
+    if (b.x > a.x && a.y > minY + bh * 0.25) continue;
+    ctx2.moveTo(a.x, a.y + depth);
+    ctx2.lineTo(b.x, b.y + depth);
+  }
+  ctx2.stroke();
+}
+
+function cityMetricLabel(c) {
+  if (cityMetricMode === "rain") return safeNum(c.pop, 0) + "%";
+  if (cityMetricMode === "wind") return safeNum(c.wind, 0) + " " + T("kmh");
+  if (cityMetricMode === "cloud") return safeNum(c.cloud, 0) + "%";
+  return fmtTempText(c.temp);
+}
+
+function cityDotTint(c) {
+  const isLight = document.body.classList.contains("mode-light");
+  if (cityMetricMode === "rain") {
+    const p = safeNum(c.pop, 0);
+    if (p >= 60) return "#38bdf8";
+    if (p >= 25) return "#7dd3fc";
+    return isLight ? "rgba(51,65,85,0.68)" : "rgba(203,213,225,0.72)";
+  }
+  if (cityMetricMode === "wind") {
+    const w = safeNum(c.wind, 0);
+    if (w >= 26) return "#a5b4fc";
+    if (w >= 14) return "#cbd5e1";
+    return isLight ? "rgba(51,65,85,0.68)" : "rgba(203,213,225,0.72)";
+  }
+  if (cityMetricMode === "cloud") {
+    const cl = safeNum(c.cloud, 0);
+    return cl >= 60 ? "#f8fafc" : cl >= 25 ? "#cbd5e1" : (isLight ? "rgba(71,85,105,0.65)" : "rgba(148,163,184,0.78)");
+  }
+  return isLight ? "rgba(30,41,59,0.78)" : "rgba(226,232,240,0.84)";
+}
+
 function syncCityModeTabs() {
   const idx = Math.max(0, CITY_MODES.indexOf(cityMetricMode));
   const thumb = document.getElementById("cm-tab-thumb");
@@ -2615,32 +2884,68 @@ function syncCityModeTabs() {
 }
 
 function renderFarsCitiesCard() {
-  const grid = document.getElementById("fars-cities-grid");
-  if (!grid || !appData || !Array.isArray(appData.cities)) return;
+  const stage = document.getElementById("fars-map-stage");
+  const ptsEl = document.getElementById("fars-map-pts");
+  const pillEl = document.getElementById("fars-map-pill");
+  if (!stage || !ptsEl || !pillEl || !appData || !Array.isArray(appData.cities)) return;
+  drawFarsReliefBase(false);
+
+  const W = stage.clientWidth || 320;
+  const H = stage.clientHeight || 296;
   const frag = document.createDocumentFragment();
+  let selPos = null, selCity = null;
+
   appData.cities.forEach((c) => {
+    const pos = projectFarsLL(c.lat, c.lon, W, H);
+    const isSel = c.id === selectedCityId;
     const lbl = lang === "en" ? c.en : c.name;
-    const cInfo = decodeWeather(c.code, c.day, c.aqi, c.wind);
-    let valText = fmtTempText(c.temp);
-    if (cityMetricMode === "rain") valText = safeNum(c.pop, 0) + "%";
-    else if (cityMetricMode === "wind") valText = safeNum(c.wind, 0) + " " + T("kmh");
-    else if (cityMetricMode === "cloud") valText = safeNum(c.cloud, 0) + "%";
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "fars-city-tile" + (c.id === selectedCityId ? " active" : "");
-    tile.dataset.id = c.id;
-    tile.title = lbl + " • " + cInfo.label;
-    tile.innerHTML = '<span class="fars-city-name">' + escHtml(lbl) + '</span>' + getWeatherSvg(cInfo.iconType, "fars-city-ico") + '<span class="fars-city-val t-ltr">' + escHtml(valText) + '</span>';
-    tile.onclick = () => {
+    const valText = cityMetricLabel(c);
+    if (isSel) { selPos = pos; selCity = c; }
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "fars-map-pt" + (isSel ? " active" : "");
+    btn.dataset.id = c.id;
+    btn.style.left = ((pos.x / W) * 100).toFixed(2) + "%";
+    btn.style.top = ((pos.y / H) * 100).toFixed(2) + "%";
+    btn.setAttribute("aria-label", lbl + " " + valText);
+    btn.title = lbl + " • " + valText;
+
+    const dot = document.createElement("span");
+    dot.className = "fars-map-dot";
+    if (!isSel) dot.style.background = cityDotTint(c);
+    btn.appendChild(dot);
+
+    btn.onclick = () => {
       if (c.id === selectedCityId) return;
       triggerHaptic("select");
       renderCity(c.id);
-      if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: "smooth" });
     };
-    frag.appendChild(tile);
+    frag.appendChild(btn);
   });
-  grid.textContent = "";
-  grid.appendChild(frag);
+
+  ptsEl.textContent = "";
+  ptsEl.appendChild(frag);
+
+  if (selCity && selPos) {
+    const selName = lang === "en" ? selCity.en : selCity.name;
+    const selVal = cityMetricLabel(selCity);
+    pillEl.textContent = "";
+    const nSpan = document.createElement("span"); nSpan.textContent = selName;
+    const sep = document.createElement("span"); sep.style.opacity = "0.55"; sep.textContent = "•";
+    const vSpan = document.createElement("span"); vSpan.className = "t-ltr"; vSpan.textContent = selVal;
+    pillEl.append(nSpan, sep, vSpan);
+
+    const placeBelow = selPos.y < 52;
+    const clampedX = Math.max(58, Math.min(W - 58, selPos.x));
+    const pillY = placeBelow ? (selPos.y + 14) : (selPos.y - 14);
+    pillEl.classList.toggle("below", placeBelow);
+    pillEl.style.left = ((clampedX / W) * 100).toFixed(2) + "%";
+    pillEl.style.top = ((pillY / H) * 100).toFixed(2) + "%";
+    pillEl.style.opacity = "1";
+  } else {
+    pillEl.style.opacity = "0";
+  }
 }
 
 document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", () => {
@@ -2650,6 +2955,11 @@ document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", 
   syncCityModeTabs();
   renderFarsCitiesCard();
 }));
+let farsResizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(farsResizeTimer);
+  farsResizeTimer = setTimeout(() => { if (appData && activeTab === "today") renderFarsCitiesCard(); }, 150);
+}, { passive: true });
 syncCityModeTabs();
 
 function renderMini30dChart(c) {
