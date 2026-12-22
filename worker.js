@@ -721,12 +721,12 @@ body.scrubbing .compact-header{opacity:0 !important;visibility:hidden !important
 }
 .scrub-overlay.open{display:flex;animation:fadeInScrub .24s var(--ease-snappy)}
 @keyframes fadeInScrub{from{opacity:0}to{opacity:1}}
-.scrub-top-time{font-size:15px;font-weight:700;letter-spacing:0.5px;padding:8px 20px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 8px 24px rgba(0,0,0,0.18)}
+.scrub-top-time{font-size:15px;font-weight:700;letter-spacing:0.5px;padding:8px 20px;border-radius:999px;background:var(--card-glass);border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 8px 20px rgba(0,0,0,0.16)}
 .scrub-center{text-align:center;margin:auto 0;width:100%;max-width:360px}
 .scrub-big-t{font-size:clamp(84px,28vw,138px);font-weight:100;line-height:0.92;letter-spacing:-5px;text-shadow:0 8px 30px rgba(0,0,0,0.34);font-variant-numeric:tabular-nums}
 .scrub-cond{font-size:clamp(17px,4.8vw,20px);font-weight:600;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
 .scrub-hint{font-size:12px;opacity:0.8;margin-top:10px}
-.scrub-bottom{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:340px;padding:14px 16px;border-radius:26px;background:var(--card);border:1px solid var(--card-border);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 14px 36px rgba(0,0,0,0.28)}
+.scrub-bottom{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:340px;padding:14px 16px;border-radius:26px;background:var(--card-glass);border:1px solid var(--card-border);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 14px 30px rgba(0,0,0,0.24)}
 .scrub-slider-area{position:relative;width:100%;padding:6px 0 4px;direction:ltr}
 .scrub-track-wrap{position:relative;width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,0.18);overflow:hidden;direction:ltr}
 body.mode-light .scrub-track-wrap{background:rgba(24,20,22,0.14)}
@@ -773,29 +773,23 @@ body.mode-light .scrub-track-wrap{background:rgba(24,20,22,0.14)}
 .d-temps{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-size:13px}
 .bar-wrap{width:58px;height:5px;border-radius:99px;background:var(--divider);overflow:hidden;direction:ltr}.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#60a5fa,#facc15)}
 
-.radar-card{background:var(--card-glass);backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 32px rgba(0,0,0,0.18);overflow:hidden}
-.radar-head-right{display:inline-flex;align-items:center;gap:7px}
-.radar-live-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.32);color:#6ee7b7;font-size:10.5px;font-weight:700;letter-spacing:0.2px}
-body.mode-light .radar-live-badge{background:rgba(16,185,129,0.12);color:#047857;border-color:rgba(5,150,105,0.28)}
-.radar-live-dot{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.9);animation:radarPulse 2s ease-in-out infinite}
-@keyframes radarPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.45;transform:scale(0.8)}}
-.radar-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px;margin-bottom:12px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);direction:ltr}
-.radar-tab-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:999px;background:var(--accent);box-shadow:0 4px 14px rgba(0,0,0,0.22);transition:transform .28s var(--ease-snappy);pointer-events:none;z-index:0;will-change:transform}
-.r-tab{position:relative;z-index:1;padding:7px 4px;border-radius:999px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:color .2s ease}
-.r-tab.active{color:var(--accent-fg)}
-.radar-wrap{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 24px rgba(0,0,0,0.24)}
-.radar-canvas{width:100%;height:218px;background:#12101d;display:block;cursor:pointer}
-.radar-fs-btn{position:absolute;top:10px;left:10px;width:34px;height:34px;border-radius:12px;border:1px solid rgba(255,255,255,0.22);background:rgba(15,23,42,0.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s var(--ease-snappy),background .2s ease}
-.radar-fs-btn:active{transform:scale(0.92)}
-.radar-city-chip{position:absolute;bottom:10px;right:10px;padding:4px 10px;border-radius:999px;background:rgba(12,18,34,0.62);border:1px solid rgba(255,255,255,0.16);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f8fafc;font-size:10.5px;font-weight:600;pointer-events:none}
-.radar-legend{display:flex;align-items:center;gap:8px;margin-top:10px;padding:7px 12px;border-radius:14px;background:var(--tile-bg);border:1px solid var(--card-border);font-size:10.5px;color:var(--muted)}
-.radar-legend-bar{flex:1;height:6px;border-radius:999px;background:linear-gradient(90deg,#64748b,#818cf8,#c084fc);direction:ltr;transition:background .3s ease}
-.radar-legend-minmax{display:flex;align-items:center;justify-content:space-between;gap:8px;direction:ltr;font-variant-numeric:tabular-nums;font-weight:600;min-width:68px}
-.radar-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.rs-pill{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:3px;transition:transform .18s var(--ease-snappy)}
+.fars-cities-card{background:var(--card-glass);border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 24px rgba(0,0,0,0.16);overflow:hidden}
+.cm-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:4px;margin-bottom:12px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);direction:ltr}
+.cm-tab-thumb{position:absolute;top:4px;bottom:4px;left:4px;width:calc(25% - 2px);border-radius:999px;background:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,0.18);transition:transform .24s var(--ease-snappy);pointer-events:none;z-index:0}
+.cm-tab{position:relative;z-index:1;padding:6px 4px;border-radius:999px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:700;cursor:pointer;transition:opacity .16s ease}
+.cm-tab.active{color:var(--accent-fg)}
+.fars-cities-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fars-city-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 5px;border-radius:16px;background:var(--tile-bg);border:1px solid var(--card-border);color:inherit;font-family:inherit;cursor:pointer;text-align:center;transition:transform .16s var(--ease-snappy),opacity .16s ease}
+.fars-city-tile:active{transform:scale(0.96)}
+.fars-city-tile.active{background:var(--accent);color:var(--accent-fg);border-color:transparent;box-shadow:0 4px 12px rgba(0,0,0,0.16)}
+.fars-city-name{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fars-city-ico{width:22px;height:22px}
+.fars-city-val{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.wind-stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.rs-pill{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:3px}
 .rs-lbl{font-size:10.5px;color:var(--muted);font-weight:600}
 .rs-val{font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
-.rs-dir-ico{width:13px;height:13px;color:var(--accent);transition:transform .45s var(--ease-snappy);flex-shrink:0}
+.rs-dir-ico{width:13px;height:13px;color:var(--accent);transition:transform .32s var(--ease-snappy);flex-shrink:0}
 
 .aqi-grid{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}
 .aqi-badge-box{aspect-ratio:1/1;border-radius:24px;background:var(--tile-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px}
@@ -813,30 +807,30 @@ body.mode-light .radar-live-badge{background:rgba(16,185,129,0.12);color:#047857
 .geo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:46px}
 .g-tile{position:relative;min-height:146px;background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:14px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px}
 .g-tile-lbl{font-size:12px;color:var(--muted);font-weight:600;z-index:2}.g-tile-val{font-size:27px;font-weight:700;line-height:1.15;z-index:2;font-variant-numeric:tabular-nums}.g-tile-sub{font-size:11.5px;color:var(--muted);z-index:2;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
-.hum-wave{position:absolute;left:0;right:0;bottom:0;background:var(--tile-bg);transition:height .5s ease;z-index:0;border-top:1px solid var(--card-border)}
+.hum-wave{position:absolute;left:0;right:0;bottom:0;background:var(--tile-bg);z-index:0;border-top:1px solid var(--card-border)}
 .dew-chip{display:inline-flex;align-items:center;gap:5px;z-index:2;margin-top:2px;background:var(--accent);color:var(--accent-fg);padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700}
-.mini-bar-track{width:80%;height:6px;border-radius:99px;background:var(--tile-bg);overflow:hidden;direction:ltr;z-index:2;margin-top:2px}.mini-bar-fill{height:100%;border-radius:99px;background:var(--accent);transition:width .4s ease}
-.aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.compass-needle{width:16px;height:16px;transition:transform .6s ease}
+.mini-bar-track{width:80%;height:6px;border-radius:99px;background:var(--tile-bg);overflow:hidden;direction:ltr;z-index:2;margin-top:2px}.mini-bar-fill{height:100%;border-radius:99px;background:var(--accent)}
+.aqi-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.compass-needle{width:16px;height:16px;transition:transform .32s var(--ease-snappy)}
 
 #tab-activities,#tab-astro{padding-top:46px}
 .act-banner{background:var(--card);border:1px solid var(--card-border);border-radius:24px;padding:14px 16px;display:flex;align-items:center;gap:12px}
 .act-card{background:var(--card);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:11px}
 .act-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.act-title{font-size:12px;color:var(--muted);font-weight:600}.act-status{font-size:15px;font-weight:700;margin-top:2px}.act-score{font-size:20px;font-weight:700;direction:ltr}
 .act-dots{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;align-items:center;height:18px;direction:ltr}.act-dot{height:8px;border-radius:999px}.act-times{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);direction:ltr}
-.astro-hero-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px 14px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 12px 32px rgba(0,0,0,0.16);overflow:hidden}
+.astro-hero-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:16px 18px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 10px 24px rgba(0,0,0,0.15);overflow:hidden}
 .astro-hero-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .astro-hero-title{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px}
 .astro-phase-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);font-size:11px;font-weight:700;color:var(--fg)}
-.astro-phase-dot{width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px rgba(251,191,36,0.75)}
-.astro-phase-pill.is-night .astro-phase-dot{background:#93c5fd;box-shadow:0 0 8px rgba(147,197,253,0.85)}
+.astro-phase-dot{width:7px;height:7px;border-radius:50%;background:#fbbf24}
+.astro-phase-pill.is-night .astro-phase-dot{background:#93c5fd}
 .astro-arc-svg{width:100%;height:142px;display:block;overflow:visible}
 .astro-arc-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--divider);font-size:11.5px;color:var(--muted)}
 .astro-arc-pct{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--fg)}
 .astro-progress-track{flex:1;max-width:130px;height:5px;border-radius:999px;background:var(--tile-bg);overflow:hidden;direction:ltr}
-.astro-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316);transition:width .5s var(--ease-snappy)}
+.astro-progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#fbbf24,#f97316)}
 .astro-progress-fill.is-night{background:linear-gradient(90deg,#60a5fa,#818cf8)}
 .astro-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.astro-cell{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:22px;padding:14px 15px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 22px rgba(0,0,0,0.12);display:flex;flex-direction:column;gap:5px;transition:transform .2s var(--ease-snappy)}
+.astro-cell{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:22px;padding:14px 15px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 18px rgba(0,0,0,0.11);display:flex;flex-direction:column;gap:5px;transition:transform .18s var(--ease-snappy)}
 .astro-cell:active{transform:scale(0.97)}
 .astro-cell-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .astro-ico-badge{width:28px;height:28px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:var(--tile-bg);border:1px solid var(--card-border);flex-shrink:0}
@@ -846,25 +840,24 @@ body.mode-light .radar-live-badge{background:rgba(16,185,129,0.12);color:#047857
 .astro-val{font-size:20px;font-weight:700;letter-spacing:-0.3px;font-variant-numeric:tabular-nums}
 .astro-val.compact{font-size:14.5px;letter-spacing:0}
 .astro-sub{font-size:11px;color:var(--muted);line-height:1.45}
-.moon-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:18px;display:flex;align-items:center;gap:16px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 12px 30px rgba(0,0,0,0.15);overflow:hidden}
+.moon-card{position:relative;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:18px;display:flex;align-items:center;gap:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 10px 24px rgba(0,0,0,0.14);overflow:hidden}
 .moon-disc-wrap{position:relative;width:68px;height:68px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
-.moon-halo{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.28) 0%,rgba(148,163,184,0.08) 52%,rgba(0,0,0,0) 72%);pointer-events:none;animation:moonGlow 4.5s ease-in-out infinite}
-@keyframes moonGlow{0%,100%{opacity:0.85;transform:scale(0.96)}50%{opacity:1;transform:scale(1.06)}}
-.moon-disc{position:relative;width:62px;height:62px;z-index:1;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.28))}
+.moon-halo{position:absolute;inset:-6px;border-radius:50%;background:radial-gradient(circle,rgba(226,232,240,0.24) 0%,rgba(148,163,184,0.06) 52%,rgba(0,0,0,0) 72%);pointer-events:none}
+.moon-disc{position:relative;width:62px;height:62px;z-index:1}
 .moon-info{flex:1;min-width:0}
 .moon-kicker{font-size:11px;color:var(--muted);font-weight:600}
 .moon-title{font-size:18px;font-weight:700;margin-top:2px}
 .moon-sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.55}
 .moon-meter{margin-top:9px;display:flex;align-items:center;gap:8px}
 .moon-meter-track{flex:1;height:5px;border-radius:999px;background:var(--tile-bg);overflow:hidden;direction:ltr}
-.moon-meter-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#cbd5e1,#f8fafc);transition:width .55s var(--ease-snappy)}
+.moon-meter-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#cbd5e1,#f8fafc)}
 body.mode-light .moon-meter-fill{background:linear-gradient(90deg,#64748b,#334155)}
 .moon-meter-val{font-size:11px;font-weight:700;direction:ltr;font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
 .moon-meta-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .moon-chip{font-size:10.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--tile-bg);border:1px solid var(--card-border);color:var(--muted)}
-.events-card{background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:14px 16px;backdrop-filter:blur(20px) saturate(135%);-webkit-backdrop-filter:blur(20px) saturate(135%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 26px rgba(0,0,0,0.14)}
+.events-card{background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:14px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 8px 20px rgba(0,0,0,0.13)}
 .events-list{display:flex;flex-direction:column;gap:8px}
-.ev-row{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:11px;transition:transform .18s var(--ease-snappy)}
+.ev-row{background:var(--tile-bg);border:1px solid var(--card-border);border-radius:18px;padding:11px 13px;display:flex;align-items:center;gap:11px;transition:transform .16s var(--ease-snappy),opacity .16s ease}
 .ev-row.is-past{opacity:0.62}
 .ev-ico{width:34px;height:34px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;background:rgba(147,197,253,0.14);color:var(--accent);flex-shrink:0}
 body.mode-light .ev-ico{background:rgba(54,48,50,0.08)}
@@ -873,23 +866,21 @@ body.mode-light .ev-ico{background:rgba(54,48,50,0.08)}
 .ev-badge{font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);color:var(--fg);white-space:nowrap;flex-shrink:0}
 .ev-badge.is-soon{background:rgba(251,191,36,0.18);border-color:rgba(251,191,36,0.42);color:#fde68a}
 body.mode-light .ev-badge.is-soon{color:#92400e;background:rgba(245,158,11,0.16)}
-@keyframes astroReveal{from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-#tab-astro.active .astro-hero-card{animation:astroReveal .32s var(--ease-snappy) both}
-#tab-astro.active .astro-grid{animation:astroReveal .34s var(--ease-snappy) .05s both}
-#tab-astro.active .moon-card{animation:astroReveal .36s var(--ease-snappy) .1s both}
-#tab-astro.active .events-card{animation:astroReveal .38s var(--ease-snappy) .15s both}
-.radar-modal-tabs{margin-bottom:10px}
-.radar-modal-legend{margin-top:10px}
-@media (prefers-reduced-motion:reduce){.radar-live-dot,.moon-halo{animation:none !important}#tab-astro.active>*{animation:none !important}.radar-tab-thumb,.astro-progress-fill,.moon-meter-fill{transition:none !important}}
-.m-card,.g-tile,.act-card,.astro-hero-card,.astro-cell,.moon-card,.events-card{contain:layout style}
-body.gfx-low .compact-header,body.gfx-low .radar-card,body.gfx-low .astro-hero-card,body.gfx-low .astro-cell,body.gfx-low .moon-card,body.gfx-low .events-card,body.gfx-low .scrub-top-time,body.gfx-low .scrub-bottom,body.gfx-low .nav-pill,body.gfx-low .menu-sq-btn,body.gfx-low .radar-fs-btn,body.gfx-low .radar-city-chip{backdrop-filter:none;-webkit-backdrop-filter:none}
+@keyframes astroReveal{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+#tab-astro.active .astro-hero-card{animation:astroReveal .24s var(--ease-snappy) both}
+#tab-astro.active .astro-grid{animation:astroReveal .26s var(--ease-snappy) .04s both}
+#tab-astro.active .moon-card{animation:astroReveal .28s var(--ease-snappy) .08s both}
+#tab-astro.active .events-card{animation:astroReveal .3s var(--ease-snappy) .12s both}
+@media (prefers-reduced-motion:reduce){#tab-astro.active>*,.tab-view.anim-next,.tab-view.anim-prev,.scrub-overlay.open{animation:none !important}.cm-tab-thumb,.nav-thumb{transition:none !important}}
+.m-card,.g-tile,.act-card,.astro-hero-card,.astro-cell,.moon-card,.events-card,.fars-cities-card{contain:layout style}
+body.gfx-low .compact-header,body.gfx-low .scrub-bottom,body.gfx-low .nav-pill,body.gfx-low .menu-sq-btn{backdrop-filter:none;-webkit-backdrop-filter:none}
 
-.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) 0 calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));pointer-events:none;direction:ltr;transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
-.nav-pill{position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(4,54px);align-items:center;background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,0.32);touch-action:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.nav-thumb{position:absolute;top:6px;left:6px;width:54px;height:44px;border-radius:999px;background:var(--pill-active-bg);transition:transform .24s var(--ease-snappy);z-index:0;pointer-events:none;will-change:transform}
-.nav-btn{position:relative;z-index:1;width:54px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:color .18s ease}
+.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));z-index:40;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) 0 calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));pointer-events:none;direction:ltr;transition:opacity .22s var(--ease-snappy),transform .24s var(--ease-snappy)}
+.nav-pill{position:relative;pointer-events:auto;display:grid;grid-template-columns:repeat(4,54px);align-items:center;background:var(--pill-bg);color:var(--pill-fg);padding:6px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,0.28);touch-action:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nav-thumb{position:absolute;top:6px;left:6px;width:54px;height:44px;border-radius:999px;background:var(--pill-active-bg);transition:transform .22s var(--ease-snappy);z-index:0;pointer-events:none;will-change:transform}
+.nav-btn{position:relative;z-index:1;width:54px;height:44px;border-radius:999px;border:none;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s var(--ease-snappy),opacity .16s ease}
 .nav-btn.active{color:var(--pill-active-fg)}.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.menu-sq-btn{pointer-events:auto;width:56px;height:56px;border-radius:18px;border:none;background:var(--menu-bg);color:var(--menu-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,0.28);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.menu-sq-btn{pointer-events:auto;width:56px;height:56px;border-radius:18px;border:none;background:var(--menu-bg);color:var(--menu-fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,0.24);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .menu-sq-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
 
 .modal-bg{position:fixed;inset:0;z-index:60;background:rgba(4,8,18,0.68);display:none;align-items:flex-end;justify-content:center;padding:calc(12px + var(--safe-top,env(safe-area-inset-top,0px))) calc(12px + var(--safe-right,env(safe-area-inset-right,0px))) calc(12px + var(--safe-bottom,env(safe-area-inset-bottom,0px))) calc(12px + var(--safe-left,env(safe-area-inset-left,0px)))}
@@ -915,6 +906,91 @@ body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#
 .modal-sec{margin-top:10px;width:100%;min-height:38px;padding:8px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .adm-input{width:100%;min-height:42px;padding:10px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.34);background:rgba(15,23,42,0.28);color:inherit;font-family:inherit;font-size:13px;margin-top:6px;outline:none}
 body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:12px;margin-top:6px;min-height:18px}.adm-stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0;font-size:12px}.adm-tile{background:rgba(148,163,184,0.12);border-radius:12px;padding:9px 10px;line-height:1.6}.adm-sec-title{font-size:12.5px;font-weight:700;margin:14px 0 8px;opacity:0.9;display:flex;align-items:center;justify-content:space-between}.fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.fx-test-btn{min-height:36px;padding:6px 5px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}.fx-test-btn.active{background:#2563eb;color:#fff;border-color:transparent}.adm-row{display:flex;gap:8px;margin-top:8px}.adm-row button{flex:1;margin-top:0}.ids-box{max-height:120px;overflow-y:auto;background:rgba(148,163,184,0.10);border:1px solid rgba(148,163,184,0.2);border-radius:12px;padding:8px 10px;font-size:11.5px;line-height:1.7;direction:ltr;text-align:left;user-select:text;-webkit-user-select:text;font-family:ui-monospace,monospace}.copy-mini{background:rgba(37,99,235,0.22);color:#93c5fd;border:none;border-radius:8px;padding:3px 9px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+
+/* Desktop structural wrappers stay transparent on mobile so mobile (< 900px) is visually untouched */
+.today-col-a,.today-col-b,.hero-panel,.astro-col-a,.astro-col-b{display:contents}
+#tab-today .hero-top-meta{order:1}#tab-today #hero-stage{order:2}#tab-today .brief-card{order:3}#tab-today #rain-now-card{order:4}#tab-today .hourly-scroll-wrap{order:5}#tab-today .chart24-card{order:6}#tab-today .daily-card{order:7}#tab-today .fars-cities-card{order:8}#tab-today .aqi-card{order:9}#tab-today #open-30d-card{order:10}#tab-today .conf-foot{order:11}
+.hourly-scroll-wrap{position:relative}
+.scrub-slider-row{display:flex;align-items:center;gap:8px;width:100%;direction:ltr}
+.scrub-slider-row .scrub-slider-area{flex:1;min-width:0}
+.h-scroll-btn,.scrub-step-btn,.desk-brand,.nav-label{display:none}
+
+@media (hover:hover) and (pointer:fine){
+  .h-card,.astro-cell,.g-tile,.act-card,.ev-row,.d-row,.city-pill-btn,.action-pill,.cm-tab,.city-opt,.sheet-row-btn,.nav-btn,.menu-sq-btn,.hist-trigger,.scrub-close-btn,.scrub-step-btn,.h-scroll-btn,.day-nav-btn,.fars-city-tile{transition:transform .16s var(--ease-snappy),opacity .16s ease}
+  .big-temp-wrap:hover{transform:scale(1.02)}
+  .h-card:hover,.fars-city-tile:hover:not(.active),.astro-cell:hover,.g-tile:hover,.act-card:hover,.hist-trigger:hover{border-color:rgba(255,255,255,0.28);transform:translate3d(0,-2px,0)}
+  body.mode-light .h-card:hover,body.mode-light .fars-city-tile:hover:not(.active),body.mode-light .astro-cell:hover,body.mode-light .g-tile:hover,body.mode-light .act-card:hover,body.mode-light .hist-trigger:hover{border-color:rgba(24,20,22,0.2)}
+  .d-row:hover,.ev-row:hover,.sheet-row-btn:hover,.city-opt:hover:not(.active),.nav-btn:hover:not(.active),.day-nav-btn:hover{background:var(--tile-bg)}
+  .city-pill-btn:hover,.menu-sq-btn:hover,.h-scroll-btn:hover,.scrub-step-btn:hover{border-color:rgba(255,255,255,0.32);transform:translate3d(0,-1px,0)}
+  body.mode-light .city-pill-btn:hover,body.mode-light .menu-sq-btn:hover,body.mode-light .h-scroll-btn:hover,body.mode-light .scrub-step-btn:hover{border-color:rgba(24,20,22,0.24)}
+  .action-pill:hover,.scrub-close-btn:hover{opacity:0.9;transform:translate3d(0,-1px,0)}
+  .cm-tab:hover:not(.active){opacity:0.92;color:var(--fg)}
+  .h-scroll-btn:hover{transform:translateY(-50%) scale(1.05)}
+}
+
+@media (min-width:900px){
+  .compact-header{display:none !important}
+  .app{max-width:1040px;padding:24px 102px 36px 24px}
+  html[dir="ltr"] .app{padding:24px 24px 36px 102px}
+
+  .bottom-dock{top:24px;bottom:auto;left:auto;right:max(16px,calc(50% - 520px + 16px));width:62px;padding:0;flex-direction:column;align-items:stretch;gap:10px;direction:inherit}
+  html[dir="ltr"] .bottom-dock{right:auto;left:max(16px,calc(50% - 520px + 16px))}
+  #nav-thumb{display:none}
+  .nav-pill{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:8px;border-radius:22px;background:var(--card-glass);border:1px solid var(--card-border);color:var(--muted);box-shadow:inset 0 1px 0 rgba(255,255,255,0.1),0 8px 22px rgba(0,0,0,0.16);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);touch-action:auto}
+  .nav-btn{width:100%;height:42px;border-radius:14px;color:var(--muted)}
+  .nav-btn.active{background:var(--pill-active-bg);color:var(--pill-active-fg)}
+  .menu-sq-btn{width:100%;height:44px;border-radius:16px;background:var(--card-glass);border:1px solid var(--card-border);color:var(--fg);box-shadow:inset 0 1px 0 rgba(255,255,255,0.1),0 8px 20px rgba(0,0,0,0.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+
+  #tab-today.active{display:grid;grid-template-columns:minmax(300px,0.9fr) minmax(0,1.35fr);gap:16px;align-items:start}
+  #tab-today .hero-top-meta,#tab-today #hero-stage,#tab-today .brief-card,#tab-today #rain-now-card,#tab-today .hourly-scroll-wrap,#tab-today .chart24-card,#tab-today .daily-card,#tab-today .fars-cities-card,#tab-today .aqi-card,#tab-today #open-30d-card,#tab-today .conf-foot{order:0}
+  .today-col-a,.today-col-b{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .hero-panel{display:flex;flex-direction:column;gap:6px;background:var(--card-glass);border:1px solid var(--card-border);border-radius:28px;padding:18px 20px 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 10px 24px rgba(0,0,0,0.15);contain:layout style}
+  .hero-stage{padding:10px 0 6px;opacity:1 !important;transform:none !important}
+  .big-temp{font-size:112px;letter-spacing:-6px}
+  .big-deg{width:19px;height:19px;margin-top:6px}
+  .hourly-cards-row{padding:4px 36px;scroll-behavior:smooth;cursor:grab}
+  .hourly-cards-row.is-dragging{cursor:grabbing;scroll-behavior:auto}
+  .h-scroll-btn{display:inline-flex;align-items:center;justify-content:center;position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:30px;height:30px;border-radius:999px;border:1px solid var(--card-border);background:var(--card-glass);color:var(--fg);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.18)}
+  .h-scroll-btn.prev{right:0}.h-scroll-btn.next{left:0}
+  html[dir="ltr"] .h-scroll-btn.prev{left:0;right:auto}
+  html[dir="ltr"] .h-scroll-btn.next{right:0;left:auto}
+  .h30-days-scroll{cursor:grab}.h30-days-scroll.is-dragging{cursor:grabbing}
+  .chart24-svg{height:132px}
+  .conf-foot{grid-column:1/-1;padding:2px 0 0}
+
+  .scrub-bottom{max-width:440px;padding:16px 20px}
+  .scrub-step-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:999px;border:1px solid var(--card-border);background:var(--tile-bg);color:var(--fg);font-size:17px;line-height:1;cursor:pointer;flex-shrink:0}
+
+  .geo-grid{padding-top:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  #tab-activities,#tab-astro{padding-top:0}
+  #activities-list{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #tab-astro.active{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:16px;align-items:start}
+  .astro-col-a,.astro-col-b{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+  .modal-bg{align-items:center}
+  #city-sheet .sheet-box{max-width:520px}
+  .city-grid{grid-template-columns:repeat(4,1fr)}
+  #hist-modal .modal-box{max-width:620px}
+}
+
+@media (min-width:1024px){
+  .geo-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+@media (min-width:1100px){
+  .app{max-width:1150px;padding:28px 208px 40px 24px}
+  html[dir="ltr"] .app{padding:28px 24px 40px 208px}
+  .bottom-dock{top:28px;right:max(16px,calc(50% - 575px + 16px));width:170px}
+  html[dir="ltr"] .bottom-dock{right:auto;left:max(16px,calc(50% - 575px + 16px))}
+  .desk-brand{display:flex;align-items:center;gap:10px;width:100%;padding:12px 13px;border-radius:20px;background:var(--card-glass);border:1px solid var(--card-border);box-shadow:inset 0 1px 0 rgba(255,255,255,0.1),0 8px 20px rgba(0,0,0,0.14);pointer-events:auto}
+  .desk-brand-dot{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#fbbf24,#38bdf8);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .desk-brand-txt{display:flex;flex-direction:column;min-width:0}
+  .desk-brand-name{font-size:12.5px;font-weight:800;line-height:1.3;white-space:nowrap}
+  .desk-brand-sub{font-size:10px;color:var(--muted);direction:ltr;text-align:right}
+  html[dir="ltr"] .desk-brand-sub{text-align:left}
+  .nav-btn,.menu-sq-btn{justify-content:flex-start;gap:10px;padding:0 13px;font-family:inherit;font-size:13px;font-weight:600}
+  .nav-label{display:inline;white-space:nowrap}
+}
 </style>
 </head>
 <body class="theme-clear-day">
@@ -953,101 +1029,98 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 
   <section class="tab-view active" id="tab-today">
-    <div class="hero-top-meta">
-      <button class="city-pill-btn" id="open-city-picker" type="button">
-        <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
-        <span id="city-name">شیراز</span><span style="font-size:10px;opacity:0.7">▾</span>
-      </button>
-      <span class="date-badge" id="date-sub">...</span>
-    </div>
+    <div class="today-col-a">
+      <div class="hero-panel">
+        <div class="hero-top-meta">
+          <button class="city-pill-btn" id="open-city-picker" type="button">
+            <svg class="inline-ico" viewBox="0 0 24 24"><path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>
+            <span id="city-name">شیراز</span><span style="font-size:10px;opacity:0.7">▾</span>
+          </button>
+          <span class="date-badge" id="date-sub">...</span>
+        </div>
 
-    <div class="hero-stage" id="hero-stage">
-      <div class="big-temp-wrap" id="hero-scrub-trigger" title="گذر زمان">
-        <div class="big-temp" id="temp-main">--</div><span class="big-deg" aria-hidden="true"></span>
+        <div class="hero-stage" id="hero-stage">
+          <div class="big-temp-wrap" id="hero-scrub-trigger" title="گذر زمان">
+            <div class="big-temp" id="temp-main">--</div><span class="big-deg" aria-hidden="true"></span>
+          </div>
+          <div class="hero-cond-row"><span id="hero-icon-box"></span><span id="cond-line">...</span></div>
+          <div class="hero-sub-row" id="minmax-line"></div>
+          <div class="hero-actions">
+            <span class="soft-pill" id="wear-pill">...</span>
+            <button class="action-pill" id="quick-report-btn" type="button"><span id="report-btn-txt">کپی گزارش هوا</span></button>
+          </div>
+        </div>
       </div>
-      <div class="hero-cond-row"><span id="hero-icon-box"></span><span id="cond-line">...</span></div>
-      <div class="hero-sub-row" id="minmax-line"></div>
-      <div class="hero-actions">
-        <span class="soft-pill" id="wear-pill">...</span>
-        <button class="action-pill" id="quick-report-btn" type="button"><span id="report-btn-txt">کپی گزارش هوا</span></button>
-      </div>
-    </div>
 
-    <div class="m-card">
-      <div class="m-head"><span id="lbl-brief">خلاصه وضعیت و منابع رصد</span><span class="m-head-muted" id="upd-time">...</span></div>
-      <div class="brief-txt" id="brief-txt">...</div>
-      <div class="sources-row" id="sources-row"></div>
-    </div>
-
-    <div class="m-card rain-now-card" id="rain-now-card">
-      <div class="m-head"><span id="lbl-rn-title">در حال بارش</span><span class="m-head-muted" id="rn-sub">شدت بارش ۳ ساعت آینده</span></div>
-      <div class="rn-grid">
-        <div class="rn-lvls"><span id="rn-h">شدید</span><span id="rn-m">متوسط</span><span id="rn-l">سبک</span></div>
-        <div class="rn-dots-row" id="rn-dots"></div>
+      <div class="m-card brief-card">
+        <div class="m-head"><span id="lbl-brief">خلاصه وضعیت و منابع رصد</span><span class="m-head-muted" id="upd-time">...</span></div>
+        <div class="brief-txt" id="brief-txt">...</div>
+        <div class="sources-row" id="sources-row"></div>
       </div>
-      <div class="rn-times" id="rn-times"></div>
-    </div>
 
-    <div class="hourly-cards-row" id="hourly-row"></div>
+      <div class="m-card rain-now-card" id="rain-now-card">
+        <div class="m-head"><span id="lbl-rn-title">در حال بارش</span><span class="m-head-muted" id="rn-sub">شدت بارش ۳ ساعت آینده</span></div>
+        <div class="rn-grid">
+          <div class="rn-lvls"><span id="rn-h">شدید</span><span id="rn-m">متوسط</span><span id="rn-l">سبک</span></div>
+          <div class="rn-dots-row" id="rn-dots"></div>
+        </div>
+        <div class="rn-times" id="rn-times"></div>
+      </div>
 
-    <div class="m-card">
-      <div class="m-head"><span id="lbl-hourly">نمودار ۲۴ ساعت آینده</span><span class="m-head-muted" id="lbl-hourly-sub">دما و بارش</span></div>
-      <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 124"></svg>
-    </div>
+      <div class="m-card aqi-card">
+        <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted t-ltr" id="eu-aqi-lbl">EU AQI: --</span></div>
+        <div class="aqi-grid">
+          <div class="aqi-badge-box"><div class="aqi-big" id="c-aqi">--</div><div class="aqi-lbl" id="c-aqi-lbl">...</div></div>
+          <div class="poll-list" id="poll-list"></div>
+        </div>
+        <div class="aqi-strip" id="aqi-strip"></div>
+      </div>
 
-    <div class="m-card">
-      <div class="m-head"><span id="lbl-daily">پیش‌بینی ۷ روزه</span><span class="m-head-muted" id="lbl-daily-sub">لمس برای جزئیات</span></div>
-      <div class="daily-list" id="daily-list"></div>
-    </div>
-
-    <div class="m-card radar-card">
-      <div class="m-head">
-        <span id="lbl-radar">رادار زنده استان فارس</span>
-        <span class="radar-head-right">
-          <span class="radar-live-badge"><span class="radar-live-dot"></span><span id="lbl-radar-live">زنده</span></span>
-          <span class="m-head-muted" id="radar-city-lbl">شیراز</span>
-        </span>
-      </div>
-      <div class="radar-tabs" id="radar-tabs">
-        <div class="radar-tab-thumb" id="radar-tab-thumb"></div>
-        <button class="r-tab active" data-rmode="wind" data-ridx="0" id="rt-wind" type="button">باد</button>
-        <button class="r-tab" data-rmode="rain" data-ridx="1" id="rt-rain" type="button">باران</button>
-        <button class="r-tab" data-rmode="temp" data-ridx="2" id="rt-temp" type="button">دما</button>
-        <button class="r-tab" data-rmode="cloud" data-ridx="3" id="rt-cloud" type="button">ابر</button>
-      </div>
-      <div class="radar-wrap">
-        <canvas class="radar-canvas" id="radar-canvas"></canvas>
-        <button class="radar-fs-btn" id="radar-fs-btn" type="button" title="تمام‌صفحه" aria-label="Fullscreen">
-          <svg class="inline-ico" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-        </button>
-        <div class="radar-city-chip" id="radar-chip-hint">لمس شهر برای انتخاب</div>
-      </div>
-      <div class="radar-legend">
-        <span id="radar-legend-lbl">شدت باد</span>
-        <div class="radar-legend-bar" id="radar-legend-bar"></div>
-        <span class="radar-legend-minmax" id="radar-legend-range"><span>0</span><span>50+</span></span>
-      </div>
-      <div class="radar-stats3">
-        <div class="rs-pill"><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val"><svg class="rs-dir-ico" id="rs-dir-arrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg><span id="rs-dir-val">-</span></div></div>
-        <div class="rs-pill"><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
-        <div class="rs-pill"><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
+      <div class="m-card hist-trigger" id="open-30d-card">
+        <div class="m-head" style="margin-bottom:2px"><span id="lbl-30d-title">روند ۳۰ روز گذشته</span><span style="font-size:12px;color:var(--accent);font-weight:700" id="lbl-30d-cta">نمودار کامل ↗</span></div>
+        <svg class="hist-mini-svg" id="hist-mini-svg" viewBox="0 0 320 56"></svg>
+        <div class="brief-txt" style="font-size:11.5px;color:var(--muted)" id="lbl-30d-sub">لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته</div>
       </div>
     </div>
 
-    <div class="m-card">
-      <div class="m-head"><span id="lbl-aqi-card">کیفیت هوا و ریزآلاینده‌ها</span><span class="m-head-muted t-ltr" id="eu-aqi-lbl">EU AQI: --</span></div>
-      <div class="aqi-grid">
-        <div class="aqi-badge-box"><div class="aqi-big" id="c-aqi">--</div><div class="aqi-lbl" id="c-aqi-lbl">...</div></div>
-        <div class="poll-list" id="poll-list"></div>
+    <div class="today-col-b">
+      <div class="hourly-scroll-wrap">
+        <button class="h-scroll-btn prev" id="hourly-prev" type="button" aria-label="Previous hours">›</button>
+        <div class="hourly-cards-row" id="hourly-row"></div>
+        <button class="h-scroll-btn next" id="hourly-next" type="button" aria-label="Next hours">‹</button>
       </div>
-      <div class="aqi-strip" id="aqi-strip"></div>
+
+      <div class="m-card chart24-card">
+        <div class="m-head"><span id="lbl-hourly">نمودار ۲۴ ساعت آینده</span><span class="m-head-muted" id="lbl-hourly-sub">دما و بارش</span></div>
+        <svg class="chart24-svg" id="chart24-svg" viewBox="0 0 340 124"></svg>
+      </div>
+
+      <div class="m-card daily-card">
+        <div class="m-head"><span id="lbl-daily">پیش‌بینی ۷ روزه</span><span class="m-head-muted" id="lbl-daily-sub">لمس برای جزئیات</span></div>
+        <div class="daily-list" id="daily-list"></div>
+      </div>
+
+      <div class="m-card fars-cities-card" id="fars-cities-card">
+        <div class="m-head">
+          <span id="lbl-fars-cities">هوای شهرهای فارس</span>
+          <span class="m-head-muted" id="fars-cities-city-lbl">شیراز</span>
+        </div>
+        <div class="cm-tabs" id="city-metric-tabs">
+          <div class="cm-tab-thumb" id="cm-tab-thumb"></div>
+          <button class="cm-tab active" data-cmode="temp" id="cmt-temp" type="button">دما</button>
+          <button class="cm-tab" data-cmode="rain" id="cmt-rain" type="button">باران</button>
+          <button class="cm-tab" data-cmode="wind" id="cmt-wind" type="button">باد</button>
+          <button class="cm-tab" data-cmode="cloud" id="cmt-cloud" type="button">ابر</button>
+        </div>
+        <div class="fars-cities-grid" id="fars-cities-grid"></div>
+        <div class="wind-stats3">
+          <div class="rs-pill"><div class="rs-lbl" id="rs-dir-lbl">جهت باد</div><div class="rs-val"><svg class="rs-dir-ico" id="rs-dir-arrow" viewBox="0 0 24 24"><path d="M12 3l4 14-4-3-4 3 4-14z" fill="currentColor" stroke="none"/></svg><span id="rs-dir-val">-</span></div></div>
+          <div class="rs-pill"><div class="rs-lbl" id="rs-spd-lbl">سرعت باد</div><div class="rs-val t-ltr" id="rs-spd-val">-</div></div>
+          <div class="rs-pill"><div class="rs-lbl" id="rs-gst-lbl">تندباد</div><div class="rs-val t-ltr" id="rs-gst-val">-</div></div>
+        </div>
+      </div>
     </div>
 
-    <div class="m-card hist-trigger" id="open-30d-card">
-      <div class="m-head" style="margin-bottom:2px"><span id="lbl-30d-title">روند ۳۰ روز گذشته</span><span style="font-size:12px;color:var(--accent);font-weight:700" id="lbl-30d-cta">نمودار کامل ↗</span></div>
-      <svg class="hist-mini-svg" id="hist-mini-svg" viewBox="0 0 320 56"></svg>
-      <div class="brief-txt" style="font-size:11.5px;color:var(--muted)" id="lbl-30d-sub">لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته</div>
-    </div>
     <div class="conf-foot" id="lbl-conf">اطمینان پیش‌بینی · بالا</div>
   </section>
 
@@ -1075,59 +1148,63 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </section>
 
   <section class="tab-view" id="tab-astro">
-    <div class="astro-hero-card">
-      <div class="astro-hero-head">
-        <span class="astro-hero-title" id="lbl-solar-arc">مسیر خورشید و ماه</span>
-        <span class="astro-phase-pill" id="astro-phase-pill"><span class="astro-phase-dot"></span><span id="astro-phase-txt">...</span></span>
-      </div>
-      <svg class="astro-arc-svg" id="astro-arc-svg" viewBox="0 0 340 142" aria-hidden="true"></svg>
-      <div class="astro-arc-footer">
-        <span id="astro-next-lbl">...</span>
-        <div class="astro-progress-track"><div class="astro-progress-fill" id="astro-progress-fill" style="width:50%"></div></div>
-        <span class="astro-arc-pct t-ltr" id="astro-arc-pct">--%</span>
-      </div>
-    </div>
-    <div class="astro-grid">
-      <div class="astro-cell">
-        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-sr">طلوع آفتاب</span><span class="astro-ico-badge astro-ico-sr"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 2v4m-7.07 3.93l2.12 2.12M2 17h20M19.07 9.93l-2.12 2.12M7 17a5 5 0 0 1 10 0"/></svg></span></div>
-        <div class="astro-val t-ltr" id="a-sr">--:--</div>
-        <div class="astro-sub" id="a-daylen">...</div>
-      </div>
-      <div class="astro-cell">
-        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-ss">غروب آفتاب</span><span class="astro-ico-badge astro-ico-ss"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 10V2m0 8l-3-3m3 3l3-3M2 17h20M7 17a5 5 0 0 1 10 0M5 21h14"/></svg></span></div>
-        <div class="astro-val t-ltr" id="a-ss">--:--</div>
-        <div class="astro-sub" id="a-nightlen">...</div>
-      </div>
-      <div class="astro-cell">
-        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-golden">ساعت طلایی</span><span class="astro-ico-badge astro-ico-gold"><svg viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M3 12h2m14 0h2"/></svg></span></div>
-        <div class="astro-val compact t-ltr" id="a-golden">--:--</div>
-        <div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div>
-      </div>
-      <div class="astro-cell">
-        <div class="astro-cell-top"><span class="astro-lbl" id="lbl-blue">ساعت آبی</span><span class="astro-ico-badge astro-ico-blue"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg></span></div>
-        <div class="astro-val compact t-ltr" id="a-blue">--:--</div>
-        <div class="astro-sub" id="lbl-blue-sub">پس از غروب</div>
-      </div>
-    </div>
-    <div class="moon-card">
-      <div class="moon-disc-wrap">
-        <div class="moon-halo"></div>
-        <svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg>
-      </div>
-      <div class="moon-info">
-        <div class="moon-kicker" id="lbl-moon">فاز فعلی ماه</div>
-        <div class="moon-title" id="moon-phase">...</div>
-        <div class="moon-sub" id="moon-sub">...</div>
-        <div class="moon-meter">
-          <div class="moon-meter-track"><div class="moon-meter-fill" id="moon-meter-fill" style="width:0%"></div></div>
-          <span class="moon-meter-val" id="moon-meter-val">0%</span>
+    <div class="astro-col-a">
+      <div class="astro-hero-card">
+        <div class="astro-hero-head">
+          <span class="astro-hero-title" id="lbl-solar-arc">مسیر خورشید و ماه</span>
+          <span class="astro-phase-pill" id="astro-phase-pill"><span class="astro-phase-dot"></span><span id="astro-phase-txt">...</span></span>
         </div>
-        <div class="moon-meta-row" id="moon-meta-row"></div>
+        <svg class="astro-arc-svg" id="astro-arc-svg" viewBox="0 0 340 142" aria-hidden="true"></svg>
+        <div class="astro-arc-footer">
+          <span id="astro-next-lbl">...</span>
+          <div class="astro-progress-track"><div class="astro-progress-fill" id="astro-progress-fill" style="width:50%"></div></div>
+          <span class="astro-arc-pct t-ltr" id="astro-arc-pct">--%</span>
+        </div>
+      </div>
+      <div class="astro-grid">
+        <div class="astro-cell">
+          <div class="astro-cell-top"><span class="astro-lbl" id="lbl-sr">طلوع آفتاب</span><span class="astro-ico-badge astro-ico-sr"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 2v4m-7.07 3.93l2.12 2.12M2 17h20M19.07 9.93l-2.12 2.12M7 17a5 5 0 0 1 10 0"/></svg></span></div>
+          <div class="astro-val t-ltr" id="a-sr">--:--</div>
+          <div class="astro-sub" id="a-daylen">...</div>
+        </div>
+        <div class="astro-cell">
+          <div class="astro-cell-top"><span class="astro-lbl" id="lbl-ss">غروب آفتاب</span><span class="astro-ico-badge astro-ico-ss"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M12 10V2m0 8l-3-3m3 3l3-3M2 17h20M7 17a5 5 0 0 1 10 0M5 21h14"/></svg></span></div>
+          <div class="astro-val t-ltr" id="a-ss">--:--</div>
+          <div class="astro-sub" id="a-nightlen">...</div>
+        </div>
+        <div class="astro-cell">
+          <div class="astro-cell-top"><span class="astro-lbl" id="lbl-golden">ساعت طلایی</span><span class="astro-ico-badge astro-ico-gold"><svg viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M3 12h2m14 0h2"/></svg></span></div>
+          <div class="astro-val compact t-ltr" id="a-golden">--:--</div>
+          <div class="astro-sub" id="lbl-golden-sub">پیش از غروب</div>
+        </div>
+        <div class="astro-cell">
+          <div class="astro-cell-top"><span class="astro-lbl" id="lbl-blue">ساعت آبی</span><span class="astro-ico-badge astro-ico-blue"><svg viewBox="0 0 24 24" stroke="currentColor"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.8 6.8 0 0 0 9.8 9.8z"/></svg></span></div>
+          <div class="astro-val compact t-ltr" id="a-blue">--:--</div>
+          <div class="astro-sub" id="lbl-blue-sub">پس از غروب</div>
+        </div>
       </div>
     </div>
-    <div class="events-card">
-      <div class="m-head" style="margin-bottom:10px"><span id="lbl-astro-events">رویدادهای نجومی پیش‌رو</span><span class="m-head-muted" id="lbl-astro-events-sub">تقویم آسمان فارس</span></div>
-      <div class="events-list" id="astro-events"></div>
+    <div class="astro-col-b">
+      <div class="moon-card">
+        <div class="moon-disc-wrap">
+          <div class="moon-halo"></div>
+          <svg class="moon-disc" id="moon-svg" viewBox="0 0 64 64"></svg>
+        </div>
+        <div class="moon-info">
+          <div class="moon-kicker" id="lbl-moon">فاز فعلی ماه</div>
+          <div class="moon-title" id="moon-phase">...</div>
+          <div class="moon-sub" id="moon-sub">...</div>
+          <div class="moon-meter">
+            <div class="moon-meter-track"><div class="moon-meter-fill" id="moon-meter-fill" style="width:0%"></div></div>
+            <span class="moon-meter-val" id="moon-meter-val">0%</span>
+          </div>
+          <div class="moon-meta-row" id="moon-meta-row"></div>
+        </div>
+      </div>
+      <div class="events-card">
+        <div class="m-head" style="margin-bottom:10px"><span id="lbl-astro-events">رویدادهای نجومی پیش‌رو</span><span class="m-head-muted" id="lbl-astro-events-sub">تقویم آسمان فارس</span></div>
+        <div class="events-list" id="astro-events"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -1140,11 +1217,15 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
     <div class="scrub-hint" id="scrub-hint">انگشت را آرام به چپ و راست بکشید</div>
   </div>
   <div class="scrub-bottom">
-    <div class="scrub-slider-area">
-      <div class="scrub-track-wrap"><div class="scrub-track-fill" id="scrub-track-fill"></div></div>
-      <div class="scrub-thumb-dot" id="scrub-thumb-dot"></div>
-      <input class="scrub-range" id="scrub-range" type="range" min="0" max="23" step="0.05" value="0" aria-label="24-hour time scrubber"/>
-      <div class="scrub-ticks" id="scrub-ticks"></div>
+    <div class="scrub-slider-row">
+      <button class="scrub-step-btn" id="scrub-prev-btn" type="button" aria-label="Previous hour">‹</button>
+      <div class="scrub-slider-area">
+        <div class="scrub-track-wrap"><div class="scrub-track-fill" id="scrub-track-fill"></div></div>
+        <div class="scrub-thumb-dot" id="scrub-thumb-dot"></div>
+        <input class="scrub-range" id="scrub-range" type="range" min="0" max="23" step="0.05" value="0" aria-label="24-hour time scrubber"/>
+        <div class="scrub-ticks" id="scrub-ticks"></div>
+      </div>
+      <button class="scrub-step-btn" id="scrub-next-btn" type="button" aria-label="Next hour">›</button>
     </div>
     <div class="scrub-rain-pill" id="scrub-rain-pill">احتمال بارش: 0%</div>
     <button class="scrub-close-btn" id="scrub-reset-btn" type="button">بازگشت به اکنون</button>
@@ -1152,14 +1233,18 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 </div>
 
 <nav class="bottom-dock" aria-label="Navigation">
+  <div class="desk-brand" aria-hidden="true">
+    <span class="desk-brand-dot"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2"/></svg></span>
+    <span class="desk-brand-txt"><span class="desk-brand-name" id="desk-brand-name">هواشناسی فارس</span><span class="desk-brand-sub">@TatiliFars</span></span>
+  </div>
   <div class="nav-pill" id="nav-pill">
     <div class="nav-thumb" id="nav-thumb"></div>
-    <button class="nav-btn active" data-tab="today" data-idx="0" type="button"><svg viewBox="0 0 24 24"><path d="M7 15l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4M7 5l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4"/></svg></button>
-    <button class="nav-btn" data-tab="details" data-idx="1" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg></button>
-    <button class="nav-btn" data-tab="activities" data-idx="2" type="button"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2 2v4m4-7l-2.5-3.5L9 11l-3 3m10-2l3-2"/></svg></button>
-    <button class="nav-btn" data-tab="astro" data-idx="3" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3v4m2-2h-4M5 17v3m1.5-1.5h-3"/></svg></button>
+    <button class="nav-btn active" data-tab="today" data-idx="0" type="button" title="امروز" aria-label="امروز"><svg viewBox="0 0 24 24"><path d="M7 15l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4M7 5l-2 4m6-4l-2 4m6-4l-2 4m6-4l-2 4"/></svg><span class="nav-label" id="nav-lbl-today">امروز</span></button>
+    <button class="nav-btn" data-tab="details" data-idx="1" type="button" title="جزئیات" aria-label="جزئیات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg><span class="nav-label" id="nav-lbl-details">جزئیات</span></button>
+    <button class="nav-btn" data-tab="activities" data-idx="2" type="button" title="فعالیت‌ها" aria-label="فعالیت‌ها"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M7 21l3-6 2 2v4m4-7l-2.5-3.5L9 11l-3 3m10-2l3-2"/></svg><span class="nav-label" id="nav-lbl-activities">فعالیت‌ها</span></button>
+    <button class="nav-btn" data-tab="astro" data-idx="3" type="button" title="نجوم" aria-label="نجوم"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/><path d="M19 3v4m2-2h-4M5 17v3m1.5-1.5h-3"/></svg><span class="nav-label" id="nav-lbl-astro">نجوم</span></button>
   </div>
-  <button class="menu-sq-btn" id="menu-open-btn" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="menu-sq-btn" id="menu-open-btn" type="button" title="تنظیمات" aria-label="تنظیمات"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nav-label" id="nav-lbl-menu">تنظیمات</span></button>
 </nav>
 
 <div class="modal-bg top-layer" id="hour-sheet">
@@ -1180,31 +1265,6 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
       <button type="button" id="ds-close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
     </div>
     <div id="ds-body"></div>
-  </div>
-</div>
-
-<div class="modal-bg center top-layer" id="radar-modal">
-  <div class="modal-box" style="max-width:460px">
-    <div class="sheet-title">
-      <span style="display:inline-flex;align-items:center;gap:8px"><span id="rm-title">رادار تمام‌صفحه فارس</span><span class="radar-live-badge"><span class="radar-live-dot"></span><span id="rm-live-lbl">زنده</span></span></span>
-      <button type="button" id="rm-close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button>
-    </div>
-    <div class="radar-tabs radar-modal-tabs" id="radar-modal-tabs">
-      <div class="radar-tab-thumb" id="radar-modal-tab-thumb"></div>
-      <button class="r-tab active" data-rmode="wind" data-ridx="0" id="rmt-wind" type="button">باد</button>
-      <button class="r-tab" data-rmode="rain" data-ridx="1" id="rmt-rain" type="button">باران</button>
-      <button class="r-tab" data-rmode="temp" data-ridx="2" id="rmt-temp" type="button">دما</button>
-      <button class="r-tab" data-rmode="cloud" data-ridx="3" id="rmt-cloud" type="button">ابر</button>
-    </div>
-    <div class="radar-wrap">
-      <canvas class="radar-canvas" id="radar-modal-canvas" style="height:330px"></canvas>
-      <div class="radar-city-chip" id="rm-city-chip">لمس شهر برای انتخاب</div>
-    </div>
-    <div class="radar-legend radar-modal-legend">
-      <span id="rm-legend-lbl">شدت باد</span>
-      <div class="radar-legend-bar" id="rm-legend-bar"></div>
-      <span class="radar-legend-minmax" id="rm-legend-range"><span>0</span><span>50+</span></span>
-    </div>
   </div>
 </div>
 
@@ -1283,20 +1343,13 @@ const INITIAL_NOTICE = ${safeInlineJson(initialNotice || "")};
 const IS_BALE_HOST = ${safeInlineJson(Boolean(isBaleClient))};
 const INITIAL_STALE = ${safeInlineJson(Boolean(isStale))};
 
-const FARS_POLY = [
-  [31.55,52.10],[31.45,52.95],[30.85,53.65],[30.15,54.15],[29.55,54.85],[28.85,55.25],
-  [27.95,55.15],[27.25,54.55],[27.05,53.35],[27.45,52.55],[28.15,52.10],[29.05,51.65],
-  [29.75,51.20],[30.45,51.25],[31.05,51.65],[31.55,52.10]
-];
-
 const I18N = {
   fa: {
     dir:"rtl", copyReport:"کپی گزارش هوا", copied:"کپی شد", briefTitle:"خلاصه وضعیت و منابع رصد",
     rnTitle:"در حال بارش", rnSub:"شدت بارش ساعات آینده", rnH:"شدید", rnM:"متوسط", rnL:"سبک",
     hourly:"نمودار ۲۴ ساعت آینده", hourlySub:"دما و بارش (لمس برای جزئیات)", daily:"پیش‌بینی ۷ روزه", dailySub:"لمس برای جزئیات",
-    radar:"رادار زنده استان فارس", radarLive:"زنده", radarHint:"لمس شهر برای انتخاب", radarFsTitle:"رادار تمام‌صفحه فارس",
-    rtWind:"باد", rtRain:"باران", rtTemp:"دما", rtCloud:"ابر",
-    lgWind:"شدت باد", lgRain:"احتمال بارش", lgTemp:"دمای هوا", lgCloud:"پوشش ابر",
+    farsCities:"هوای شهرهای فارس",
+    cmTemp:"دما", cmRain:"باران", cmWind:"باد", cmCloud:"ابر",
     rsDir:"جهت باد", rsSpd:"سرعت باد", rsGst:"تندباد", conf:"اطمینان پیش‌بینی · بالا",
     aqiCard:"کیفیت هوا و ریزآلاینده‌ها", h30Title:"روند ۳۰ روز گذشته", h30Cta:"نمودار کامل ↗",
     h30Sub:"لمس برای مشاهده آرشیو واقعی ۳۰ روزه و بارش ماه گذشته",
@@ -1305,7 +1358,9 @@ const I18N = {
     press:"فشار هوا (تراز دریا)", cloud:"پوشش ابر", cloudSub:"آسمان فعلی", wind:"سرعت و جهت باد",
     daylight:"روشنایی روز", sunshine:"آفتاب مفید", umbQ:"چتر لازم است؟", sr:"طلوع آفتاب", ss:"غروب آفتاب",
     solarArc:"مسیر خورشید و ماه", astroEvents:"رویدادهای نجومی پیش‌رو", astroEventsSub:"تقویم آسمان فارس",
-    scrubHint:"انگشت را آرام به چپ و راست بکشید", scrubReset:"بازگشت به اکنون",
+    navToday:"امروز", navDetails:"جزئیات", navActivities:"فعالیت‌ها", navAstro:"نجوم", navMenu:"تنظیمات",
+    brandName:"هواشناسی فارس",
+    scrubHint:"انگشت را آرام به چپ و راست بکشید", scrubHintDesktop:"بکشید، با چرخ ماوس یا کلیدهای جهت‌نما حرکت کنید", scrubReset:"بازگشت به اکنون",
     golden:"ساعت طلایی", goldenSub:"پیش از غروب", blue:"ساعت آبی", blueSub:"پس از غروب", moon:"فاز فعلی ماه",
     pickCity:"انتخاب شهر (استان فارس)", settings:"تنظیمات و امکانات", themeSec:"حالت نمایش ظاهر",
     sky:"آسمان زنده", light:"روشن", dark:"تیره", cmpSec:"مقایسه سریع با شهر دوم", menu30d:"نمودار روند ۳۰ روز گذشته",
@@ -1319,9 +1374,8 @@ const I18N = {
     dir:"ltr", copyReport:"Copy report", copied:"Copied", briefTitle:"Weather Brief & Sources",
     rnTitle:"Raining now", rnSub:"Intensity next hours", rnH:"Heavy", rnM:"Mod", rnL:"Light",
     hourly:"Next 24 Hours", hourlySub:"Temp & rain (tap)", daily:"7-Day Forecast", dailySub:"Tap for details",
-    radar:"Fars Live Radar", radarLive:"LIVE", radarHint:"Tap a city to select", radarFsTitle:"Fars Fullscreen Radar",
-    rtWind:"Wind", rtRain:"Rain", rtTemp:"Temp", rtCloud:"Cloud",
-    lgWind:"Wind speed", lgRain:"Rain chance", lgTemp:"Temperature", lgCloud:"Cloud cover",
+    farsCities:"Fars Cities Weather",
+    cmTemp:"Temp", cmRain:"Rain", cmWind:"Wind", cmCloud:"Cloud",
     rsDir:"Direction", rsSpd:"Wind", rsGst:"Gusts", conf:"Forecast confidence · High",
     aqiCard:"Air Quality & Pollutants", h30Title:"Last 30 Days", h30Cta:"Full chart ↗",
     h30Sub:"Tap to open real 30-day temperature & rainfall archive",
@@ -1330,7 +1384,9 @@ const I18N = {
     press:"Pressure (MSL)", cloud:"Cloud cover", cloudSub:"Current sky", wind:"Wind & Direction",
     daylight:"Daylight", sunshine:"Sunshine", umbQ:"Need an umbrella?", sr:"Sunrise", ss:"Sunset",
     solarArc:"Sun & Moon Path", astroEvents:"Upcoming Astronomical Events", astroEventsSub:"Fars Sky Calendar",
-    scrubHint:"Drag left or right smoothly to scrub", scrubReset:"Back to Now",
+    navToday:"Today", navDetails:"Details", navActivities:"Activities", navAstro:"Astronomy", navMenu:"Settings",
+    brandName:"Fars Weather",
+    scrubHint:"Drag left or right smoothly to scrub", scrubHintDesktop:"Drag, scroll wheel, or use arrow keys", scrubReset:"Back to Now",
     golden:"Golden hour", goldenSub:"Before sunset", blue:"Blue hour", blueSub:"After sunset", moon:"Moon phase",
     pickCity:"Select City (Fars)", settings:"Settings & Tools", themeSec:"Appearance",
     sky:"Live Sky", light:"Light", dark:"Dark", cmpSec:"Quick City Compare", menu30d:"Last 30 Days Chart",
@@ -1356,13 +1412,7 @@ const FX_PRESETS = [
 ];
 const QUALITY_OPTIONS = [{key:"auto",label:"هوشمند"},{key:"high",label:"بالا"},{key:"medium",label:"متعادل"},{key:"low",label:"سبک"}];
 const TAB_ORDER = ["today", "details", "activities", "astro"];
-const RADAR_MODES = ["wind", "rain", "temp", "cloud"];
-const RADAR_META = {
-  wind:  { bg1:"#131124", bg2:"#1d1735", ring:"rgba(167,139,250,0.22)", polyFill:"rgba(109,90,175,0.24)", polyStroke:"rgba(196,181,253,0.62)", sweepRgb:"167,139,250", sweepEdge:"rgba(221,214,254,0.65)", grad:"linear-gradient(90deg,#334155,#818cf8,#c084fc,#f472b6)", lblKey:"lgWind", min:"0", max:"50+" },
-  rain:  { bg1:"#0c1726", bg2:"#102740", ring:"rgba(56,189,248,0.22)", polyFill:"rgba(14,116,144,0.20)", polyStroke:"rgba(125,211,252,0.58)", sweepRgb:"56,189,248", sweepEdge:"rgba(186,230,253,0.65)", grad:"linear-gradient(90deg,#334155,#38bdf8,#0284c7,#6366f1)", lblKey:"lgRain", min:"0%", max:"100%" },
-  temp:  { bg1:"#121622", bg2:"#1e1924", ring:"rgba(251,191,36,0.18)", polyFill:"rgba(100,116,139,0.20)", polyStroke:"rgba(253,230,138,0.52)", sweepRgb:"251,191,36", sweepEdge:"rgba(254,240,138,0.55)", grad:"linear-gradient(90deg,#60a5fa,#34d399,#fbbf24,#f97316)", lblKey:"lgTemp", min:"0°", max:"35°+" },
-  cloud: { bg1:"#12171f", bg2:"#1e2733", ring:"rgba(203,213,225,0.18)", polyFill:"rgba(148,163,184,0.18)", polyStroke:"rgba(226,232,240,0.52)", sweepRgb:"226,232,240", sweepEdge:"rgba(248,250,252,0.55)", grad:"linear-gradient(90deg,#1e293b,#64748b,#cbd5e1,#f8fafc)", lblKey:"lgCloud", min:"0%", max:"100%" }
-};
+const CITY_MODES = ["temp", "rain", "wind", "cloud"];
 
 function escHtml(v) {
   return String(v ?? "")
@@ -1407,9 +1457,9 @@ const storedMode = safeStorageGet("tf_mode", "sky");
 const storedLang = safeStorageGet("tf_lang", "fa");
 let displayMode = VALID_MODES.has(storedMode) ? storedMode : "sky";
 let lang = VALID_LANGS.has(storedLang) ? storedLang : "fa";
-let activeTab = "today", radarMode = "wind";
+let activeTab = "today", cityMetricMode = "temp";
 let lastThemeCls = "theme-clear-day", previewScene = null, adminToken = safeSessionGet("tf_adm_tok", ""), lastAdminStatus = null;
-let windJitterTimer = 0, baseWindDir = 0, baseWindSpeed = 0, trackedSession = false, historyCache = {}, activeDayIdx = 0;
+let trackedSession = false, historyCache = {}, activeDayIdx = 0;
 
 if (!appData) {
   try {
@@ -1528,17 +1578,16 @@ function setHostVerticalSwipes(enabled) {
   } catch {}
 }
 function hasAnyOpenOverlay() {
-  const ids = ["admin-modal", "privacy-modal", "hist-modal", "radar-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet", "scrub-overlay"];
+  const ids = ["admin-modal", "privacy-modal", "hist-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet", "scrub-overlay"];
   return ids.some((id) => document.getElementById(id)?.classList.contains("open"));
 }
 function closeTopmostOverlay() {
-  const order = ["admin-modal", "privacy-modal", "hist-modal", "radar-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet"];
+  const order = ["admin-modal", "privacy-modal", "hist-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet"];
   for (const id of order) {
     const el = document.getElementById(id);
     if (el && el.classList.contains("open")) {
       if (id === "privacy-modal" && typeof closePrivacy === "function") closePrivacy();
       else el.classList.remove("open");
-      if (id === "radar-modal" && typeof syncRadarAnim === "function") syncRadarAnim();
       syncBackButton();
       return true;
     }
@@ -1851,33 +1900,42 @@ const WeatherEngine = (() => {
     }
   }
 
-  function loop(ts) {
-    if (!running) return;
-    rafId = requestAnimationFrame(loop);
-    if (!lastTs) { lastTs = ts; return; }
-    const rawDt = (ts - lastTs) / 1000;
-    if (rawDt < (1 / TIER_CFG[tier].fpsCap) * 0.85) return;
-    lastTs = ts; const dt = Math.min(rawDt, 0.05); timeSec += dt;
-
-    if (qualityPref === "auto" && rawDt > 0 && rawDt < 0.25) {
-      fpsAccum += rawDt; fpsFrames += 1;
-      if (fpsAccum >= 1.8) {
-        fpsCurrent = Math.round(fpsFrames / fpsAccum); fpsAccum = 0; fpsFrames = 0;
-        if (fpsCurrent < 34 && tier > 0) { slowWindows += 1; if (slowWindows >= 2) { slowWindows = 0; tier -= 1; applyTierClasses(); resize(); initParticles(scene); } } else slowWindows = 0;
-      }
+  const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  function hasActiveParticles() {
+    return drops.length > 0 || trails.length > 0 || glassBeads.length > 0 || hailStones.length > 0 || hailImpacts.length > 0 || flakes.length > 0 || stars.length > 0 || windStreaks.length > 0 || dustGrains.length > 0 || lightningBolts.length > 0 || scene === "storm";
+  }
+  function isConverged() {
+    const solarDiff = Math.abs((((targetSolarHour - solarHour) % 24) + 36) % 24 - 12);
+    if (solarDiff > 0.02) return false;
+    for (let i = 0; i < 3; i++) {
+      if (Math.abs(curP.top[i] - targetP.top[i]) > 0.005 || Math.abs(curP.mid[i] - targetP.mid[i]) > 0.005 || Math.abs(curP.bot[i] - targetP.bot[i]) > 0.005) return false;
     }
-
+    return Math.abs(curP.cloud - targetP.cloud) < 0.005 && Math.abs(curP.fog - targetP.fog) < 0.005 && Math.abs(curP.night - targetP.night) < 0.005;
+  }
+  function shouldAnimate() {
+    if (document.hidden || prefersReducedMotion || displayMode !== "sky" || tier === 0) return false;
+    const isScrub = document.body.classList.contains("scrubbing");
+    if (hasActiveParticles() || isScrub || !isConverged()) return true;
+    return activeTab === "today" && glReady && TIER_CFG[tier].useGl;
+  }
+  function stopLoop() {
+    running = false;
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    lastTs = 0;
+  }
+  function renderFrame(dt) {
+    timeSec += dt;
     const solarDiff = (((targetSolarHour - solarHour) % 24) + 36) % 24 - 12;
-    solarHour = ((solarHour + solarDiff * Math.min(1, dt * 8)) % 24 + 24) % 24;
-    const k = Math.min(1, dt * 4.0);
+    solarHour = ((solarHour + solarDiff * (dt > 0 ? Math.min(1, dt * 8) : 1)) % 24 + 24) % 24;
+    const k = dt > 0 ? Math.min(1, dt * 4.0) : 1;
     for (let i=0;i<3;i++) { curP.top[i]=lerp(curP.top[i],targetP.top[i],k); curP.mid[i]=lerp(curP.mid[i],targetP.mid[i],k); curP.bot[i]=lerp(curP.bot[i],targetP.bot[i],k); }
     curP.cloud=lerp(curP.cloud,targetP.cloud,k); curP.fog=lerp(curP.fog,targetP.fog,k); curP.sun=lerp(curP.sun,targetP.sun,k); curP.night=lerp(curP.night,targetP.night,k); curP.dust=lerp(curP.dust,targetP.dust,k); curP.spd=lerp(curP.spd,targetP.spd,k);
 
-    if (scene === "storm") {
+    if (scene === "storm" && dt > 0) {
       nextFlashAt -= dt;
       if (nextFlashAt <= 0) { spawnLightningBolt(); nextFlashAt = rand(3.6, 7.8); }
       if (flashVal > 0) flashVal = Math.max(0, flashVal - dt * 3.0);
-    } else flashVal = 0;
+    } else if (scene !== "storm") flashVal = 0;
 
     if (glReady && TIER_CFG[tier].useGl && displayMode === "sky") {
       gl.useProgram(glProg); gl.uniform1f(glUni.t, timeSec); gl.uniform2f(glUni.res, glCanvas.width, glCanvas.height);
@@ -1916,7 +1974,7 @@ const WeatherEngine = (() => {
     for (let i=trails.length-1;i>=0;i--) { const tr = trails[i]; tr.life -= dt; if (tr.life <= 0) { trails.splice(i, 1); continue; } drawGlassDroplet(tr.x, tr.y, tr.r, tr.r*1.15, (tr.life/tr.maxLife)*0.36, isLight); }
     for (let i=0;i<glassBeads.length;i++) {
       const b = glassBeads[i];
-      if (b.big) {
+      if (b.big && dt > 0) {
         b.pauseT -= dt;
         if (b.pauseT <= 0) {
           const stepY = b.vy * dt * (0.75 + 0.45 * Math.sin(timeSec * 3 + b.wobble));
@@ -1947,7 +2005,7 @@ const WeatherEngine = (() => {
     }
 
     if (flakes.length) {
-      if (scene === "snow") snowPile = Math.min(26, snowPile + dt * 1.1);
+      if (scene === "snow" && dt > 0) snowPile = Math.min(26, snowPile + dt * 1.1);
       for (let i=0;i<flakes.length;i++) {
         const f = flakes[i]; f.y += f.vy * dt; const sx = f.x + Math.sin(timeSec + f.phase) * f.sway;
         if (f.y > H + 14) { f.y = -12; f.x = rand(0, W); }
@@ -1966,28 +2024,63 @@ const WeatherEngine = (() => {
     for (let i=0;i<windStreaks.length;i++) { const w = windStreaks[i]; w.x += w.vx * dt; if (w.x - w.len > W + 40) { w.x = -w.len - rand(20, 100); w.y = rand(H*0.1, H*0.85); } ctx.strokeStyle = isLight ? "rgba(71,85,105,"+(w.alpha*0.6).toFixed(2)+")" : "rgba(226,232,240,"+w.alpha.toFixed(2)+")"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(w.x, w.y + Math.sin(w.x*0.02+w.phase)*w.amp); ctx.lineTo(w.x - w.len, w.y + Math.sin((w.x-w.len)*0.02+w.phase)*w.amp); ctx.stroke(); }
     for (let i=0;i<dustGrains.length;i++) { const g = dustGrains[i]; g.x += g.vx * dt; g.y += g.vy * dt; if (g.x > W + 12) { g.x = -12; g.y = rand(0, H); } ctx.fillStyle = "rgba(254,240,199,"+g.alpha.toFixed(2)+")"; ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI*2); ctx.fill(); }
   }
+  function loop(ts) {
+    if (!shouldAnimate()) { stopLoop(); return; }
+    if (!running) return;
+    rafId = requestAnimationFrame(loop);
+    if (!lastTs) { lastTs = ts; return; }
+    const rawDt = (ts - lastTs) / 1000;
+    const cap = hasActiveParticles() ? TIER_CFG[tier].fpsCap : 24;
+    if (rawDt < (1 / cap) * 0.85) return;
+    lastTs = ts;
+    const dt = Math.min(rawDt, 0.05);
+    if (qualityPref === "auto" && rawDt > 0 && rawDt < 0.25) {
+      fpsAccum += rawDt; fpsFrames += 1;
+      if (fpsAccum >= 1.8) {
+        fpsCurrent = Math.round(fpsFrames / fpsAccum); fpsAccum = 0; fpsFrames = 0;
+        if (fpsCurrent < 34 && tier > 0) { slowWindows += 1; if (slowWindows >= 2) { slowWindows = 0; tier -= 1; applyTierClasses(); resize(); initParticles(scene); } } else slowWindows = 0;
+      }
+    }
+    renderFrame(dt);
+  }
+  function syncLoop() {
+    if (shouldAnimate()) {
+      if (!running) { running = true; lastTs = 0; rafId = requestAnimationFrame(loop); }
+    } else {
+      stopLoop();
+      if (!document.hidden) renderFrame(0);
+    }
+  }
 
   initWebGL(); applyTierClasses(); resize();
   let resizeTimer = 0;
-  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); initParticles(scene); }, 120); }, { passive: true });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { running = false; if (rafId) cancelAnimationFrame(rafId); } else { running = true; lastTs = 0; rafId = requestAnimationFrame(loop); } });
-  running = true; rafId = requestAnimationFrame(loop);
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); initParticles(scene); syncLoop(); }, 120); }, { passive: true });
+  document.addEventListener("visibilitychange", syncLoop);
+  syncLoop();
   return {
-    setScene: initParticles,
+    setScene(ns) { initParticles(ns); syncLoop(); },
     setSolarHour(h, snap = false) {
       const norm = Number.isFinite(h) ? (((h % 24) + 24) % 24) : getCurrentTehranHourFloat();
       targetSolarHour = norm;
       if (snap) solarHour = norm;
+      syncLoop();
     },
     setSunTimes(sr, ss) {
       srHour = parseHHMMToFloat(sr, 6.75);
       ssHour = parseHHMMToFloat(ss, 17.08);
       if (ssHour <= srHour) { srHour = 6.75; ssHour = 17.08; }
+      if (!running && !document.hidden) renderFrame(0);
     },
     getSunTimes() { return { srHour, ssHour }; },
-    setScroll(y) { scrollParallax = Math.min(220, Math.max(0, y)); },
-    setQuality(p) { qualityPref=["auto","high","medium","low"].includes(p)?p:"auto"; safeStorageSet("tf_gfx",qualityPref); tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); },
-    syncMode: applyTierClasses,
+    setScroll(y) {
+      const next = Math.min(220, Math.max(0, y));
+      if (next === scrollParallax) return;
+      scrollParallax = next;
+      if (!running && !document.hidden) renderFrame(0);
+    },
+    setQuality(p) { qualityPref=["auto","high","medium","low"].includes(p)?p:"auto"; safeStorageSet("tf_gfx",qualityPref); tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); syncLoop(); },
+    syncMode() { applyTierClasses(); syncLoop(); },
+    syncLoop,
     getInfo() { return { pref:qualityPref, tierName:TIER_CFG[tier].name, fps:fpsCurrent }; }
   };
 })();
@@ -2017,9 +2110,8 @@ function switchTab(tabName) {
   resetHeroVisual();
   navThumb.style.transform = "translate3d(" + (idx * 54) + "px,0,0)";
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tabName));
-  compactHeaderEl?.classList.toggle("show", tabName !== "today");
-  if (tabName === "today" && appData && typeof syncRadarAnim === "function") { syncRadarAnim(); renderFarsRadar(); }
-  else if (typeof syncRadarAnim === "function") syncRadarAnim();
+  compactHeaderEl?.classList.toggle("show", window.innerWidth < 900 && tabName !== "today");
+  WeatherEngine.syncLoop();
   if (tabName === "astro" && appData && typeof renderAstro === "function") {
     const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
     if (c) renderAstro(c);
@@ -2028,6 +2120,7 @@ function switchTab(tabName) {
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
 
 function handlePillScrub(clientX) {
+  if (window.innerWidth >= 900) return;
   const rect = navPill.getBoundingClientRect(), rel = Math.max(0, Math.min(rect.width - 12, clientX - rect.left - 6));
   const idx = Math.max(0, Math.min(3, Math.floor(rel / 54)));
   if (TAB_ORDER[idx] !== activeTab) switchTab(TAB_ORDER[idx]);
@@ -2037,11 +2130,11 @@ navPill.addEventListener("touchmove", (e) => { if (e.touches[0]) handlePillScrub
 let swX = 0, swY = 0, swIgnore = false;
 const swipeRoot = document.getElementById("swipe-root");
 swipeRoot.addEventListener("touchstart", (e) => {
-  swIgnore = Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .nav-pill"));
+  swIgnore = window.innerWidth >= 900 || Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .nav-pill"));
   swX = e.touches[0].clientX; swY = e.touches[0].clientY;
 }, { passive: true });
 swipeRoot.addEventListener("touchend", (e) => {
-  if (swIgnore) return;
+  if (swIgnore || window.innerWidth >= 900) return;
   const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
   if (Math.abs(dx) < 62 || Math.abs(dy) > Math.abs(dx) * 0.75) return;
   const idx = TAB_ORDER.indexOf(activeTab);
@@ -2059,6 +2152,11 @@ window.addEventListener("scroll", () => {
     scrollTick = false;
     const y = window.scrollY || 0;
     WeatherEngine.setScroll(y);
+    if (window.innerWidth >= 900) {
+      if (lastScrollRatio !== 0) { lastScrollRatio = 0; resetHeroVisual(); }
+      if (lastChShow) { lastChShow = false; compactHeaderEl?.classList.remove("show"); }
+      return;
+    }
     if (y <= 6) {
       if (lastScrollRatio !== 0) { lastScrollRatio = 0; resetHeroVisual(); }
       if (lastChShow) { lastChShow = false; compactHeaderEl?.classList.remove("show"); }
@@ -2073,6 +2171,13 @@ window.addEventListener("scroll", () => {
     const showCh = y > 145;
     if (showCh !== lastChShow) { lastChShow = showCh; compactHeaderEl?.classList.toggle("show", showCh); }
   });
+}, { passive: true });
+window.addEventListener("resize", () => {
+  if (window.innerWidth >= 900) {
+    lastScrollRatio = 0; lastChShow = false;
+    compactHeaderEl?.classList.remove("show");
+    resetHeroVisual();
+  }
 }, { passive: true });
 
 /* گذر زمان نرم و دقیق با محافظت کامل از تداخل لایه و تصحیح ساعت ۰۰:۰۰ بامداد */
@@ -2215,10 +2320,85 @@ window.addEventListener("pointermove", (e) => {
   queueScrubFloat(scrubStartFloat + (lang === "fa" ? -hoursDelta : hoursDelta));
 });
 window.addEventListener("pointerup", () => { scrubDragging = false; });
+function stepScrub(delta) {
+  if (!scrubOverlay.classList.contains("open")) return;
+  triggerHaptic("select");
+  const maxF = scrubRange ? Math.max(0, Number(scrubRange.max) || 23) : 23;
+  const next = Math.max(0, Math.min(maxF, scrubFloat + delta));
+  scrubFloat = next;
+  if (scrubRange) scrubRange.value = String(next);
+  queueScrubFloat(next);
+}
+document.getElementById("scrub-prev-btn")?.addEventListener("click", () => stepScrub(-1));
+document.getElementById("scrub-next-btn")?.addEventListener("click", () => stepScrub(1));
+scrubOverlay.addEventListener("wheel", (e) => {
+  if (!scrubOverlay.classList.contains("open")) return;
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  if (Math.abs(d) < 4) return;
+  e.preventDefault();
+  const maxF = scrubRange ? Math.max(0, Number(scrubRange.max) || 23) : 23;
+  const next = Math.max(0, Math.min(maxF, scrubFloat + (d > 0 ? 0.5 : -0.5)));
+  scrubFloat = next;
+  if (scrubRange) scrubRange.value = String(next);
+  queueScrubFloat(next);
+}, { passive: false });
 window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeTopmostOverlay();
+  if (e.key === "Escape") { closeTopmostOverlay(); return; }
+  if (scrubOverlay.classList.contains("open")) {
+    if (e.key === "ArrowRight") { e.preventDefault(); stepScrub(e.shiftKey ? 3 : 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepScrub(e.shiftKey ? -3 : -1); }
+  }
 });
-const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet"), daySheet = document.getElementById("day-sheet"), radarModal = document.getElementById("radar-modal");
+
+let activeHDrag = null;
+window.addEventListener("pointermove", (e) => {
+  if (!activeHDrag) return;
+  const dx = e.clientX - activeHDrag.startX;
+  if (!activeHDrag.moved && Math.abs(dx) > 6) { activeHDrag.moved = true; activeHDrag.el.classList.add("is-dragging"); }
+  if (activeHDrag.moved) activeHDrag.el.scrollLeft = activeHDrag.startLeft - dx;
+});
+function endHDrag() {
+  if (!activeHDrag) return;
+  const st = activeHDrag; activeHDrag = null;
+  if (st.moved) {
+    st.el.classList.remove("is-dragging");
+    st.el.dataset.suppressClick = "1";
+    setTimeout(() => { delete st.el.dataset.suppressClick; }, 60);
+  }
+}
+window.addEventListener("pointerup", endHDrag);
+window.addEventListener("pointercancel", endHDrag);
+
+function bindHorizontalDragWheel(el) {
+  if (!el || el.dataset.hwBound === "1") return;
+  el.dataset.hwBound = "1";
+  el.addEventListener("wheel", (e) => {
+    if (window.innerWidth < 900 || el.scrollWidth <= el.clientWidth + 2) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  el.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "touch" || e.button !== 0 || window.innerWidth < 900) return;
+    activeHDrag = { el, moved: false, startX: e.clientX, startLeft: el.scrollLeft };
+  });
+  el.addEventListener("click", (e) => {
+    if (el.dataset.suppressClick === "1") { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+}
+const hourlyRowEl = document.getElementById("hourly-row");
+bindHorizontalDragWheel(hourlyRowEl);
+function scrollHourlyRow(dirStep) {
+  if (!hourlyRowEl) return;
+  const isRtl = document.documentElement.dir === "rtl";
+  const delta = (isRtl ? -dirStep : dirStep) * 240;
+  try { hourlyRowEl.scrollBy({ left: delta, behavior: "smooth" }); } catch { hourlyRowEl.scrollLeft += delta; }
+}
+document.getElementById("hourly-prev")?.addEventListener("click", () => scrollHourlyRow(-1));
+document.getElementById("hourly-next")?.addEventListener("click", () => scrollHourlyRow(1));
+
+const citySheet = document.getElementById("city-sheet"), menuSheet = document.getElementById("menu-sheet"), hourSheet = document.getElementById("hour-sheet"), daySheet = document.getElementById("day-sheet");
 function setModalOpen(el, open) {
   if (!el) return;
   el.classList.toggle("open", open);
@@ -2234,14 +2414,6 @@ document.getElementById("hs-close").addEventListener("click", () => setModalOpen
 hourSheet.addEventListener("click", (e) => { if (e.target === hourSheet) setModalOpen(hourSheet, false); });
 document.getElementById("ds-close").addEventListener("click", () => setModalOpen(daySheet, false));
 daySheet.addEventListener("click", (e) => { if (e.target === daySheet) setModalOpen(daySheet, false); });
-document.getElementById("rm-close").addEventListener("click", () => { setModalOpen(radarModal, false); if (typeof syncRadarAnim === "function") syncRadarAnim(); });
-radarModal.addEventListener("click", (e) => { if (e.target === radarModal) { setModalOpen(radarModal, false); if (typeof syncRadarAnim === "function") syncRadarAnim(); } });
-document.getElementById("radar-fs-btn").addEventListener("click", () => {
-  triggerHaptic("light");
-  setModalOpen(radarModal, true);
-  if (typeof syncRadarTabsUI === "function") syncRadarTabsUI();
-  setTimeout(() => { renderFarsRadar(document.getElementById("radar-modal-canvas")); if (typeof syncRadarAnim === "function") syncRadarAnim(); }, 50);
-});
 
 function applyLanguageUI() {
   document.documentElement.lang = lang; document.documentElement.dir = T("dir");
@@ -2249,25 +2421,31 @@ function applyLanguageUI() {
   const map = {
     "report-btn-txt":"copyReport","lbl-brief":"briefTitle","lbl-rn-title":"rnTitle","rn-sub":"rnSub","rn-h":"rnH","rn-m":"rnM","rn-l":"rnL",
     "lbl-hourly":"hourly","lbl-hourly-sub":"hourlySub","lbl-daily":"daily","lbl-daily-sub":"dailySub",
-    "lbl-radar":"radar","lbl-radar-live":"radarLive","rm-live-lbl":"radarLive","radar-chip-hint":"radarHint","rm-city-chip":"radarHint","rm-title":"radarFsTitle",
-    "rt-wind":"rtWind","rt-rain":"rtRain","rt-temp":"rtTemp","rt-cloud":"rtCloud",
-    "rmt-wind":"rtWind","rmt-rain":"rtRain","rmt-temp":"rtTemp","rmt-cloud":"rtCloud",
+    "lbl-fars-cities":"farsCities","cmt-temp":"cmTemp","cmt-rain":"cmRain","cmt-wind":"cmWind","cmt-cloud":"cmCloud",
     "rs-dir-lbl":"rsDir","rs-spd-lbl":"rsSpd","rs-gst-lbl":"rsGst","lbl-conf":"conf","lbl-aqi-card":"aqiCard",
     "lbl-30d-title":"h30Title","lbl-30d-cta":"h30Cta","lbl-30d-sub":"h30Sub",
     "lbl-hum":"hum","lbl-usual":"usual","lbl-storm":"storm","lbl-aqi":"aqi","lbl-pop":"pop","lbl-pop-sub":"popSub",
     "lbl-precip":"precip","lbl-precip-sub":"precipSub","lbl-press":"press","lbl-cloud":"cloud","lbl-cloud-sub":"cloudSub",
     "lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss",
     "lbl-solar-arc":"solarArc","lbl-astro-events":"astroEvents","lbl-astro-events-sub":"astroEventsSub",
-    "scrub-hint":"scrubHint","scrub-reset-btn":"scrubReset",
+    "nav-lbl-today":"navToday","nav-lbl-details":"navDetails","nav-lbl-activities":"navActivities","nav-lbl-astro":"navAstro","nav-lbl-menu":"navMenu",
+    "desk-brand-name":"brandName",
+    "scrub-reset-btn":"scrubReset",
     "lbl-golden":"golden","lbl-golden-sub":"goldenSub","lbl-blue":"blue","lbl-blue-sub":"blueSub","lbl-moon":"moon",
     "lbl-pick-city":"pickCity","lbl-settings":"settings","lbl-theme-sec":"themeSec","m-btn-sky":"sky","m-btn-light":"light","m-btn-dark":"dark",
     "lbl-cmp-sec":"cmpSec","lbl-menu-30d":"menu30d","lbl-menu-ch":"menuCh","lbl-menu-priv":"menuPriv","stale-txt":"stale",
     "priv-title":"privTitle","priv-intro":"privIntro","privacy-close":"privClose"
   };
   Object.entries(map).forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.textContent = T(k); });
+  const isFinePtr = Boolean(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  const sh = document.getElementById("scrub-hint"); if (sh) sh.textContent = T(isFinePtr ? "scrubHintDesktop" : "scrubHint");
+  const navTips = { today:"navToday", details:"navDetails", activities:"navActivities", astro:"navAstro" };
+  document.querySelectorAll(".nav-btn").forEach((b) => { const k = navTips[b.dataset.tab]; if (k) { b.title = T(k); b.setAttribute("aria-label", T(k)); } });
+  const mBtn = document.getElementById("menu-open-btn"); if (mBtn) { mBtn.title = T("navMenu"); mBtn.setAttribute("aria-label", T("navMenu")); }
+  const hPrev = document.getElementById("hourly-prev"), hNext = document.getElementById("hourly-next");
+  if (hPrev && hNext) { const rtl = lang !== "en"; hPrev.textContent = rtl ? "›" : "‹"; hNext.textContent = rtl ? "‹" : "›"; }
   const pl = document.getElementById("priv-list"); pl.textContent = "";
   T("privItems").forEach((line) => { const li = document.createElement("li"); li.textContent = line; pl.appendChild(li); });
-  if (typeof syncRadarLegend === "function") syncRadarLegend();
   if (typeof lastScrubSig !== "undefined") lastScrubSig = "";
 }
 document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
@@ -2342,19 +2520,12 @@ function aqiMeta(aqi) {
   if (aqi<=200) return { label:en?"Unhealthy":"ناسالم", color:"#ef4444" };
   return { label:en?"Very Unhealthy":"بسیار ناسالم", color:"#a855f7" };
 }
-function startWindCompass(deg, speed) {
-  baseWindDir = deg || 0; baseWindSpeed = speed || 0;
+function startWindCompass(deg) {
+  const angle = Number.isFinite(deg) ? deg : 0;
   const arrow = document.getElementById("m-warrow");
   const rArrow = document.getElementById("rs-dir-arrow");
-  if (arrow) arrow.style.transform = "rotate(" + baseWindDir + "deg)";
-  if (rArrow) rArrow.style.transform = "rotate(" + baseWindDir + "deg)";
-  clearInterval(windJitterTimer);
-  windJitterTimer = setInterval(() => {
-    if (document.hidden) return;
-    const j = baseWindDir + (Math.random()-0.5)*2*Math.min(9,Math.max(1.5,baseWindSpeed*0.25));
-    if (arrow) arrow.style.transform = "rotate(" + j.toFixed(1) + "deg)";
-    if (rArrow) rArrow.style.transform = "rotate(" + j.toFixed(1) + "deg)";
-  }, 1800);
+  if (arrow) arrow.style.transform = "rotate(" + angle + "deg)";
+  if (rArrow) rArrow.style.transform = "rotate(" + angle + "deg)";
 }
 function addMinutesToHHMM(hhmm, deltaMin) {
   const p = String(hhmm || "17:00").split(":").map(Number); if (p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return "--:--";
@@ -2436,309 +2607,50 @@ function render24hChart(hours) {
   };
 }
 
-const reducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-let radarSweepAngle = 0, radarRafId = 0, radarLastTs = 0, radarInViewport = true;
-
-function syncRadarTabsUI() {
-  const idx = Math.max(0, RADAR_MODES.indexOf(radarMode));
-  const thumb = document.getElementById("radar-tab-thumb");
-  const mThumb = document.getElementById("radar-modal-tab-thumb");
+function syncCityModeTabs() {
+  const idx = Math.max(0, CITY_MODES.indexOf(cityMetricMode));
+  const thumb = document.getElementById("cm-tab-thumb");
   if (thumb) thumb.style.transform = "translate3d(" + (idx * 100) + "%,0,0)";
-  if (mThumb) mThumb.style.transform = "translate3d(" + (idx * 100) + "%,0,0)";
-  document.querySelectorAll(".r-tab").forEach((x) => x.classList.toggle("active", x.dataset.rmode === radarMode));
-  syncRadarLegend();
+  document.querySelectorAll(".cm-tab").forEach((b) => b.classList.toggle("active", b.dataset.cmode === cityMetricMode));
 }
 
-function syncRadarLegend() {
-  const meta = RADAR_META[radarMode] || RADAR_META.wind;
-  [["radar-legend-lbl","radar-legend-bar","radar-legend-range"], ["rm-legend-lbl","rm-legend-bar","rm-legend-range"]].forEach(([lId, bId, rId]) => {
-    const lEl = document.getElementById(lId), bEl = document.getElementById(bId), rEl = document.getElementById(rId);
-    if (lEl) lEl.textContent = T(meta.lblKey);
-    if (bEl) bEl.style.background = meta.grad;
-    if (rEl) {
-      rEl.textContent = "";
-      const s1 = document.createElement("span"); s1.textContent = meta.min;
-      const s2 = document.createElement("span"); s2.textContent = meta.max;
-      rEl.append(s1, s2);
-    }
-  });
-}
-
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
-
-function renderFarsRadar(targetCanvas, sweepAngleOverride) {
-  if (!appData) return;
-  const cv = targetCanvas || document.getElementById("radar-canvas");
-  if (!cv) return;
-  const rctx = cv.getContext("2d");
-  if (!rctx) return;
-  const isModal = cv.id === "radar-modal-canvas";
-  const W = cv.clientWidth || (isModal ? 380 : 320);
-  const H = cv.clientHeight || (isModal ? 330 : 218);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const targetW = Math.round(W * dpr), targetH = Math.round(H * dpr);
-  if (cv.width !== targetW || cv.height !== targetH) { cv.width = targetW; cv.height = targetH; }
-  rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  rctx.clearRect(0, 0, W, H);
-
-  const meta = RADAR_META[radarMode] || RADAR_META.wind;
-  const sweepA = typeof sweepAngleOverride === "number" ? sweepAngleOverride : radarSweepAngle;
-  const minLat = 26.85, maxLat = 31.75, minLon = 50.95, maxLon = 55.45;
-  const padX = isModal ? 26 : 22, padY = isModal ? 24 : 20;
-  const px = (lon) => padX + ((lon - minLon) / (maxLon - minLon)) * (W - padX * 2);
-  const py = (lat) => H - padY - ((lat - minLat) / (maxLat - minLat)) * (H - padY * 2);
-
-  // Atmospheric gradient backdrop
-  const bgGrad = rctx.createRadialGradient(W * 0.5, H * 0.45, 10, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-  bgGrad.addColorStop(0, meta.bg2);
-  bgGrad.addColorStop(1, meta.bg1);
-  rctx.fillStyle = bgGrad;
-  rctx.fillRect(0, 0, W, H);
-
-  // Subtle lat/lon grid
-  rctx.strokeStyle = "rgba(255,255,255,0.05)";
-  rctx.lineWidth = 1;
-  for (let i = 1; i < 5; i++) {
-    rctx.beginPath(); rctx.moveTo(0, (H / 5) * i); rctx.lineTo(W, (H / 5) * i); rctx.stroke();
-    rctx.beginPath(); rctx.moveTo((W / 5) * i, 0); rctx.lineTo((W / 5) * i, H); rctx.stroke();
-  }
-
-  const selCity = appData.cities.find((c) => c.id === selectedCityId) || appData.cities[0];
-  const scx = px(selCity.lon), scy = py(selCity.lat);
-
-  // Concentric range rings centered on selected city
-  rctx.save();
-  rctx.setLineDash([3, 4]);
-  rctx.strokeStyle = meta.ring;
-  rctx.lineWidth = 1;
-  [0.16, 0.32, 0.48].forEach((frac) => {
-    rctx.beginPath();
-    rctx.arc(scx, scy, Math.min(W, H) * frac, 0, Math.PI * 2);
-    rctx.stroke();
-  });
-  rctx.restore();
-
-  // Animated radar sweep sector
-  if (!reducedMotion) {
-    const sweepR = Math.hypot(W, H) * 0.75;
-    rctx.save();
-    rctx.translate(scx, scy);
-    const cone = 0.55;
-    const steps = 10;
-    for (let s = 0; s < steps; s++) {
-      const a0 = sweepA - (cone * (s + 1)) / steps;
-      const a1 = sweepA - (cone * s) / steps;
-      const alpha = (1 - s / steps) * 0.22;
-      rctx.fillStyle = "rgba(" + meta.sweepRgb + "," + alpha.toFixed(3) + ")";
-      rctx.beginPath();
-      rctx.moveTo(0, 0);
-      rctx.arc(0, 0, sweepR, a0, a1);
-      rctx.closePath();
-      rctx.fill();
-    }
-    rctx.strokeStyle = meta.sweepEdge;
-    rctx.lineWidth = 1.25;
-    rctx.beginPath();
-    rctx.moveTo(0, 0);
-    rctx.lineTo(Math.cos(sweepA) * sweepR, Math.sin(sweepA) * sweepR);
-    rctx.stroke();
-    rctx.restore();
-  }
-
-  // Fars province boundary with soft glow
-  rctx.save();
-  rctx.beginPath();
-  FARS_POLY.forEach(([lat, lon], idx) => { const x = px(lon), y = py(lat); if (idx === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y); });
-  rctx.closePath();
-  rctx.fillStyle = meta.polyFill;
-  rctx.fill();
-  rctx.shadowColor = meta.polyStroke;
-  rctx.shadowBlur = 10;
-  rctx.strokeStyle = meta.polyStroke;
-  rctx.lineWidth = 1.6;
-  rctx.stroke();
-  rctx.restore();
-
-  // Atmospheric radial fields & wind vectors
-  const pts = [];
+function renderFarsCitiesCard() {
+  const grid = document.getElementById("fars-cities-grid");
+  if (!grid || !appData || !Array.isArray(appData.cities)) return;
+  const frag = document.createDocumentFragment();
   appData.cities.forEach((c) => {
-    const x = px(c.lon), y = py(c.lat);
-    pts.push({ c, x, y });
-    let col = "rgba(129,140,248,0.42)", r = isModal ? 32 : 24;
-    if (radarMode === "rain") {
-      col = c.pop >= 60 ? "rgba(56,189,248,0.72)" : c.pop >= 25 ? "rgba(96,165,250,0.42)" : "rgba(148,163,184,0.12)";
-      r = (isModal ? 20 : 14) + (c.pop / 100) * (isModal ? 42 : 30);
-    } else if (radarMode === "temp") {
-      col = c.temp >= 28 ? "rgba(249,115,22,0.58)" : c.temp >= 18 ? "rgba(251,191,36,0.46)" : c.temp <= 8 ? "rgba(96,165,250,0.62)" : "rgba(52,211,153,0.48)";
-      r = isModal ? 38 : 28;
-    } else if (radarMode === "cloud") {
-      col = "rgba(226,232,240," + (0.12 + (c.cloud / 100) * 0.56).toFixed(2) + ")";
-      r = (isModal ? 22 : 17) + (c.cloud / 100) * (isModal ? 34 : 25);
-    } else {
-      col = c.wind >= 28 ? "rgba(244,114,182,0.48)" : "rgba(167,139,250,0.44)";
-      r = (isModal ? 22 : 18) + Math.min(isModal ? 36 : 26, c.wind * 1.05);
-    }
-
-    const g = rctx.createRadialGradient(x, y, 2, x, y, r);
-    g.addColorStop(0, col);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    rctx.fillStyle = g;
-    rctx.beginPath(); rctx.arc(x, y, r, 0, Math.PI * 2); rctx.fill();
-
-    if (radarMode === "wind") {
-      const rad = ((c.wdir || 0) - 90) * Math.PI / 180;
-      const len = (isModal ? 13 : 10) + Math.min(isModal ? 15 : 11, (c.wind || 0) * 0.38);
-      const ex = x + Math.cos(rad) * len, ey = y + Math.sin(rad) * len;
-      rctx.strokeStyle = "rgba(248,250,252,0.62)";
-      rctx.lineWidth = 1.3;
-      rctx.lineCap = "round";
-      rctx.beginPath(); rctx.moveTo(x, y); rctx.lineTo(ex, ey); rctx.stroke();
-      // Tiny arrowhead
-      rctx.beginPath();
-      rctx.moveTo(ex, ey);
-      rctx.lineTo(ex - Math.cos(rad - 0.55) * 4.5, ey - Math.sin(rad - 0.55) * 4.5);
-      rctx.moveTo(ex, ey);
-      rctx.lineTo(ex - Math.cos(rad + 0.55) * 4.5, ey - Math.sin(rad + 0.55) * 4.5);
-      rctx.stroke();
-    }
+    const lbl = lang === "en" ? c.en : c.name;
+    const cInfo = decodeWeather(c.code, c.day, c.aqi, c.wind);
+    let valText = fmtTempText(c.temp);
+    if (cityMetricMode === "rain") valText = safeNum(c.pop, 0) + "%";
+    else if (cityMetricMode === "wind") valText = safeNum(c.wind, 0) + " " + T("kmh");
+    else if (cityMetricMode === "cloud") valText = safeNum(c.cloud, 0) + "%";
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "fars-city-tile" + (c.id === selectedCityId ? " active" : "");
+    tile.dataset.id = c.id;
+    tile.title = lbl + " • " + cInfo.label;
+    tile.innerHTML = '<span class="fars-city-name">' + escHtml(lbl) + '</span>' + getWeatherSvg(cInfo.iconType, "fars-city-ico") + '<span class="fars-city-val t-ltr">' + escHtml(valText) + '</span>';
+    tile.onclick = () => {
+      if (c.id === selectedCityId) return;
+      triggerHaptic("select");
+      renderCity(c.id);
+      if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    frag.appendChild(tile);
   });
-
-  cv._radarPts = pts;
-
-  // Draw pulsing halo on selected city
-  const pulse = reducedMotion ? 0.5 : (0.5 + 0.5 * Math.sin(sweepA * 2.2));
-  rctx.strokeStyle = "rgba(251,191,36," + (0.25 + pulse * 0.45).toFixed(2) + ")";
-  rctx.lineWidth = 1.4;
-  rctx.beginPath();
-  rctx.arc(scx, scy, 7 + pulse * 6, 0, Math.PI * 2);
-  rctx.stroke();
-
-  // Draw city markers
-  pts.forEach(({ c, x, y }) => {
-    const isSel = c.id === selectedCityId;
-    rctx.fillStyle = isSel ? "#fbbf24" : "rgba(248,250,252,0.92)";
-    rctx.beginPath(); rctx.arc(x, y, isSel ? 4.4 : 2.6, 0, Math.PI * 2); rctx.fill();
-    if (isSel) {
-      rctx.strokeStyle = "rgba(15,23,42,0.75)";
-      rctx.lineWidth = 1.2;
-      rctx.stroke();
-    }
-  });
-
-  // Collision-aware pill-backed labels (selected city always prioritized first)
-  const keyIds = ["shiraz","abadeh","kazerun","jahrom","fasa","darab","lar","sepidan","lamerd"];
-  const ordered = pts.slice().sort((a, b) => {
-    const pa = a.c.id === selectedCityId ? 0 : keyIds.includes(a.c.id) ? 1 : 2;
-    const pb = b.c.id === selectedCityId ? 0 : keyIds.includes(b.c.id) ? 1 : 2;
-    return pa - pb;
-  });
-  const boxes = [];
-  rctx.textAlign = "center";
-  rctx.textBaseline = "middle";
-  ordered.forEach(({ c, x, y }) => {
-    const isSel = c.id === selectedCityId;
-    if (!isSel && !keyIds.includes(c.id) && !isModal) return;
-    const val = radarMode === "rain" ? c.pop + "%" : radarMode === "temp" ? fmtTempText(c.temp) : radarMode === "cloud" ? c.cloud + "%" : String(c.wind);
-    const lbl = (lang === "en" ? c.en : c.name) + " " + val;
-    rctx.font = (isSel ? "700 10.5px" : "600 9.5px") + " Vazirmatn, sans-serif";
-    const tw = rctx.measureText(lbl).width;
-    const bw = tw + 10, bh = isSel ? 17 : 15;
-    let bx = x - bw / 2, by = y - bh - 7;
-    if (by < 4) by = y + 8;
-    bx = Math.max(4, Math.min(W - bw - 4, bx));
-    by = Math.max(4, Math.min(H - bh - 4, by));
-    const overlaps = !isSel && boxes.some((b) => bx < b.x + b.w + 2 && bx + bw + 2 > b.x && by < b.y + b.h + 1 && by + bh + 1 > b.y);
-    if (overlaps) return;
-    boxes.push({ x: bx, y: by, w: bw, h: bh });
-    drawRoundedRect(rctx, bx, by, bw, bh, 8);
-    rctx.fillStyle = isSel ? "rgba(251,191,36,0.22)" : "rgba(10,14,26,0.58)";
-    rctx.fill();
-    rctx.strokeStyle = isSel ? "rgba(251,191,36,0.68)" : "rgba(255,255,255,0.14)";
-    rctx.lineWidth = isSel ? 1.1 : 0.8;
-    rctx.stroke();
-    rctx.fillStyle = isSel ? "#fef08a" : "rgba(248,250,252,0.92)";
-    rctx.fillText(lbl, bx + bw / 2, by + bh / 2 + 0.5);
-  });
+  grid.textContent = "";
+  grid.appendChild(frag);
 }
 
-function radarAnimTick(ts) {
-  const modalOpen = radarModal && radarModal.classList.contains("open");
-  const visible = !document.hidden && !reducedMotion && ((activeTab === "today" && radarInViewport) || modalOpen);
-  if (!visible || !appData) { radarRafId = 0; radarLastTs = 0; return; }
-  radarRafId = requestAnimationFrame(radarAnimTick);
-  if (!radarLastTs) { radarLastTs = ts; return; }
-  const dt = (ts - radarLastTs) / 1000;
-  if (dt < 0.036) return;
-  radarLastTs = ts;
-  radarSweepAngle = (radarSweepAngle + dt * 0.72) % (Math.PI * 2);
-  if (modalOpen) renderFarsRadar(document.getElementById("radar-modal-canvas"), radarSweepAngle);
-  else if (activeTab === "today" && radarInViewport) renderFarsRadar(document.getElementById("radar-canvas"), radarSweepAngle);
-}
-
-function syncRadarAnim() {
-  const modalOpen = radarModal && radarModal.classList.contains("open");
-  const shouldRun = !document.hidden && !reducedMotion && appData && ((activeTab === "today" && radarInViewport) || modalOpen);
-  if (shouldRun && !radarRafId) { radarLastTs = 0; radarRafId = requestAnimationFrame(radarAnimTick); }
-  else if (!shouldRun && radarRafId) { cancelAnimationFrame(radarRafId); radarRafId = 0; }
-}
-
-if (typeof IntersectionObserver !== "undefined") {
-  const radarCardEl = document.getElementById("radar-canvas");
-  if (radarCardEl) {
-    try {
-      const obs = new IntersectionObserver((entries) => {
-        radarInViewport = entries.some((e) => e.isIntersecting);
-        syncRadarAnim();
-      }, { threshold: 0.05 });
-      obs.observe(radarCardEl);
-    } catch {}
-  }
-}
-
-function bindRadarCanvasClick(canvasId) {
-  const cv = document.getElementById(canvasId);
-  if (!cv) return;
-  cv.addEventListener("click", (e) => {
-    const pts = cv._radarPts;
-    if (!pts || !pts.length) return;
-    const rect = cv.getBoundingClientRect();
-    const x = e.clientX - rect.left, y = e.clientY - rect.top;
-    let best = null, bestD = 26;
-    pts.forEach((p) => { const d = Math.hypot(p.x - x, p.y - y); if (d < bestD) { bestD = d; best = p.c; } });
-    if (best && best.id !== selectedCityId) { triggerHaptic("select"); renderCity(best.id); }
-  });
-}
-bindRadarCanvasClick("radar-canvas");
-bindRadarCanvasClick("radar-modal-canvas");
-
-document.querySelectorAll(".r-tab").forEach((b) => b.addEventListener("click", () => {
-  if (!RADAR_MODES.includes(b.dataset.rmode)) return;
-  radarMode = b.dataset.rmode;
+document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", () => {
+  if (!CITY_MODES.includes(b.dataset.cmode)) return;
+  cityMetricMode = b.dataset.cmode;
   triggerHaptic("select");
-  syncRadarTabsUI();
-  renderFarsRadar();
-  if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
+  syncCityModeTabs();
+  renderFarsCitiesCard();
 }));
-document.addEventListener("visibilitychange", syncRadarAnim);
-let radarResizeTimer = 0;
-window.addEventListener("resize", () => {
-  clearTimeout(radarResizeTimer);
-  radarResizeTimer = setTimeout(() => {
-    if (!appData) return;
-    if (activeTab === "today") renderFarsRadar();
-    if (radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
-  }, 140);
-}, { passive: true });
-syncRadarTabsUI();
+syncCityModeTabs();
 
 function renderMini30dChart(c) {
   const svg = document.getElementById("hist-mini-svg"), pts = [];
@@ -2796,6 +2708,7 @@ function renderHistoryModal(hData, selectedIdx) {
   const chipFrag = document.createDocumentFragment();
   days.forEach((d, i) => { const b = document.createElement("button"); b.type="button"; b.className="h30-chip"+(i===idx?" active":""); b.textContent=String(en?d.labelEn:d.labelFa); b.onclick=()=>renderHistoryModal(hData,i); chipFrag.appendChild(b); });
   cwEl.appendChild(chipFrag);
+  bindHorizontalDragWheel(cwEl);
   if (prevScroll !== null) cwEl.scrollLeft = prevScroll; else cwEl.scrollLeft = cwEl.scrollWidth;
 }
 
@@ -3022,7 +2935,7 @@ function renderCity(cityId) {
   selectedCityId = cityId; safeStorageSet("tf_city", cityId);
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === cityId) || appData.cities[0], en = lang === "en";
-  document.querySelectorAll(".city-opt[data-id]").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
+  document.querySelectorAll(".city-opt[data-id], .desk-city-tile[data-id]").forEach((el) => el.classList.toggle("active", el.dataset.id === c.id));
   const info = decodeWeather(c.code, c.day, c.aqi, c.wind), activeScene = previewScene || info.scene;
   lastThemeCls = "theme-" + activeScene;
   const isSnowy = activeScene === "snow" || activeScene === "sleet";
@@ -3101,14 +3014,12 @@ function renderCity(cityId) {
   dList.textContent = "";
   dList.appendChild(dFrag);
 
-  document.getElementById("radar-city-lbl").textContent = cityTitle;
+  document.getElementById("fars-cities-city-lbl").textContent = cityTitle;
   document.getElementById("rs-dir-val").textContent = windDirLabel(safeNum(c.wdir, 0));
   document.getElementById("rs-spd-val").textContent = safeNum(c.wind, 0) + " " + T("kmh");
   document.getElementById("rs-gst-val").textContent = safeNum(c.gust, 0) + " " + T("kmh");
-  syncRadarTabsUI();
-  renderFarsRadar();
-  if (radarModal && radarModal.classList.contains("open")) renderFarsRadar(document.getElementById("radar-modal-canvas"));
-  syncRadarAnim();
+  syncCityModeTabs();
+  renderFarsCitiesCard();
   if (wasScrubbing) showScrubFloat(scrubFloat, true);
 
   const aqiVal = safeNum(c.aqi, 45);
@@ -3131,7 +3042,7 @@ function renderCity(cityId) {
   document.getElementById("d-storm-sub").textContent = stormVal >= 50 ? (en?"High risk":"ریسک بالا") : stormVal >= 25 ? (en?"Moderate":"متوسط") : (en?"Low":"کم / پایدار");
   document.getElementById("d-press").textContent = String(pressVal); document.getElementById("press-bar").style.width = Math.max(10, Math.min(100, Math.round(((pressVal - 980) / 60) * 100))) + "%";
   document.getElementById("d-cloud").textContent = cloudVal + "%"; document.getElementById("cloud-bar").style.width = Math.max(0, Math.min(100, cloudVal)) + "%";
-  document.getElementById("d-wind").textContent = String(safeNum(c.wind, 0)); startWindCompass(safeNum(c.wdir, 0), safeNum(c.wind, 0)); document.getElementById("d-wdir").textContent = T("kmh") + " | " + windDirLabel(safeNum(c.wdir, 0));
+  document.getElementById("d-wind").textContent = String(safeNum(c.wind, 0)); startWindCompass(safeNum(c.wdir, 0)); document.getElementById("d-wdir").textContent = T("kmh") + " | " + windDirLabel(safeNum(c.wdir, 0));
   document.getElementById("d-aqi").textContent = String(aqiVal); document.getElementById("d-aqi-dot").style.background = aq.color; document.getElementById("d-aqi-sub").textContent = aq.label;
   const dlSec = safeNum(c.daylightSec, 36600), snSec = safeNum(c.sunshineSec, 24000);
   const dlH = Math.floor(dlSec/3600), dlM = Math.round((dlSec%3600)/60), snH = Math.floor(snSec/3600);
@@ -3152,6 +3063,7 @@ function buildCityMenu() {
   });
   grid.textContent = ""; grid.appendChild(btnFrag);
   sel.textContent = ""; sel.appendChild(optFrag);
+  renderFarsCitiesCard();
 }
 
 document.getElementById("quick-report-btn").addEventListener("click", async () => {
@@ -3213,7 +3125,7 @@ document.getElementById("admin-login-btn").addEventListener("click", submitAdmin
 admPassInput.addEventListener("keydown", (e) => { if (e.key === "Enter") submitAdminLogin(); });
 document.getElementById("admin-refresh-btn").addEventListener("click", async () => {
   admActionMsg.textContent = "در حال دریافت...";
-  try { const r = await fetch("/api/admin/refresh", { method:"POST", headers:{"X-Admin-Token":adminToken} }); const j = await r.json(); if (j.ok && j.data && isClientDataValid(j.data)) { appData=j.data; safeStorageSet("tf_cache_v22",JSON.stringify(appData)); renderCity(selectedCityId); renderAdminStats(j.status); admActionMsg.textContent="به‌روزرسانی شد."; } else admActionMsg.textContent=j.error||"خطا."; } catch { admActionMsg.textContent="خطا."; }
+  try { const r = await fetch("/api/admin/refresh", { method:"POST", headers:{"X-Admin-Token":adminToken} }); const j = await r.json(); if (j.ok && j.data && isClientDataValid(j.data)) { appData=j.data; safeStorageSet("tf_cache_v22",JSON.stringify(appData)); buildCityMenu(); renderCity(selectedCityId); renderAdminStats(j.status); admActionMsg.textContent="به‌روزرسانی شد."; } else admActionMsg.textContent=j.error||"خطا."; } catch { admActionMsg.textContent="خطا."; }
 });
 async function saveAdminNotice(text) {
   admActionMsg.textContent = "در حال ذخیره...";
