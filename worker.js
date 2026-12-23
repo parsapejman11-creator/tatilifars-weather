@@ -658,12 +658,13 @@ function renderMiniAppHtml(pageToken, initialData, initialNotice, isBaleClient, 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" id="meta-theme" content="#141112"/>
 <title>هواشناسی زنده فارس | TatiliFars</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230d3d85'/%3E%3Ccircle cx='32' cy='28' r='12' fill='%23fbbf24'/%3E%3Cpath d='M18 44h28a8 8 0 0 0 1-16 11 11 0 0 0-21-2 9 9 0 0 0-8 18z' fill='%23fff'/%3E%3C/svg%3E"/>
 <link rel="manifest" href="/manifest.json"/>
 ${sdkScript}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;200;300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{
   --app-vh:100dvh;
@@ -709,10 +710,10 @@ body.mode-light{
   --bg1:#d2cfd1;--bg2:#e1dee0;--bg3:#efedef;
   --card:rgba(252,251,252,0.86);--card-glass:rgba(252,251,252,0.84);--card-border:rgba(24,20,22,0.08);
   --glass-rim:rgba(255,255,255,0.92);--dock-fade:rgba(232,230,232,0.84);
-  --tile-bg:rgba(40,34,36,0.08);--fg:#181516;--muted:#5c5457;
-  --accent:#2b2527;--accent-fg:#ffffff;
-  --pill-bg:rgba(255,255,255,0.82);--pill-fg:rgba(36,30,32,0.72);--pill-active-bg:#1f1a1c;--pill-active-fg:#ffffff;
-  --menu-bg:rgba(255,255,255,0.82);--menu-fg:#1f1b1c;--divider:rgba(24,20,22,0.08);
+  --tile-bg:rgba(40,34,36,0.08);--fg:#0f172a;--muted:#334155;
+  --accent:#1e293b;--accent-fg:#ffffff;
+  --pill-bg:rgba(255,255,255,0.86);--pill-fg:rgba(30,41,59,0.78);--pill-active-bg:#0f172a;--pill-active-fg:#ffffff;
+  --menu-bg:rgba(255,255,255,0.86);--menu-fg:#0f172a;--divider:rgba(15,23,42,0.09);
 }
 
 #gl-bg,#scene-mid,#fx-fg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;display:block}
@@ -736,10 +737,7 @@ body.wx-snow .m-card::before{
   position:fixed;top:0;left:0;right:0;z-index:30;
   display:flex;align-items:center;justify-content:center;gap:10px;
   padding:calc(10px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) 18px calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));
-  background:linear-gradient(180deg,var(--bg1) 0%,rgba(0,0,0,0) 100%);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-  -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 62%,transparent 100%);
+  background:linear-gradient(180deg,var(--bg1) 0%,var(--bg1) 46%,rgba(0,0,0,0) 100%);
   opacity:0;pointer-events:none;transform:translate3d(0,-8px,0);
   transition:opacity .24s var(--ease-snappy),transform .24s var(--ease-snappy);will-change:opacity,transform;
 }
@@ -779,6 +777,10 @@ body.scrubbing .compact-header{opacity:0 !important;visibility:hidden !important
 .hero-cond-row{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px;font-weight:600;margin-top:6px}
 .hero-mini-svg{width:26px;height:26px}
 .hero-sub-row{position:relative;z-index:2;font-size:13px;color:var(--muted);margin-top:5px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
+body.mode-light .hero-stage,body.mode-light .big-temp,body.mode-light .hero-cond-row,body.theme-clear-day:not(.mode-dark) .big-temp,body.theme-clear-day:not(.mode-dark) .hero-cond-row,body.theme-partly-day:not(.mode-dark) .big-temp,body.theme-partly-day:not(.mode-dark) .hero-cond-row{color:#0f172a;text-shadow:0 2px 14px rgba(255,255,255,0.42)}
+body.mode-light .big-temp,body.mode-light .hero-cond-row{text-shadow:none}
+body.mode-light .big-deg,body.theme-clear-day:not(.mode-dark) .big-deg,body.theme-partly-day:not(.mode-dark) .big-deg{border-color:#0f172a;opacity:0.92}
+body.mode-light .hero-sub-row,body.mode-light .date-badge,body.theme-clear-day:not(.mode-dark) .hero-sub-row,body.theme-partly-day:not(.mode-dark) .hero-sub-row{color:#1e293b}
 .hero-actions{position:relative;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
 .soft-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--card-border);font-size:12px;font-weight:500}
 .action-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--accent);color:var(--accent-fg);border:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
@@ -866,8 +868,8 @@ body.mode-light .fars-map-stage{background:radial-gradient(circle at 46% 38%,rgb
 body.mode-light .fars-map-stage::before{background:linear-gradient(180deg,rgba(56,189,248,0.20) 0%,rgba(148,163,184,0.05) 56%,rgba(255,255,255,0) 100%)}
 .fars-map-stage.cam-3d::before{opacity:0.42}
 .fars-map-stage.cam-front::before{opacity:1}
-.fars-cam-seg{position:absolute;top:9px;right:9px;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;width:min(234px,calc(100% - 18px));padding:3px;border-radius:999px;background:rgba(12,20,36,0.66);border:1px solid rgba(255,255,255,0.20);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 6px 18px rgba(0,0,0,0.28);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);direction:ltr;pointer-events:auto}
-body.mode-light .fars-cam-seg{background:rgba(255,255,255,0.78);border-color:rgba(15,23,42,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 6px 16px rgba(15,23,42,0.12)}
+.fars-cam-seg{position:absolute;top:9px;right:9px;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);align-items:center;width:min(234px,calc(100% - 18px));padding:3px;border-radius:999px;background:rgba(12,20,36,0.78);border:1px solid rgba(255,255,255,0.20);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 6px 18px rgba(0,0,0,0.28);direction:ltr;pointer-events:auto}
+body.mode-light .fars-cam-seg{background:rgba(255,255,255,0.88);border-color:rgba(15,23,42,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 6px 16px rgba(15,23,42,0.12)}
 .fars-cam-thumb{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:999px;background:rgba(255,255,255,0.95);box-shadow:0 2px 8px rgba(0,0,0,0.24);transform:translate3d(100%,0,0);transition:transform .32s var(--ease-spring);pointer-events:none;z-index:0;will-change:transform}
 .fars-map-stage.cam-2d .fars-cam-thumb{transform:translate3d(0%,0,0)}
 .fars-map-stage.cam-3d .fars-cam-thumb{transform:translate3d(100%,0,0)}
@@ -1179,7 +1181,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 <canvas id="scene-mid" aria-hidden="true"></canvas>
 <canvas id="fx-fg" aria-hidden="true"></canvas>
 
-<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
   <defs>
     <radialGradient id="v-sun-halo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FDE047" stop-opacity="0.62"/><stop offset="55%" stop-color="#F59E0B" stop-opacity="0.22"/><stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/></radialGradient>
     <radialGradient id="v-sun" cx="34%" cy="28%" r="72%"><stop offset="0%" stop-color="#FFFBEB"/><stop offset="38%" stop-color="#FDE047"/><stop offset="82%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#EA580C"/></radialGradient>
@@ -2962,7 +2964,7 @@ function switchTab(tabName) {
   compactHeaderEl?.classList.toggle("show", window.innerWidth < 960 && tabName !== "today");
   WeatherEngine.syncLoop();
   if (typeof FarsFrontEngine !== "undefined") FarsFrontEngine.syncLoop();
-  if (tabName === "today" && appData && typeof renderFarsCitiesCard === "function") renderFarsCitiesCard();
+  if (tabName === "today" && appData && typeof scheduleFarsMapRender === "function") scheduleFarsMapRender(false);
   if (tabName === "astro" && appData && typeof renderAstro === "function") {
     const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
     if (c) renderAstro(c);
@@ -4929,18 +4931,46 @@ function renderFarsCitiesCard() {
   } catch {}
 }
 
+let farsMapHydrated = false, farsMapObs = null;
+function scheduleFarsMapRender(immediate = false) {
+  try {
+    if (immediate || farsMapHydrated) {
+      farsMapHydrated = true;
+      renderFarsCitiesCard();
+      return;
+    }
+    const card = document.getElementById("fars-cities-card");
+    if (!card) return;
+    if (typeof IntersectionObserver !== "function") {
+      setTimeout(() => { farsMapHydrated = true; renderFarsCitiesCard(); }, 180);
+      return;
+    }
+    if (!farsMapObs) {
+      farsMapObs = new IntersectionObserver((entries) => {
+        if (entries[0] && entries[0].isIntersecting) {
+          farsMapHydrated = true;
+          try { farsMapObs.disconnect(); } catch {}
+          farsMapObs = null;
+          requestAnimationFrame(() => renderFarsCitiesCard());
+        }
+      }, { rootMargin: "220px 0px", threshold: 0.01 });
+      farsMapObs.observe(card);
+    }
+  } catch {}
+}
+
 document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", () => {
   if (!CITY_MODES.includes(b.dataset.cmode)) return;
   cityMetricMode = b.dataset.cmode;
   triggerHaptic("select");
   syncCityModeTabs();
-  renderFarsCitiesCard();
+  scheduleFarsMapRender(true);
 }));
 let farsResizeTimer = 0;
 window.addEventListener("resize", () => {
   clearTimeout(farsResizeTimer);
   farsResizeTimer = setTimeout(() => {
-    if (appData && activeTab === "today") {
+    if (appData && activeTab === "today" && farsMapHydrated) {
       renderFarsCitiesCard();
       if (FarsFrontEngine) FarsFrontEngine.onResize();
     }
@@ -5073,8 +5103,8 @@ function renderAstro(c) {
   if (progFill) { progFill.classList.toggle("is-night", !isDay); progFill.style.width = arcPct + "%"; }
   if (pctEl) pctEl.textContent = arcPct + "%";
   if (nextEl) nextEl.textContent = isDay
-    ? (en ? "Sunset in " + remStr : "غروب تا " + remStr)
-    : (en ? "Sunrise in " + remStr : "طلوع تا " + remStr);
+    ? (en ? "Sunset in " + remStr : remStr + " تا غروب")
+    : (en ? "Sunrise in " + remStr : remStr + " تا طلوع");
 
   // Build crisp animated SVG solar / lunar arc
   const arcSvg = document.getElementById("astro-arc-svg");
@@ -5327,7 +5357,7 @@ function renderCity(cityId) {
   document.getElementById("rs-spd-val").textContent = safeNum(c.wind, 0) + " " + T("kmh");
   document.getElementById("rs-gst-val").textContent = safeNum(c.gust, 0) + " " + T("kmh");
   syncCityModeTabs();
-  safeRun(() => renderFarsCitiesCard());
+  safeRun(() => scheduleFarsMapRender(false));
   if (wasScrubbing) safeRun(() => showScrubFloat(scrubFloat, true));
 
   const aqiVal = safeNum(c.aqi, 45);
@@ -5652,6 +5682,11 @@ export default {
             headers: securityHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "public, max-age=3600", "Service-Worker-Allowed": "/" }),
           });
         }
+        if (url.pathname === "/favicon.ico") {
+          return new Response("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='#0d3d85'/><circle cx='32' cy='28' r='12' fill='#fbbf24'/><path d='M18 44h28a8 8 0 0 0 1-16 11 11 0 0 0-21-2 9 9 0 0 0-8 18z' fill='#fff'/></svg>", {
+            headers: securityHeaders({ "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": "public, max-age=86400" }),
+          });
+        }
         if (url.pathname === "/manifest.json") {
           return jsonResponse({
             name: "هواشناسی زنده فارس | TatiliFars", short_name: "هواشناسی فارس", start_url: "/", scope: "/", display: "standalone",
@@ -5666,7 +5701,7 @@ export default {
           if (!validPage && !tgCheck.valid) return jsonResponse({ error: "Forbidden" }, 403);
           try {
             const [wRes, notice] = await Promise.all([getWeatherAndAqiPayload(env, ctx, false), getAdminNotice(env)]);
-            return jsonResponse({ ...wRes.data, stale: wRes.stale, notice }, 200, { "Cache-Control": "private, max-age=300, stale-while-revalidate=600" });
+            return jsonResponse({ ...wRes.data, stale: wRes.stale, notice }, 200, { "Cache-Control": "public, max-age=300, s-maxage=300, stale-while-revalidate=600" });
           } catch {
             return jsonResponse({ error: "Upstream unavailable" }, 502);
           }
@@ -5680,7 +5715,7 @@ export default {
           getAdminNotice(env),
         ]);
         return new Response(renderMiniAppHtml(pageToken, weatherRes.data, initialNotice, isBaleClient, weatherRes.stale, isTgClient), {
-          headers: securityHeaders({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-cache" }),
+          headers: securityHeaders({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60, s-maxage=120" }),
         });
       }
 
