@@ -311,7 +311,12 @@ async function fetchLiveMetarMap(ctx, bypassCache = false) {
         temp: Number.isFinite(item.temp) ? Math.round(item.temp) : null,
         dewp: Number.isFinite(item.dewp) ? Math.round(item.dewp) : null,
         wspd: Number.isFinite(item.wspd) ? Math.round(item.wspd * 1.852) : null,
+        wdir: Number.isFinite(Number(item.wdir)) ? ((Math.round(Number(item.wdir)) % 360) + 360) % 360 : null,
         altim: Number.isFinite(item.altim) ? Math.round(item.altim) : null,
+        visib: item.visib !== undefined && item.visib !== null ? safeStr(String(item.visib), "", 16) : null,
+        cover: safeStr(item.cover || (Array.isArray(item.clouds) && item.clouds[0]?.cover) || "", "", 16),
+        obsTime: safeStr(item.reportTime || item.obsTime || "", "", 32),
+        raw,
         overrideCode,
       };
     }
@@ -408,7 +413,7 @@ async function fetchFreshWeatherPayload(ctx, forceRefresh = false) {
       EDGE_FORECAST_KEY,
       FORECAST_CACHE_TTL_SEC,
       async () => {
-        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,rain,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,dew_point_2m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset,daylight_duration,sunshine_duration&timezone=Asia%2FTehran&forecast_days=7`, { signal: AbortSignal.timeout(6000) });
+        const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,precipitation_probability,precipitation,rain,snowfall,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,dew_point_2m,pressure_msl,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,precipitation_hours,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max,sunrise,sunset,daylight_duration,sunshine_duration&timezone=Asia%2FTehran&forecast_days=7`, { signal: AbortSignal.timeout(6000) });
         if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
         const json = await res.json();
         if (!json || json.error) throw new Error("Open-Meteo error payload");
@@ -509,6 +514,7 @@ async function fetchFreshWeatherPayload(ctx, forceRefresh = false) {
         hum: Math.max(0, Math.min(100, Math.round(numOr(hourly.relative_humidity_2m?.[i], 40)))),
         cld: Math.max(0, Math.min(100, Math.round(numOr(hourly.cloud_cover?.[i], 0)))),
         c: hCode, p: hPop, mm: hPrecip, rn: hRain, sn: hSnow, w: hWind, g: hGust, sr: stormRisk,
+        pr: Math.round(numOr(hourly.pressure_msl?.[i], 1015)),
         du: hDust, pm10: hPm10, aod: hAod, eaqi: hEaqi,
         d: (hDayRaw === 0 || hDayRaw === 1) ? hDayRaw : 1,
       });
@@ -585,27 +591,67 @@ async function fetchFreshWeatherPayload(ctx, forceRefresh = false) {
       }
     }
 
+    const hIdxByIso = new Map();
+    for (let i = 0; i < hTimes.length; i++) {
+      const k = safeStr(hTimes[i], "", 16);
+      if (k.length >= 13) hIdxByIso.set(k.slice(0, 13), i);
+    }
     const nextDays = [];
     for (let d = 0; d < Math.min(7, dTimes.length); d++) {
       const dStr = safeStr(dTimes[d], "", 16);
       const dateObj = new Date(`${dStr}T12:00:00Z`);
       const validDt = !Number.isNaN(dateObj.getTime());
+      const dMin = Math.round(numOr(daily.temperature_2m_min?.[d], 0));
+      const dMax = Math.round(numOr(daily.temperature_2m_max?.[d], 0));
+      const dCode = Math.round(numOr(daily.weather_code?.[d], 0));
+      const parts = ["07", "13", "18", "22"].map((hh, pi) => {
+        const hi = hIdxByIso.get(`${dStr}T${hh}`);
+        if (hi !== undefined) {
+          return {
+            t: Math.round(numOr(hourly.temperature_2m?.[hi], pi === 1 ? dMax : dMin)),
+            c: Math.round(numOr(hourly.weather_code?.[hi], dCode)),
+          };
+        }
+        const frac = pi === 0 ? 0.25 : pi === 1 ? 1.0 : pi === 2 ? 0.62 : 0.15;
+        return { t: Math.round(dMin + (dMax - dMin) * frac), c: dCode };
+      });
       nextDays.push({
         dayFa: d === 0 ? "امروز" : d === 1 ? "فردا" : (validDt ? faDayFmt.format(dateObj) : dStr),
         dayEn: d === 0 ? "Today" : d === 1 ? "Tomorrow" : (validDt ? enDayFmt.format(dateObj) : dStr),
-        c: Math.round(numOr(daily.weather_code?.[d], 0)),
-        min: Math.round(numOr(daily.temperature_2m_min?.[d], 0)),
-        max: Math.round(numOr(daily.temperature_2m_max?.[d], 0)),
+        c: dCode,
+        min: dMin,
+        max: dMax,
         p: Math.max(0, Math.min(100, Math.round(numOr(daily.precipitation_probability_max?.[d], 0)))),
         mm: Number(Math.max(0, numOr(daily.precipitation_sum?.[d], 0)).toFixed(1)),
         rh: Math.max(0, Math.round(numOr(daily.precipitation_hours?.[d], 0))),
         w: Math.max(0, Math.round(numOr(daily.wind_speed_10m_max?.[d], 0))),
         g: Math.max(0, Math.round(numOr(daily.wind_gusts_10m_max?.[d], 0))),
+        uv: Number(Math.max(0, numOr(daily.uv_index_max?.[d], 0)).toFixed(1)),
         sr: safeStr(daily.sunrise?.[d], "", 24).slice(11, 16) || "06:45",
         ss: safeStr(daily.sunset?.[d], "", 24).slice(11, 16) || "17:05",
         dl: Math.max(0, Math.round(numOr(daily.daylight_duration?.[d], 36600))),
         sn: Math.max(0, Math.round(numOr(daily.sunshine_duration?.[d], 24000))),
+        parts,
       });
+    }
+    let tmrAm = null;
+    if (dTimes.length > 1) {
+      const tmrStr = safeStr(dTimes[1], "", 16);
+      const i7 = hIdxByIso.get(`${tmrStr}T07`), i8 = hIdxByIso.get(`${tmrStr}T08`);
+      const hi = i7 !== undefined ? i7 : i8;
+      if (hi !== undefined) {
+        const t7 = numOr(hourly.temperature_2m?.[hi], nextDays[1]?.min ?? finalTemp);
+        const t8 = i8 !== undefined ? numOr(hourly.temperature_2m?.[i8], t7) : t7;
+        const f7 = numOr(hourly.apparent_temperature?.[hi], t7);
+        const f8 = i8 !== undefined ? numOr(hourly.apparent_temperature?.[i8], f7) : f7;
+        tmrAm = {
+          tmp: Math.round((t7 + t8) * 0.5),
+          fl: Math.round((f7 + f8) * 0.5),
+          c: Math.round(numOr(hourly.weather_code?.[hi], nextDays[1]?.c ?? 0)),
+          p: Math.max(0, Math.min(100, Math.round(Math.max(numOr(hourly.precipitation_probability?.[hi], 0), i8 !== undefined ? numOr(hourly.precipitation_probability?.[i8], 0) : 0)))),
+          w: Math.max(0, Math.round(numOr(hourly.wind_speed_10m?.[hi], 0))),
+        };
+      }
     }
     const dewPoint = Number.isFinite(metar.dewp) && isAirportCity
       ? metar.dewp
@@ -616,6 +662,16 @@ async function fetchFreshWeatherPayload(ctx, forceRefresh = false) {
     return {
       id: c.id, name: c.name, en: c.en, lat: c.lat, lon: c.lon, icao: c.icao, stationFa: c.stationFa, stationEn: c.stationEn,
       metarLive: hasMetarTemp, modelTemp,
+      metar: isAirportCity && metar.raw ? {
+        raw: metar.raw,
+        visib: metar.visib,
+        wdir: metar.wdir,
+        wspd: metar.wspd,
+        altim: metar.altim,
+        cover: metar.cover,
+        obsTime: metar.obsTime,
+      } : null,
+      tmrAm,
       temp: finalTemp, feels: finalFeels, hum: curHum, dew: dewPoint,
       press: Math.round((isAirportCity && Number.isFinite(metar.altim) && metar.altim > 0) ? metar.altim : numOr(cur.pressure_msl, 1015)),
       cloud: curCloud,
@@ -1136,7 +1192,36 @@ body.mode-light .sheet-box,body.mode-light .modal-box{background:#ffffff;color:#
 .copyright-btn{text-align:center;font-size:11.5px;opacity:0.75;margin-top:14px;padding:8px;cursor:pointer}
 .cmp-box{margin-top:8px;padding:12px;border-radius:16px;background:rgba(148,163,184,0.10)}.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.cmp-col{background:rgba(15,23,42,0.18);border-radius:12px;padding:10px 8px;text-align:center;font-size:12px;line-height:1.65}.cmp-select{width:100%;padding:7px 10px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:transparent;color:inherit;font-family:inherit;font-size:12px;font-weight:600}.cmp-select option{background:#191516;color:#fff}
 .hd-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.hd-cell{background:rgba(148,163,184,0.12);border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.6}
-.day-nav-btn{width:30px;height:30px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:rgba(148,163,184,0.12);color:inherit;cursor:pointer;font-size:14px}
+.day-nav-btn{width:32px;height:32px;border-radius:10px;border:1px solid rgba(148,163,184,0.3);background:rgba(148,163,184,0.12);color:inherit;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
+.d-row{min-height:44px;transition:transform .12s ease-out}
+.d-row:active,.g-tile:active,.src-chip.is-tap:active,.act-card:active{transform:scale(0.985)}
+.tap-chev{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;opacity:0.46;flex-shrink:0;margin-inline-start:auto}
+.src-chip.is-tap{cursor:pointer;min-height:34px;border-color:rgba(147,197,253,0.34);transition:transform .12s ease-out,border-color .16s ease}
+.brief-commute{margin-top:10px;padding-top:10px;border-top:1px solid var(--divider);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.4;min-height:32px}
+.brief-commute-l{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--fg);min-width:0}
+.brief-commute-r{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;white-space:nowrap;flex-shrink:0}
+.moon-star-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(99,102,241,0.18);border:1px solid rgba(129,140,248,0.34);font-size:11px;font-weight:700;color:var(--fg);margin-top:6px}
+body.mode-light .moon-star-pill{background:rgba(79,70,229,0.10);border-color:rgba(79,70,229,0.24);color:#3730a3}
+#detailSheet{display:flex;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .26s var(--ease-snappy),visibility 0s linear .26s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#detailSheet.open{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .26s var(--ease-snappy),visibility 0s linear 0s}
+#detailSheet .sheet-box{transform:translate3d(0,28px,0);transition:transform .26s var(--ease-snappy);will-change:transform}
+#detailSheet.open .sheet-box{transform:translate3d(0,0,0)}
+.ds-handle{width:38px;height:4px;border-radius:999px;background:rgba(148,163,184,0.42);margin:-6px auto 12px}
+.ds-parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.ds-part{background:rgba(148,163,184,0.10);border:1px solid rgba(148,163,184,0.14);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px}
+.ds-part-lbl{opacity:0.72;font-weight:600}
+.ds-part-t{font-size:14.5px;font-weight:700}
+.ds-cmp-bar{margin-top:10px;padding:9px 12px;border-radius:14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.24);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:8px}
+.ds-hero-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:rgba(148,163,184,0.10);margin-bottom:10px}
+.ds-big-val{font-size:28px;font-weight:800;line-height:1.1}
+.ds-trend{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(148,163,184,0.16)}
+.ds-trend.up{color:#fb923c;background:rgba(251,146,60,0.16)}
+.ds-trend.down{color:#38bdf8;background:rgba(56,189,248,0.16)}
+.ds-trend.flat{color:#34d399;background:rgba(52,211,153,0.16)}
+.ds-explain{font-size:13px;line-height:1.75;opacity:0.90;padding:4px 2px}
+.metar-raw{margin-top:10px;padding:11px 12px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;direction:ltr;unicode-bidi:isolate;text-align:left;word-break:break-word;color:#bae6fd}
+body.mode-light .metar-raw{background:#f1f5f9;color:#0f172a;border-color:rgba(15,23,42,0.12)}
+@media (prefers-reduced-motion:reduce){#detailSheet,#detailSheet .sheet-box,.d-row,.src-chip.is-tap{transition:none !important}}
 .h30-chart-wrap{background:rgba(148,163,184,0.10);border-radius:20px;padding:12px 10px;margin:10px 0}.h30-svg{width:100%;height:185px;display:block}.h30-days-scroll{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;scrollbar-width:none;direction:ltr}.h30-days-scroll::-webkit-scrollbar{display:none}.h30-chip{flex-shrink:0;padding:5px 9px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}.h30-chip.active{background:#2563eb;color:#fff;border-color:transparent}.h30-detail-card{background:rgba(148,163,184,0.12);border-radius:18px;padding:14px;margin-top:8px}.h30-detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:12px}.h30-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.h30-stat-box{background:rgba(148,163,184,0.12);border-radius:16px;padding:12px;font-size:12px;line-height:1.6}
 .modal-intro{font-size:12.5px;line-height:1.75;opacity:0.86;margin-bottom:10px}.modal-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.72;opacity:0.92}
 .modal-close{margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -1350,6 +1435,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <div class="m-head"><span id="lbl-brief">خلاصه وضعیت و منابع رصد</span><span class="m-head-muted" id="upd-time">...</span></div>
         <div class="brief-txt" id="brief-txt">...</div>
         <div class="sources-row" id="sources-row"></div>
+        <div class="brief-commute" id="brief-commute"></div>
       </div>
 
       <div class="m-card rain-now-card" id="rain-now-card">
@@ -1793,6 +1879,21 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
+<div class="modal-bg top-layer" id="detailSheet" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="sheet-box" id="detailSheet-box">
+    <div class="ds-handle" aria-hidden="true"></div>
+    <div class="sheet-title">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <button class="day-nav-btn" id="det-prev" type="button" style="display:none" aria-label="Previous">‹</button>
+        <span id="det-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">جزئیات</span>
+        <button class="day-nav-btn" id="det-next" type="button" style="display:none" aria-label="Next">›</button>
+      </div>
+      <button type="button" id="det-close" aria-label="Close" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer;min-width:34px;min-height:34px">✕</button>
+    </div>
+    <div id="det-body"></div>
+  </div>
+</div>
+
 <div class="modal-bg" id="city-sheet">
   <div class="sheet-box">
     <div class="sheet-title"><span id="lbl-pick-city">انتخاب شهر (استان فارس)</span><button type="button" id="city-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
@@ -2215,16 +2316,16 @@ function setHostVerticalSwipes(enabled) {
   } catch {}
 }
 function hasAnyOpenOverlay() {
-  const ids = ["admin-modal", "privacy-modal", "hist-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet", "scrub-overlay"];
+  const ids = ["admin-modal", "privacy-modal", "hist-modal", "detailSheet", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet", "scrub-overlay"];
   return ids.some((id) => document.getElementById(id)?.classList.contains("open"));
 }
 function closeTopmostOverlay() {
-  const order = ["admin-modal", "privacy-modal", "hist-modal", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet"];
+  const order = ["admin-modal", "privacy-modal", "hist-modal", "detailSheet", "day-sheet", "hour-sheet", "menu-sheet", "city-sheet"];
   for (const id of order) {
     const el = document.getElementById(id);
     if (el && el.classList.contains("open")) {
       if (id === "privacy-modal" && typeof closePrivacy === "function") closePrivacy();
-      else el.classList.remove("open");
+      else { el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); }
       syncBackButton();
       return true;
     }
@@ -3360,7 +3461,7 @@ function switchTab(tabName) {
   const idx = Math.max(0, TAB_ORDER.indexOf(tabName));
   if (prevIdx === idx && tabEls[idx].classList.contains("active")) return;
   activeTab = tabName;
-  triggerHaptic("select");
+  triggerHaptic("light");
   if (compactHeaderEl) {
     if (tabName === "today" || window.innerWidth >= 960) {
       compactHeaderEl.style.transition = "none";
@@ -3529,6 +3630,7 @@ function renderScrubTicks(hours, city) {
   buildScrubTrackGradient(hours, city?.sr, city?.ss);
 }
 
+let lastScrubIntH = -1;
 function showScrubFloat(fVal, snapSolar = false) {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
@@ -3536,6 +3638,8 @@ function showScrubFloat(fVal, snapSolar = false) {
   const maxF = Math.max(0, c.hourly.length - 1);
   scrubFloat = Math.max(0, Math.min(maxF, Number.isFinite(fVal) ? fVal : 0));
   const i0 = Math.floor(scrubFloat), i1 = Math.min(maxF, i0 + 1), frac = scrubFloat - i0;
+  if (snapSolar) lastScrubIntH = i0;
+  else if (i0 !== lastScrubIntH) { lastScrubIntH = i0; triggerHaptic("select"); }
   const h0 = c.hourly[i0], h1 = c.hourly[i1] || h0; if (!h0) return;
 
   const isNow = scrubFloat < 0.08;
@@ -4016,25 +4120,300 @@ function openHourDetail(h) {
   setModalOpen(hourSheet, true);
 }
 
+const detailSheetEl = document.getElementById("detailSheet");
+const detailSheetBox = document.getElementById("detailSheet-box");
+const detTitleEl = document.getElementById("det-title");
+const detBodyEl = document.getElementById("det-body");
+const detPrevBtn = document.getElementById("det-prev");
+const detNextBtn = document.getElementById("det-next");
+const TAP_CHEV_SVG = '<svg class="tap-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>';
+
+function closeDetailSheet() {
+  if (!detailSheetEl) return;
+  detailSheetEl.classList.remove("open");
+  detailSheetEl.setAttribute("aria-hidden", "true");
+  if (detailSheetBox) detailSheetBox.style.transform = "";
+  syncBackButton();
+}
+function openDetailSheet(titleHtml, bodyHtml, showDayNav = false) {
+  if (!detailSheetEl) return;
+  triggerHaptic("light");
+  if (detTitleEl) detTitleEl.innerHTML = titleHtml;
+  if (detBodyEl) detBodyEl.innerHTML = bodyHtml;
+  if (detPrevBtn) detPrevBtn.style.display = showDayNav ? "inline-flex" : "none";
+  if (detNextBtn) detNextBtn.style.display = showDayNav ? "inline-flex" : "none";
+  if (detailSheetBox) detailSheetBox.style.transform = "";
+  detailSheetEl.classList.add("open");
+  detailSheetEl.setAttribute("aria-hidden", "false");
+  syncBackButton();
+}
+document.getElementById("det-close")?.addEventListener("click", closeDetailSheet);
+detailSheetEl?.addEventListener("click", (e) => { if (e.target === detailSheetEl) closeDetailSheet(); });
+detPrevBtn?.addEventListener("click", () => openDayDetail(activeDayIdx - 1));
+detNextBtn?.addEventListener("click", () => openDayDetail(activeDayIdx + 1));
+
+// Smooth GPU swipe-down-to-close for #detailSheet on mobile
+if (detailSheetBox) {
+  let dsStartY = 0, dsDy = 0, dsSwiping = false;
+  detailSheetBox.addEventListener("touchstart", (e) => {
+    if (detailSheetBox.scrollTop > 2 || !e.touches[0]) return;
+    dsStartY = e.touches[0].clientY; dsDy = 0; dsSwiping = true;
+    detailSheetBox.style.transition = "none";
+  }, { passive: true });
+  detailSheetBox.addEventListener("touchmove", (e) => {
+    if (!dsSwiping || !e.touches[0]) return;
+    dsDy = Math.max(0, e.touches[0].clientY - dsStartY);
+    if (dsDy > 4) detailSheetBox.style.transform = "translate3d(0," + Math.round(dsDy) + "px,0)";
+  }, { passive: true });
+  detailSheetBox.addEventListener("touchend", () => {
+    if (!dsSwiping) return;
+    dsSwiping = false;
+    detailSheetBox.style.transition = "";
+    if (dsDy > 72) closeDetailSheet();
+    else detailSheetBox.style.transform = "";
+  }, { passive: true });
+}
+
 function openDayDetail(idx) {
   if (!appData) return;
   const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
   if (!c || !Array.isArray(c.daily) || !c.daily.length) return;
   activeDayIdx = Math.max(0, Math.min(c.daily.length - 1, safeNum(idx, 0)));
-  const d = c.daily[activeDayIdx], en = lang === "en", dInfo = decodeWeather(d.c, 1, 0, d.w);
-  document.getElementById("ds-title").textContent = String(en ? d.dayEn : d.dayFa) + " • " + dInfo.label;
-  document.getElementById("ds-body").innerHTML =
-    '<div class="hd-grid">' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"High / Low":"بیشینه / کمینه")+'</span><br><b class="ltr-num t-ltr" style="font-size:17px">'+escHtml(fmtTempText(d.max))+' / '+escHtml(fmtTempText(d.min))+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Rain / Hours":"بارش / ساعات بارانی")+'</span><br><b class="ltr-num t-ltr" style="font-size:16px">'+safeNum(d.p,0)+'% • '+safeNum(d.mm,0)+'mm ('+safeNum(d.rh,0)+'h)</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Wind / Gusts":"باد / تندباد")+'</span><br><b class="ltr-num t-ltr" style="font-size:16px">'+safeNum(d.w,0)+' / '+safeNum(d.g,0)+' '+escHtml(T("kmh"))+'</b></div>' +
-      '<div class="hd-cell"><span style="opacity:0.7">'+(en?"Sunrise / Sunset":"طلوع / غروب")+'</span><br><b class="ltr-num t-ltr" style="font-size:16px">'+escHtml(d.sr || "--:--")+' / '+escHtml(d.ss || "--:--")+'</b></div>' +
-      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">'+(en?"Daylight / Sunshine":"طول روز / آفتاب مفید")+'</span><br><b style="font-size:14px">'+escHtml(formatDuration(safeNum(d.dl, 36600)))+' • '+ltrHtml(Math.round(safeNum(d.sn,0)/3600))+(en?"h sun":" ساعت آفتاب")+'</b></div>' +
+  const d = c.daily[activeDayIdx], todayD = c.daily[0] || d, en = lang === "en";
+  const dInfo = decodeWeather(d.c, 1, 0, d.w);
+  const partLabels = en ? ["Morning", "Noon", "Evening", "Night"] : ["صبح", "ظهر", "عصر", "شب"];
+  const partIsDay = [1, 1, 1, 0];
+  const rawParts = Array.isArray(d.parts) && d.parts.length === 4
+    ? d.parts
+    : [0.25, 1.0, 0.62, 0.15].map((f) => ({ t: Math.round(safeNum(d.min, 0) + (safeNum(d.max, 0) - safeNum(d.min, 0)) * f), c: d.c }));
+  const partsHtml = '<div class="ds-parts">' + rawParts.map((pt, pi) => {
+    const pInfo = decodeWeather(pt.c, partIsDay[pi], 0, d.w);
+    return '<div class="ds-part">' +
+      '<span class="ds-part-lbl">' + escHtml(partLabels[pi]) + '</span>' +
+      getWeatherIconSVG(pInfo.iconType, partIsDay[pi], 26) +
+      '<span class="ds-part-t ltr-num">' + escHtml(fmtTempText(pt.t)) + '</span>' +
     '</div>';
-  setModalOpen(daySheet, true);
+  }).join("") + '</div>';
+
+  const diffMax = Math.round(safeNum(d.max, 0) - safeNum(todayD.max, 0));
+  let cmpHtml = "";
+  if (activeDayIdx > 0) {
+    const cmpTxt = diffMax === 0
+      ? escHtml(en ? "Same daytime high as today" : "هم‌دما با بیشینه امروز")
+      : diffMax > 0
+        ? (ltrHtml("+" + diffMax + "°") + " " + escHtml(en ? "warmer than today" : "گرم‌تر از امروز"))
+        : (ltrHtml(diffMax + "°") + " " + escHtml(en ? "cooler than today" : "سردتر از امروز"));
+    cmpHtml = '<div class="ds-cmp-bar"><svg class="inline-ico" style="width:15px;height:15px;color:var(--accent)" viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg><span>' + cmpTxt + '</span></div>';
+  }
+  const uvVal = safeNum(d.uv, 0);
+  const uvLbl = uvVal >= 8 ? (en ? "Very High" : "بسیار بالا") : uvVal >= 6 ? (en ? "High" : "بالا") : uvVal >= 3 ? (en ? "Moderate" : "متوسط") : (en ? "Low" : "کم");
+
+  const bodyHtml = partsHtml + cmpHtml +
+    '<div class="hd-grid">' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "High / Low" : "بیشینه / کمینه") + '</span><br><b class="ltr-num t-ltr" style="font-size:16px">' + escHtml(fmtTempText(d.max)) + ' / ' + escHtml(fmtTempText(d.min)) + '</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "Rain / mm" : "بارش / میزان") + '</span><br><b class="ltr-num t-ltr" style="font-size:15.5px">' + safeNum(d.p, 0) + '% • ' + safeNum(d.mm, 0) + ' mm</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "Max Wind / Gust" : "حداکثر باد / تندباد") + '</span><br><b class="ltr-num t-ltr" style="font-size:15px">' + safeNum(d.w, 0) + ' / ' + safeNum(d.g, 0) + ' ' + escHtml(T("kmh")) + '</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "UV Index" : "شاخص فرابنفش (UV)") + '</span><br><b style="font-size:15px">' + ltrHtml(uvVal > 0 ? uvVal.toFixed(1) : "—") + ' <span style="opacity:0.75;font-size:12px">(' + escHtml(uvLbl) + ')</span></b></div>' +
+      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">' + (en ? "Sunrise / Sunset • Daylight" : "طلوع / غروب • طول روز") + '</span><br><b style="font-size:14px">' + ltrHtml((d.sr || "--:--") + " / " + (d.ss || "--:--")) + ' • ' + escHtml(formatDuration(safeNum(d.dl, 36600))) + '</b></div>' +
+    '</div>';
+  openDetailSheet(escHtml(String(en ? d.dayEn : d.dayFa) + " • " + dInfo.label), bodyHtml, true);
 }
-document.getElementById("ds-prev").addEventListener("click", () => openDayDetail(activeDayIdx - 1));
-document.getElementById("ds-next").addEventListener("click", () => openDayDetail(activeDayIdx + 1));
+
+function compute3hTrend(arr, getter, tol) {
+  if (!Array.isArray(arr) || arr.length < 4) return { dir: "flat", delta: 0 };
+  const v0 = safeNum(getter(arr[0]), NaN), v3 = safeNum(getter(arr[3]), NaN);
+  if (!Number.isFinite(v0) || !Number.isFinite(v3)) return { dir: "flat", delta: 0 };
+  const diff = Number((v3 - v0).toFixed(1));
+  if (diff > tol) return { dir: "up", delta: diff };
+  if (diff < -tol) return { dir: "down", delta: diff };
+  return { dir: "flat", delta: 0 };
+}
+
+function trendBadgeHtml(tr) {
+  const en = lang === "en";
+  const ico = tr.dir === "up"
+    ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg>'
+    : tr.dir === "down"
+      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 9v8H9"/></svg>'
+      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  const lbl = tr.dir === "up"
+    ? (en ? "Rising (3h)" : "در حال افزایش (۳س)")
+    : tr.dir === "down"
+      ? (en ? "Falling (3h)" : "در حال کاهش (۳س)")
+      : (en ? "Steady (3h)" : "پایدار (۳س)");
+  return '<span class="ds-trend ' + tr.dir + '">' + ico + '<span>' + escHtml(lbl) + '</span></span>';
+}
+
+function openMetricDetail(key) {
+  if (!appData) return;
+  const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
+  if (!c) return;
+  const en = lang === "en", hrs = Array.isArray(c.hourly) ? c.hourly : [];
+  let title = "", valHtml = "", tr = { dir: "flat", delta: 0 }, explain = "";
+
+  if (key === "hum") {
+    title = en ? "Humidity & Dew Point" : "رطوبت هوا و نقطه شبنم";
+    valHtml = ltrHtml(safeNum(c.hum, 0) + "%");
+    tr = compute3hTrend(hrs, (h) => h.hum, 4);
+    explain = safeNum(c.dew, 5) <= 0
+      ? (en ? "Sub-zero dew point (" + fmtTempText(c.dew) + ") signals dry crisp air and risk of overnight/morning frost." : "نقطه شبنم زیر صفر (" + fmtTempText(c.dew) + ") نشانه هوای خشک و احتمال یخبندان سطحی در ساعات بامداد است.")
+      : safeNum(c.hum, 0) >= 75
+        ? (en ? "High humidity makes the air feel cooler in winter or muggier in summer, and increases fog/mist chance." : "رطوبت بالای هوا می‌تواند حس سرما را تشدید کند و احتمال تشکیل مه صبحگاهی را بالا ببرد.")
+        : (en ? "Balanced humidity level (" + safeNum(c.hum, 0) + "%) with comfortable breathing conditions." : "میزان رطوبت در محدوده متعادل قرار دارد و شرایط تنفسی و آسایش محیطی مناسب است.");
+  } else if (key === "usual") {
+    const vsU = safeNum(c.vsUsual, 0);
+    title = en ? "Today vs. Weekly Average" : "مقایسه دمای امروز با میانگین هفته";
+    valHtml = ltrHtml((vsU > 0 ? "+" : "") + vsU + "°");
+    tr = compute3hTrend(hrs, (h) => h.tmp, 1.5);
+    explain = vsU >= 2
+      ? (en ? "Today's peak temperature is noticeably warmer than the 7-day average." : "بیشینه دمای امروز از میانگین ۷ روز آینده گرم‌تر است؛ در ساعات ظهر هوا ملایم‌تر خواهد بود.")
+      : vsU <= -2
+        ? (en ? "Today is cooler than the rest of the week; dress in warmer layers." : "هوای امروز نسبت به میانگین هفته سردتر است؛ پوشش گرم‌تر به‌ویژه در صبح و شب توصیه می‌شود.")
+        : (en ? "Today's temperature aligns closely with the 7-day seasonal baseline." : "دمای امروز کاملاً نزدیک به میانگین معمول این هفته است و تغییر دمایی ناگهانی دیده نمی‌شود.");
+  } else if (key === "pop") {
+    title = en ? "Precipitation Probability" : "احتمال بارش";
+    valHtml = ltrHtml(safeNum(c.pop, 0) + "%");
+    tr = compute3hTrend(hrs, (h) => h.p, 10);
+    explain = safeNum(c.pop, 0) >= 50
+      ? (en ? "High chance of rain or showers today. Plan outdoor errands around dry windows and carry an umbrella." : "احتمال وقوع بارش قابل‌توجه است؛ برای تردد در سطح شهر چتر یا بارانی همراه داشته باشید.")
+      : (en ? "Low precipitation probability in the coming hours; mostly dry conditions expected." : "احتمال بارندگی در ساعات پیش‌رو پایین است و شرایط جوی عمدتاً خشک پیش‌بینی می‌شود.");
+  } else if (key === "precip") {
+    title = en ? "Precipitation Amount" : "میزان بارندگی";
+    valHtml = ltrHtml(safeNum(c.precip, 0) + " mm");
+    tr = compute3hTrend(hrs, (h) => h.mm, 0.2);
+    explain = safeNum(c.precip, 0) >= 2
+      ? (en ? "Active measurable rainfall — watch for wet roads and reduced braking traction." : "بارش فعال و قابل اندازه‌گیری در جریان است؛ هنگام رانندگی به لغزندگی معابر توجه کنید.")
+      : (en ? "No heavy accumulation at this moment; monitor hourly trend if clouds thicken." : "در حال حاضر انباشت بارش قابل‌توجهی ثبت نشده است.");
+  } else if (key === "press") {
+    title = en ? "Sea-Level Pressure" : "فشار هوا (تراز دریا)";
+    valHtml = ltrHtml(safeNum(c.press, 1015) + " hPa");
+    tr = compute3hTrend(hrs, (h) => h.pr, 1.5);
+    explain = tr.dir === "down"
+      ? (en ? "Falling barometric pressure often signals an approaching weather front, cloud buildup, or wind shift." : "کاهش تدریجی فشار هوا معمولاً نشانه نزدیک شدن سامانه جوی جدید، افزایش ابر یا وزش باد در ساعات آینده است.")
+      : tr.dir === "up"
+        ? (en ? "Rising pressure indicates stabilizing atmosphere and clearing skies." : "افزایش فشار هوا نشانه پایداری جو و صاف‌تر شدن تدریجی آسمان است.")
+        : (en ? "Steady atmospheric pressure around " + safeNum(c.press, 1015) + " hPa indicates calm, stable weather." : "فشار هوا در محدوده پایدار است و نشانه‌ای از ناپایداری ناگهانی در کوتاه‌مدت دیده نمی‌شود.");
+  } else if (key === "storm") {
+    title = en ? "Storm & Squall Risk" : "ریسک طوفان و رگبار";
+    valHtml = ltrHtml(safeNum(c.stormRisk, 0) + "%");
+    tr = compute3hTrend(hrs, (h) => h.sr, 10);
+    explain = safeNum(c.stormRisk, 0) >= 45
+      ? (en ? "Elevated convective storm or gusty shower risk; avoid open hilltops and exposed roads." : "ریسک رگبار و تندباد لحظه‌ای بالاست؛ از توقف در مسیر مسیل‌ها و فضاهای باز خودداری کنید.")
+      : (en ? "Low convective instability — no thunderstorm activity expected in the immediate hours." : "ناپایداری همرفتی پایین است و خطر رعدوبرق یا تندباد شدید در ساعات نزدیک کم برآورد می‌شود.");
+  } else if (key === "wind") {
+    title = en ? "Wind Speed & Direction" : "سرعت و جهت باد";
+    valHtml = ltrHtml(safeNum(c.wind, 0) + " km/h");
+    tr = compute3hTrend(hrs, (h) => h.w, 4);
+    explain = safeNum(c.wind, 0) >= 35
+      ? (en ? "Strong winds (" + windDirLabel(c.wdir) + ", gusts " + safeNum(c.gust, 0) + " km/h) can raise dust and lower perceived temperature." : "وزش باد شدید از سمت " + windDirLabel(c.wdir) + " با تندباد " + safeNum(c.gust, 0) + " کیلومتر/ساعت می‌تواند باعث خیزش گردوخاک و احساس سرمای بیشتر شود.")
+      : (en ? "Light to moderate " + windDirLabel(c.wdir) + " breeze with gusts up to " + safeNum(c.gust, 0) + " km/h." : "نسیم ملایم تا متوسط از سمت " + windDirLabel(c.wdir) + " (تندباد تا " + safeNum(c.gust, 0) + " کیلومتر/ساعت)؛ شرایط برای تردد عادی مناسب است.");
+  } else if (key === "cloud") {
+    title = en ? "Cloud Cover" : "پوشش ابر";
+    valHtml = ltrHtml(safeNum(c.cloud, 0) + "%");
+    tr = compute3hTrend(hrs, (h) => h.cld, 12);
+    explain = safeNum(c.cloud, 0) >= 70
+      ? (en ? "Dense cloud blanket reduces direct sunlight by day and slows overnight cooling." : "پوشش متراکم ابر تابش مستقیم آفتاب را کاهش می‌دهد و از افت شدید دمای شبانه جلوگیری می‌کند.")
+      : (en ? "Mostly clear skies allow strong daytime sunshine and faster cooling after sunset." : "آسمان عمدتاً صاف است؛ در روز آفتاب مستقیم و پس از غروب افت دمای سریع‌تری تجربه می‌شود.");
+  } else if (key === "aqi") {
+    const aq = aqiMeta(safeNum(c.aqi, 45));
+    title = en ? "Air Quality Index (AQI)" : "شاخص کیفیت هوا (AQI)";
+    valHtml = '<span style="color:' + aq.color + '">' + ltrHtml(safeNum(c.aqi, 45)) + '</span>';
+    tr = compute3hTrend(hrs, (h) => h.pm10 || h.du, 15);
+    explain = safeNum(c.aqi, 45) > 100
+      ? (en ? "Air quality is " + aq.label + " (PM2.5: " + safeNum(c.pm25, 0) + ", PM10: " + safeNum(c.pm10, 0) + " µg/m³). Sensitive groups should limit prolonged outdoor exertion." : "کیفیت هوا در وضعیت «" + aq.label + "» قرار دارد. کودکان، سالمندان و افراد دارای بیماری تنفسی فعالیت طولانی در فضای باز را محدود کنند.")
+      : (en ? "Air quality is " + aq.label + " — safe for outdoor exercise and normal ventilation." : "کیفیت هوا در وضعیت «" + aq.label + "» است و برای پیاده‌روی، ورزش و تهویه منزل مناسب می‌باشد.");
+  } else {
+    const dlSec = safeNum(c.daylightSec, 36600);
+    title = en ? "Daylight & Sun Window" : "روشنایی روز و تابش آفتاب";
+    valHtml = ltrHtml(Math.floor(dlSec / 3600) + (en ? "h " : "س ") + Math.round((dlSec % 3600) / 60) + (en ? "m" : "د"));
+    tr = { dir: "flat", delta: 0 };
+    explain = en
+      ? ("Sunrise at " + (c.sr || "--:--") + ", sunset at " + (c.ss || "--:--") + " with ~" + Math.round(safeNum(c.sunshineSec, 24000) / 3600) + "h of direct sunshine.")
+      : ("خورشید ساعت " + (c.sr || "--:--") + " طلوع و ساعت " + (c.ss || "--:--") + " غروب می‌کند؛ حدود " + Math.round(safeNum(c.sunshineSec, 24000) / 3600) + " ساعت آفتاب مفید در طول روز خواهید داشت.");
+  }
+
+  const bodyHtml =
+    '<div class="ds-hero-row"><div class="ds-big-val">' + valHtml + '</div>' + trendBadgeHtml(tr) + '</div>' +
+    '<div class="ds-explain">' + escHtml(explain) + '</div>';
+  openDetailSheet(escHtml(title), bodyHtml, false);
+}
+
+// Wire Tab 2 metric tiles via single delegated listener + subtle chevron cue
+(() => {
+  const keys = ["hum", "usual", "pop", "precip", "press", "storm", "wind", "cloud", "aqi", "daylight"];
+  const grid = document.querySelector("#tab-details .geo-grid");
+  if (!grid) return;
+  Array.from(grid.children).forEach((tile, idx) => {
+    const k = keys[idx];
+    if (!k) return;
+    tile.dataset.metric = k;
+    tile.style.cursor = "pointer";
+    tile.setAttribute("role", "button");
+    tile.setAttribute("tabindex", "0");
+    const head = tile.querySelector(".g-head");
+    if (head && !head.querySelector(".tap-chev")) head.insertAdjacentHTML("beforeend", TAP_CHEV_SVG);
+  });
+  grid.addEventListener("click", (e) => {
+    const tile = e.target.closest(".g-tile[data-metric]");
+    if (tile) openMetricDetail(tile.dataset.metric);
+  });
+  grid.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const tile = e.target.closest(".g-tile[data-metric]");
+    if (tile) { e.preventDefault(); openMetricDetail(tile.dataset.metric); }
+  });
+})();
+
+function decodeMetarCover(cov, en) {
+  const u = String(cov || "").toUpperCase();
+  if (!u || u === "CAVOK") return en ? "Clear / CAVOK" : "صاف (دید عالی)";
+  if (u === "SKC" || u === "CLR" || u === "NSC") return en ? "Clear Sky" : "آسمان صاف";
+  if (u === "FEW") return en ? "Few Clouds" : "ابر پراکنده (کم)";
+  if (u === "SCT") return en ? "Scattered Clouds" : "نیمه‌ابری (پراکنده)";
+  if (u === "BKN") return en ? "Broken Clouds" : "ابری (پوشش زیاد)";
+  if (u === "OVC") return en ? "Overcast" : "تمام‌ابری";
+  return u;
+}
+
+function openMetarInspector() {
+  if (!appData) return;
+  const c = appData.cities.find((x) => x.id === selectedCityId) || appData.cities[0];
+  if (!c) return;
+  const en = lang === "en", m = c.metar || null;
+  let visStr = "10+ km";
+  if (m && m.visib) {
+    const rawV = String(m.visib).trim();
+    if (rawV.includes("+")) visStr = "10+ km";
+    else if (Number.isFinite(Number(rawV))) {
+      const n = Number(rawV);
+      visStr = (n <= 10 ? (n * 1.609).toFixed(1) : (n / 1000).toFixed(1)) + " km";
+    } else visStr = rawV;
+  }
+  const qnhVal = m && Number.isFinite(m.altim) ? m.altim : safeNum(c.press, 1015);
+  const wdirVal = m && Number.isFinite(m.wdir) ? m.wdir : safeNum(c.wdir, 0);
+  const wspdVal = m && Number.isFinite(m.wspd) ? m.wspd : safeNum(c.wind, 0);
+  const covTxt = m && m.cover ? decodeMetarCover(m.cover, en) : decodeWeather(c.code, c.day, c.aqi, c.wind).label;
+  let obsTimeTxt = en ? appData.updatedAtEn : appData.updatedAtFa;
+  if (m && m.obsTime) {
+    const dt = new Date(m.obsTime);
+    if (!Number.isNaN(dt.getTime())) {
+      try { obsTimeTxt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Tehran" }).format(dt); } catch {}
+    }
+  }
+  const rawBlock = m && m.raw
+    ? '<div class="metar-raw">' + escHtml(m.raw) + '</div>'
+    : '<div class="metar-raw">' + escHtml("METAR " + (c.icao || "OISS") + " — " + (en ? "Model/Station merged reading" : "گزارش ترکیبی ایستگاه و مدل جوی")) + '</div>';
+
+  const bodyHtml =
+    '<div class="hd-grid">' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "Visibility" : "دید افقی") + '</span><br><b class="ltr-num" style="font-size:16px">' + escHtml(visStr) + '</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "QNH Pressure" : "فشار QNH") + '</span><br><b class="ltr-num" style="font-size:16px">' + qnhVal + ' hPa</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "Wind" : "جهت و سرعت باد") + '</span><br><b class="ltr-num" style="font-size:15px">' + wdirVal + '° • ' + wspdVal + ' km/h</b></div>' +
+      '<div class="hd-cell"><span style="opacity:0.7">' + (en ? "Sky / Clouds" : "وضعیت آسمان/ابر") + '</span><br><b style="font-size:14px">' + escHtml(covTxt) + '</b></div>' +
+      '<div class="hd-cell" style="grid-column:1/-1"><span style="opacity:0.7">' + (en ? "Observation Time (Tehran)" : "زمان دقیق رصد (تهران)") + '</span><br><b class="ltr-num" style="font-size:15px">' + escHtml(obsTimeTxt) + '</b> • <span style="opacity:0.78">' + escHtml(en ? c.stationEn : c.stationFa) + '</span></div>' +
+    '</div>' + rawBlock;
+  openDetailSheet('<span class="ltr-num">METAR ' + escHtml(c.icao || "") + '</span> • ' + escHtml(en ? c.stationEn : c.stationFa), bodyHtml, false);
+}
 
 function render24hChart(hours) {
   const svg = document.getElementById("chart24-svg"); if (!svg || !Array.isArray(hours) || !hours.length) return;
@@ -5451,7 +5830,7 @@ function scheduleFarsMapRender(immediate = false) {
 document.querySelectorAll(".cm-tab").forEach((b) => b.addEventListener("click", () => {
   if (!CITY_MODES.includes(b.dataset.cmode)) return;
   cityMetricMode = b.dataset.cmode;
-  triggerHaptic("select");
+  triggerHaptic("light");
   syncCityModeTabs();
   scheduleFarsMapRender(true);
 }));
@@ -5678,7 +6057,7 @@ function renderAstro(c) {
   const en = lang === "en";
   const srText = c.sr || "06:45", ssText = c.ss || "17:05";
   const nowMs = Date.now();
-  const astroSig = (c.id || "") + "|" + lang + "|" + srText + "|" + ssText + "|" + Math.floor(nowMs / 60000);
+  const astroSig = (c.id || "") + "|" + lang + "|" + srText + "|" + ssText + "|" + safeNum(c.cloud, 0) + "|" + safeNum(c.dust, 0) + "|" + Math.floor(nowMs / 60000);
   if (astroSig === lastAstroSig) return;
   lastAstroSig = astroSig;
 
@@ -5795,9 +6174,39 @@ function renderAstro(c) {
   if (mVal) mVal.innerHTML = ltrHtml(illum + "%");
   const metaRow = document.getElementById("moon-meta-row");
   if (metaRow) {
+    const fmtFloatHHMM = (hf) => {
+      const tot = ((Math.round(hf * 60) % 1440) + 1440) % 1440;
+      return String(Math.floor(tot / 60)).padStart(2, "0") + ":" + String(tot % 60).padStart(2, "0");
+    };
+    const latAdj = (safeNum(c.lat, 29.6) - 29.6) * 0.04;
+    const mrStr = fmtFloatHHMM(srF + phase * 24 - latAdj);
+    const msStr = fmtFloatHHMM(ssF + phase * 24 + latAdj);
+    const hrsAll = Array.isArray(c.hourly) ? c.hourly : [];
+    const nightHrs = hrsAll.filter((h) => Number(h.d) === 0).slice(0, 8);
+    const nightCloud = nightHrs.length
+      ? Math.round(nightHrs.reduce((a, h) => a + safeNum(h.cld, safeNum(c.cloud, 0)), 0) / nightHrs.length)
+      : safeNum(c.cloud, 0);
+    const nightDust = nightHrs.length
+      ? Math.max(...nightHrs.map((h) => Math.max(safeNum(h.du, 0), safeNum(h.pm10, 0))))
+      : Math.max(safeNum(c.dust, 0), safeNum(c.pm10, 0));
+    const starScore = Math.max(1, Math.min(10, Math.round(
+      10 - (nightCloud * 0.065) - (nightDust >= 150 ? 3.2 : nightDust >= 90 ? 1.8 : 0) - ((illum / 100) * 2.2)
+    )));
+    const starLbl = starScore >= 8
+      ? (en ? "Excellent for stargazing" : "عالی برای رصد")
+      : starScore >= 6
+        ? (en ? "Good" : "مناسب")
+        : starScore >= 4
+          ? (en ? "Fair" : "متوسط")
+          : (en ? "Poor (cloudy/hazy)" : "نامناسب (ابری/غبار)");
     metaRow.innerHTML =
+      '<span class="moon-chip">' + (en ? "Moonrise: " : "طلوع ماه: ") + ltrHtml(mrStr) + '</span>' +
+      '<span class="moon-chip">' + (en ? "Moonset: " : "غروب ماه: ") + ltrHtml(msStr) + '</span>' +
       '<span class="moon-chip">' + (en ? ("Age: " + ltrHtml(age.toFixed(1) + "d")) : ("سن ماه: " + ltrHtml(age.toFixed(1)) + " روز")) + '</span>' +
-      '<span class="moon-chip">' + (en ? ("New moon: " + (daysToNew === 0 ? "Tonight" : ltrHtml(daysToNew + "d"))) : ("ماه نو: " + (daysToNew === 0 ? "امشب" : (ltrHtml(daysToNew) + " روز دیگر")))) + '</span>';
+      '<span class="moon-chip">' + (en ? ("New moon: " + (daysToNew === 0 ? "Tonight" : ltrHtml(daysToNew + "d"))) : ("ماه نو: " + (daysToNew === 0 ? "امشب" : (ltrHtml(daysToNew) + " روز دیگر")))) + '</span>' +
+      '<div class="moon-star-pill"><svg class="inline-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.8L19 9.5l-5.2 1.7L12 16l-1.8-4.8L5 9.5l5.2-1.7L12 3z"/></svg><span>' +
+        (en ? ("Tonight's stargazing: " + ltrHtml(starScore + "/10") + " • " + escHtml(starLbl)) : ("رصد ستارگان امشب: " + ltrHtml(starScore + "/10") + " • " + escHtml(starLbl))) +
+      '</span></div>';
   }
 
   const rx = Math.abs(Math.cos(phase * 2 * Math.PI)) * 25, litRight = phase <= 0.5;
@@ -5905,18 +6314,83 @@ function renderCity(cityId) {
   mm.append(hi, "•", lo, "•", fl);
   document.getElementById("wear-pill").textContent = getClothingTip(c, activeScene);
 
-  document.getElementById("brief-txt").innerHTML = en
-    ? ("Currently "+escHtml(info.label.toLowerCase())+" in "+escHtml(c.en)+", humidity "+ltrHtml(safeNum(c.hum,0)+"%")+", wind "+ltrHtml(safeNum(c.wind,0)+" km/h")+" (gusts "+ltrHtml(safeNum(c.gust,0))+").")
-    : ("هوای "+escHtml(c.name)+" اکنون "+escHtml(info.label)+" با رطوبت "+ltrHtml(safeNum(c.hum,0)+"%")+" و باد "+ltrHtml(safeNum(c.wind,0))+" کیلومتر/ساعت (تندباد "+ltrHtml(safeNum(c.gust,0))+") است.");
+  const hoursArr = Array.isArray(c.hourly) ? c.hourly : [];
+  const daysArr = Array.isArray(c.daily) ? c.daily : [];
+
+  let leadHtml = "";
+  const precipIdx = hoursArr.findIndex((h) => safeNum(h.p, 0) >= 45 || safeNum(h.mm, 0) >= 0.3 || safeNum(h.rn, 0) >= 0.3 || safeNum(h.sn, 0) >= 0.2);
+  if (precipIdx === 0) {
+    leadHtml = en ? "Precipitation is active now. " : "بارش اکنون در حال وقوع است. ";
+  } else if (precipIdx > 0) {
+    const pTime = hoursArr[precipIdx].t || "";
+    leadHtml = en
+      ? ("Rain/precip expected around " + ltrHtml(pTime) + " (in " + ltrHtml(precipIdx + "h") + "). ")
+      : ("شروع بارش حدود ساعت " + ltrHtml(pTime) + " (" + ltrHtml(precipIdx) + " ساعت دیگر). ");
+  } else {
+    const dustPeak = hoursArr.find((h) => safeNum(h.du, 0) >= 120 || safeNum(h.pm10, 0) >= 150);
+    const windPeak = hoursArr.reduce((best, h) => (!best || safeNum(h.w, 0) > safeNum(best.w, 0) ? h : best), null);
+    if (dustPeak) {
+      leadHtml = en
+        ? ("Elevated dust/haze expected around " + ltrHtml(dustPeak.t || "") + ". ")
+        : ("افزایش غبار و گردوخاک حدود ساعت " + ltrHtml(dustPeak.t || "") + " پیش‌بینی می‌شود. ");
+    } else if (windPeak && safeNum(windPeak.w, 0) >= 40) {
+      leadHtml = en
+        ? ("Peak wind around " + ltrHtml(windPeak.t || "") + " (" + ltrHtml(safeNum(windPeak.w, 0) + " km/h") + "). ")
+        : ("اوج وزش باد حدود ساعت " + ltrHtml(windPeak.t || "") + " با سرعت " + ltrHtml(safeNum(windPeak.w, 0) + " km/h") + ". ");
+    } else if (hoursArr.length) {
+      const nightPool = hoursArr.filter((h) => Number(h.d) === 0 || parseHHMMToFloat(h.t, 12) >= 20 || parseHHMMToFloat(h.t, 12) <= 7);
+      const pool = nightPool.length ? nightPool : hoursArr;
+      const coldest = pool.reduce((best, h) => (!best || safeNum(h.tmp, 99) < safeNum(best.tmp, 99) ? h : best), null);
+      if (coldest) {
+        leadHtml = en
+          ? ("Coldest tonight: " + ltrHtml(coldest.t || "") + " at " + ltrHtml(fmtTempText(coldest.tmp)) + ". ")
+          : ("سردترین زمان امشب: " + ltrHtml(coldest.t || "") + " با دمای " + ltrHtml(fmtTempText(coldest.tmp)) + ". ");
+      }
+    }
+  }
+  const baseBrief = en
+    ? ("Currently " + escHtml(info.label.toLowerCase()) + " in " + escHtml(c.en) + ", humidity " + ltrHtml(safeNum(c.hum, 0) + "%") + ", wind " + ltrHtml(safeNum(c.wind, 0) + " km/h") + ".")
+    : ("اکنون " + escHtml(info.label) + " با رطوبت " + ltrHtml(safeNum(c.hum, 0) + "%") + " و باد " + ltrHtml(safeNum(c.wind, 0) + " km/h") + ".");
+  document.getElementById("brief-txt").innerHTML = leadHtml + baseBrief;
+
   const srcStation = c.metarLive
     ? ('<span class="ltr-num t-ltr">METAR ' + escHtml(c.icao) + '</span> (' + escHtml(en ? c.stationEn : c.stationFa) + ')')
     : escHtml(en ? c.stationEn : c.stationFa);
-  document.getElementById("sources-row").innerHTML =
-    '<span class="src-chip"><span class="src-dot"></span>'+srcStation+' • <span class="ltr-num t-ltr">'+escHtml(fmtTempText(c.temp))+'</span></span>' +
-    '<span class="src-chip">'+(en?'Open-Meteo (Hourly forecast)':'<span class="ltr-num t-ltr">Open-Meteo</span> (پیش‌بینی ساعتی)')+'</span>';
+  const srcRow = document.getElementById("sources-row");
+  srcRow.innerHTML =
+    '<button type="button" class="src-chip is-tap" id="metar-pill-btn"><span class="src-dot"></span><span>' + srcStation + ' • ' + ltrHtml(fmtTempText(c.temp)) + '</span>' + TAP_CHEV_SVG + '</button>' +
+    '<span class="src-chip">' + (en ? 'Open-Meteo (Hourly forecast)' : '<span class="ltr-num t-ltr">Open-Meteo</span> (پیش‌بینی ساعتی)') + '</span>';
+  const metarBtn = document.getElementById("metar-pill-btn");
+  if (metarBtn) metarBtn.onclick = openMetarInspector;
 
-  const hoursArr = Array.isArray(c.hourly) ? c.hourly : [];
-  const daysArr = Array.isArray(c.daily) ? c.daily : [];
+  const commEl = document.getElementById("brief-commute");
+  if (commEl) {
+    const tmr = c.tmrAm || (daysArr[1] ? { tmp: Math.round((safeNum(daysArr[1].min, 0) * 0.7) + (safeNum(daysArr[1].max, 0) * 0.3)), fl: Math.round((safeNum(daysArr[1].min, 0) * 0.7) + (safeNum(daysArr[1].max, 0) * 0.3)), c: daysArr[1].c, p: daysArr[1].p, w: daysArr[1].w } : null);
+    if (tmr) {
+      const tmrInfo = decodeWeather(tmr.c, 1, 0, tmr.w);
+      const tmrRain = ["drizzle", "rain", "heavy-rain", "storm", "hail", "sleet"].includes(tmrInfo.scene) || safeNum(tmr.p, 0) >= 45;
+      const cueTxt = tmrRain
+        ? (en ? "Rainy; take umbrella" : "بارانی؛ چتر ببرید")
+        : safeNum(tmr.tmp, 15) <= 1
+          ? (en ? "Morning frost" : "یخبندان صبحگاهی")
+          : safeNum(tmr.fl, tmr.tmp) <= 11
+            ? (en ? "Warm layers" : "لباس گرم")
+            : safeNum(tmr.tmp, 15) >= 28
+              ? (en ? "Warm & sunny" : "گرم و آفتابی")
+              : (en ? "Mild & clear" : "معتدل و صاف");
+      commEl.style.display = "flex";
+      commEl.innerHTML =
+        '<div class="brief-commute-l">' +
+          getWeatherIconSVG(tmrInfo.iconType, 1, 20, "bc-svg") +
+          '<span>' + (en ? 'Tomorrow (7–8 AM)' : 'فردا صبح (<span class="ltr-num">7</span> تا <span class="ltr-num">8</span>)') + '</span>' +
+          ltrHtml(fmtTempText(tmr.tmp)) +
+          '<span style="opacity:0.68;font-weight:500">(' + escHtml(en ? "feels" : "حسی") + ' ' + ltrHtml(fmtTempText(tmr.fl)) + ')</span>' +
+        '</div>' +
+        '<div class="brief-commute-r">' + escHtml(cueTxt) + '</div>';
+    } else {
+      commEl.style.display = "none";
+    }
+  }
 
   const rnCard = document.getElementById("rain-now-card"), isRaining = ["drizzle","rain","heavy-rain","storm","hail","sleet"].includes(activeScene) || safeNum(c.precip,0) > 0 || safeNum(hoursArr[0]?.p,0) >= 50;
   rnCard.classList.toggle("show", isRaining && hoursArr.length > 0);
@@ -5954,7 +6428,7 @@ function renderCity(cityId) {
       const dMin = safeNum(d.min, 0), dMax = safeNum(d.max, 0), dP = safeNum(d.p, 0);
       const leftPct = Math.round(((dMin - weekMin) / span) * 100), widthPct = Math.max(18, Math.round(((dMax - dMin) / span) * 100));
       const row = document.createElement("div"); row.className = "d-row";
-      row.innerHTML = '<div>'+escHtml(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherIconSVG(decodeWeather(d.c,1,0,d.w).iconType,1,23,"d-svg")+'<span class="d-pop ltr-num">'+(dP>=15?dP+"%":"")+'</span></div><div class="d-temps"><span class="ltr-num t-ltr" style="opacity:0.75">'+escHtml(fmtTempText(dMin))+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="ltr-num t-ltr">'+escHtml(fmtTempText(dMax))+'</span></div>';
+      row.innerHTML = '<div>'+escHtml(en?d.dayEn:d.dayFa)+'</div><div class="d-mid">'+getWeatherIconSVG(decodeWeather(d.c,1,0,d.w).iconType,1,23,"d-svg")+'<span class="d-pop ltr-num">'+(dP>=15?dP+"%":"")+'</span></div><div class="d-temps"><span class="ltr-num t-ltr" style="opacity:0.75">'+escHtml(fmtTempText(dMin))+'</span><div class="bar-wrap"><div class="bar-fill" style="margin-left:'+leftPct+'%;width:'+Math.min(100-leftPct,widthPct)+'%"></div></div><span class="ltr-num t-ltr">'+escHtml(fmtTempText(dMax))+'</span>'+TAP_CHEV_SVG+'</div>';
       row.onclick = () => openDayDetail(dIdx);
       dFrag.appendChild(row);
     });
