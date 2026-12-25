@@ -839,7 +839,7 @@ body.mode-light .compact-header{border-bottom-color:rgba(15,23,42,0.10);box-shad
 .compact-header.show{opacity:1;transform:translate3d(0,0,0)}
 .ch-temp{font-size:24px;font-weight:700;letter-spacing:-0.4px;line-height:1.15}.ch-cond,.ch-city{font-size:13px;font-weight:600;opacity:0.92}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(28px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) calc(164px + env(safe-area-inset-bottom,0px)) calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));padding-bottom:calc(164px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;touch-action:pan-y;padding:calc(28px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) calc(164px + env(safe-area-inset-bottom,0px)) calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));padding-bottom:calc(164px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
 /* مخفی شدن کامل صفحه اصلی هنگام باز بودن گذر زمان تا دمای دوتایی و تداخل لایه پیش نیاید */
 body.scrubbing{overflow:hidden;overscroll-behavior:none}
 body.scrubbing .app,body.scrubbing .bottom-dock{opacity:0;visibility:hidden;transform:translate3d(0,44px,0);pointer-events:none;transition:opacity .18s var(--ease-snappy),transform .24s var(--ease-snappy),visibility 0s linear .18s}
@@ -1275,6 +1275,20 @@ body.mode-light .city-row.active{background:rgba(2,132,199,0.10);border-color:rg
 .mode-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.lang-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .menu-q-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .menu-q-grid .city-opt{font-size:11.5px;padding:6px 4px}
+.fx-preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 8px}
+.fx-preview-head .sec-lbl{margin:0}
+.fx-preview-fps{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.34);color:#7dd3fc}
+body.mode-light .fx-preview-fps{background:rgba(2,132,199,0.10);color:#0369a1;border-color:rgba(2,132,199,0.22)}
+.fx-preview-row{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px;-webkit-overflow-scrolling:touch}
+.fx-preview-row::-webkit-scrollbar{display:none}
+.fx-pv-pill{flex-shrink:0;min-height:34px;padding:5px 12px;border-radius:999px;border:1px solid rgba(148,163,184,0.26);background:rgba(148,163,184,0.12);color:inherit;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;transition:transform .14s var(--ease-snappy),background .16s ease,color .16s ease}
+.fx-pv-pill:active{transform:scale(0.95)}
+.fx-pv-pill.active{background:#2563eb;color:#ffffff;border-color:transparent}
+#menu-sheet.preview-peek{background:transparent;pointer-events:none;align-items:flex-end}
+#menu-sheet.preview-peek .sheet-box{pointer-events:auto;background:rgba(14,24,46,0.74);border-color:rgba(255,255,255,0.24);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);padding:14px 16px;border-radius:24px;box-shadow:0 14px 34px rgba(0,0,0,0.32)}
+body.mode-light #menu-sheet.preview-peek .sheet-box{background:rgba(255,255,255,0.88);border-color:rgba(15,23,42,0.14);color:#0f172a}
+#menu-sheet.preview-peek .pv-hide{display:none}
+#menu-sheet.preview-peek .fx-preview-head{margin-top:0}
 .sheet-links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .sheet-row-btn{display:flex;align-items:center;justify-content:space-between;text-decoration:none;width:100%;min-height:42px;padding:0 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.22);background:rgba(148,163,184,0.08);color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .safe-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block}
@@ -1813,21 +1827,30 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
 <div class="modal-bg" id="menu-sheet">
   <div class="sheet-box">
     <div class="sheet-title"><span id="lbl-settings">تنظیمات و امکانات</span><button type="button" id="menu-close-x" style="background:none;border:none;color:inherit;font-size:18px;cursor:pointer">✕</button></div>
-    <div class="sec-lbl">زبان برنامه / Language</div>
-    <div class="lang-row"><button class="city-opt" data-lang="fa" type="button">فارسی</button><button class="city-opt" data-lang="en" type="button">English</button></div>
-    <div class="sec-lbl" id="lbl-theme-sec">حالت نمایش ظاهر</div>
-    <div class="mode-row"><button class="city-opt" data-mode="sky" id="m-btn-sky" type="button">آسمان زنده</button><button class="city-opt" data-mode="light" id="m-btn-light" type="button">روشن</button><button class="city-opt" data-mode="dark" id="m-btn-dark" type="button">تیره</button></div>
-    <div class="sec-lbl" id="lbl-gfx-sec">کیفیت گرافیک و عملکرد</div>
-    <div class="menu-q-grid" id="menu-quality-grid"></div>
-    <div class="sec-lbl" id="lbl-cmp-sec">مقایسه سریع با شهر دوم</div>
-    <div class="cmp-box"><select class="cmp-select" id="cmp-select"></select><div class="cmp-grid" id="cmp-grid"></div></div>
-    <div class="sheet-links">
-      <button class="sheet-row-btn" id="install-home-btn" type="button"><span>افزودن به صفحه اصلی گوشی</span><span>＋</span></button>
-      <button class="sheet-row-btn" id="menu-30d-btn" type="button"><span id="lbl-menu-30d">نمودار روند ۳۰ روز گذشته</span><span>↗</span></button>
-      <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener noreferrer"><span id="lbl-menu-ch">کانال تعطیلی فارس (@TatiliFars)</span><span>↗</span></a>
-      <button class="sheet-row-btn" id="privacy-btn" type="button"><span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span><span id="lbl-menu-priv">حریم خصوصی و امنیت</span></span><span>‹</span></button>
+    <div class="pv-hide">
+      <div class="sec-lbl">زبان برنامه / Language</div>
+      <div class="lang-row"><button class="city-opt" data-lang="fa" type="button">فارسی</button><button class="city-opt" data-lang="en" type="button">English</button></div>
+      <div class="sec-lbl" id="lbl-theme-sec">حالت نمایش ظاهر</div>
+      <div class="mode-row"><button class="city-opt" data-mode="sky" id="m-btn-sky" type="button">آسمان زنده</button><button class="city-opt" data-mode="light" id="m-btn-light" type="button">روشن</button><button class="city-opt" data-mode="dark" id="m-btn-dark" type="button">تیره</button></div>
+      <div class="sec-lbl" id="lbl-gfx-sec">کیفیت گرافیک و عملکرد</div>
+      <div class="menu-q-grid" id="menu-quality-grid"></div>
     </div>
-    <div class="copyright-btn" id="copyright-trigger">© All rights reserved by <b>Parsa Juju</b></div>
+    <div class="fx-preview-head">
+      <span class="sec-lbl" id="lbl-fx-preview">پیش‌نمایش جلوه‌های جوی (تست زنده)</span>
+      <span class="fx-preview-fps ltr-num" id="fx-preview-fps">60 FPS</span>
+    </div>
+    <div class="fx-preview-row" id="menu-fx-preview-row" role="group" aria-label="پیش‌نمایش جلوه‌های جوی"></div>
+    <div class="pv-hide">
+      <div class="sec-lbl" id="lbl-cmp-sec">مقایسه سریع با شهر دوم</div>
+      <div class="cmp-box"><select class="cmp-select" id="cmp-select"></select><div class="cmp-grid" id="cmp-grid"></div></div>
+      <div class="sheet-links">
+        <button class="sheet-row-btn" id="install-home-btn" type="button"><span>افزودن به صفحه اصلی گوشی</span><span>＋</span></button>
+        <button class="sheet-row-btn" id="menu-30d-btn" type="button"><span id="lbl-menu-30d">نمودار روند ۳۰ روز گذشته</span><span>↗</span></button>
+        <a class="sheet-row-btn" id="ch-link" href="https://t.me/TatiliFars" target="_blank" rel="noopener noreferrer"><span id="lbl-menu-ch">کانال تعطیلی فارس (@TatiliFars)</span><span>↗</span></a>
+        <button class="sheet-row-btn" id="privacy-btn" type="button"><span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span><span id="lbl-menu-priv">حریم خصوصی و امنیت</span></span><span>‹</span></button>
+      </div>
+      <div class="copyright-btn" id="copyright-trigger">© All rights reserved by <b>Parsa Juju</b></div>
+    </div>
   </div>
 </div>
 
@@ -2333,15 +2356,15 @@ const WeatherEngine = (() => {
   const fxCanvas = document.getElementById("fx-fg"), ctx = fxCanvas.getContext("2d", { alpha: true });
 
   const TIER_CFG = {
-    2: { name:"فوق‌العاده", glScale:0.65, dprMax:1.5, density:1.0, fpsCap:60, useGl:true, life:true },
-    1: { name:"متعادل", glScale:0.42, dprMax:1.0, density:0.55, fpsCap:45, useGl:true, life:true },
-    0: { name:"سبک", glScale:0.25, dprMax:1.0, density:0.25, fpsCap:30, useGl:false, life:false }
+    2: { name:"فوق‌العاده", glScale:0.55, dprMax:1.25, density:1.0, useGl:true, life:true },
+    1: { name:"متعادل", glScale:0.38, dprMax:1.0, density:0.65, useGl:true, life:true },
+    0: { name:"سبک", glScale:0.25, dprMax:1.0, density:0.32, useGl:false, life:false }
   };
   const SCENE_PARAMS = {
-    "clear-day":{cloud:0.14,fog:0.04,sun:0.85,night:0,dust:0,desat:0,darken:0,spd:0.12},
-    "clear-night":{cloud:0.05,fog:0.04,sun:0,night:1,dust:0,desat:0,darken:0,spd:0.09},
-    "partly-day":{cloud:0.52,fog:0.08,sun:0.55,night:0,dust:0,desat:0.08,darken:0.06,spd:0.19},
-    "partly-night":{cloud:0.50,fog:0.08,sun:0,night:1,dust:0,desat:0.08,darken:0.06,spd:0.16},
+    "clear-day":{cloud:0.14,fog:0.04,sun:0.88,night:0,dust:0,desat:0,darken:0,spd:0.12},
+    "clear-night":{cloud:0.04,fog:0.04,sun:0,night:1,dust:0,desat:0,darken:0,spd:0.08},
+    "partly-day":{cloud:0.52,fog:0.08,sun:0.58,night:0,dust:0,desat:0.08,darken:0.06,spd:0.19},
+    "partly-night":{cloud:0.48,fog:0.08,sun:0,night:1,dust:0,desat:0.08,darken:0.06,spd:0.16},
     "cloudy":{cloud:0.92,fog:0.18,sun:0.05,night:0,dust:0,desat:0.64,darken:0.22,spd:0.22},
     "cloudy-night":{cloud:0.94,fog:0.16,sun:0,night:1,dust:0,desat:0.52,darken:0.18,spd:0.20},
     "drizzle":{cloud:0.82,fog:0.24,sun:0,night:0,dust:0,desat:0.58,darken:0.28,spd:0.30},
@@ -2356,23 +2379,146 @@ const WeatherEngine = (() => {
     "windstorm":{cloud:0.86,fog:0.30,sun:0,night:0.10,dust:0.26,desat:0.66,darken:0.34,spd:0.84}
   };
   const OVERCAST_TINT = { top:[0.17,0.22,0.29], mid:[0.27,0.34,0.42], bot:[0.41,0.48,0.56] };
-  const DUST_TINT = { top:[0.34,0.25,0.16], mid:[0.50,0.38,0.24], bot:[0.66,0.52,0.36] };
+  const DUST_TINT = { top:[0.36,0.26,0.16], mid:[0.52,0.39,0.24], bot:[0.68,0.53,0.36] };
+  const NIGHT_SCENES = new Set(["clear-night","partly-night","cloudy-night"]);
 
   const prefersReducedMotion = Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const storedGfx = safeStorageGet("tf_gfx", "auto");
-  let qualityPref = ["auto", "high", "medium", "low"].includes(storedGfx) ? storedGfx : "auto", tier = detectTier(), scene = "clear-day";
+  let qualityPref = ["auto", "high", "medium", "low"].includes(storedGfx) ? storedGfx : "auto";
+  let tier = detectTier(), scene = "clear-day";
   let curP = cloneP(SCENE_PARAMS["clear-day"]), targetP = SCENE_PARAMS["clear-day"];
   let W = window.innerWidth, H = window.innerHeight, dpr = 1, rafId = 0, lastTs = 0, timeSec = 0, running = false;
-  let fpsCurrent = 60, fpsAccum = 0, fpsFrames = 0, slowWindows = 0, bootFpsChecks = 0, gl = null, glProg = null, glUni = null, glReady = false;
-  let flashVal = 0, flashX = 0.5, flashAge = -1, nextFlashAt = 3.2;
-  let windKmh = 12, targetWindKmh = 12, fxFade = 1.0, fgClearedForTab = false;
+  let fpsCurrent = 60, fpsAccum = 0, fpsFrames = 0, dynDensityScale = 1.0, dynDprCap = 1.25;
+  let gl = null, glProg = null, glUni = null, glReady = false;
+  let flashVal = 0, flashX = 0.5, flashAge = -1, nextFlashAt = 5.5, boltCount = 0;
+  const BOLT_X = new Float32Array(12), BOLT_Y = new Float32Array(12);
+  let windKmh = 12, targetWindKmh = 12, fxFade = 1.0;
   let solarHour = getCurrentTehranHourFloat(), targetSolarHour = solarHour, scrollParallax = 0;
   let srHour = 6.75, ssHour = 17.08, lastCssBg = "", lastCssTs = 0;
-  const NIGHT_SCENES = new Set(["clear-night","partly-night","cloudy-night"]);
-  let drops = [], glassBeads = [], trails = [], rainSplashes = [], hailStones = [], hailImpacts = [];
-  let flakes = [], snowPile = 0, stars = [], dustGrains = [], windStreaks = [], ecoClouds = [], fogLayers = [];
-  let birds = [], nextBirdAt = 12, meteor = null, nextMeteorAt = 48;
-  let mtnCache = null, moonCache = { key: "", cv: null }, flakeCache = null;
+  let nextMeteorAt = 12.0;
+  const meteor = { active:false, x:0, y:0, vx:0, vy:0, dist:0, len:0, life:0, maxLife:1 };
+  let cardHitY = -1, cardLeft = 16, cardRight = Math.max(200, W - 16), cardTopDocY = -1;
+  let mtnCache = null, mtnLayerCanvas = null, mtnCacheSig = "", moonCache = { key: "", cv: null };
+
+  // === Offscreen Pre-Rendered Sprite Cache (built ONCE; zero per-frame gradients!) ===
+  function makeSprite(w, h, drawFn) {
+    try {
+      const cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      const g = cv.getContext("2d");
+      if (!g) return null;
+      drawFn(g, w, h);
+      return cv;
+    } catch { return null; }
+  }
+  const SPR = {
+    flake: makeSprite(32, 32, (g, w, h) => {
+      const rg = g.createRadialGradient(16, 16, 1, 16, 16, 15);
+      rg.addColorStop(0, "rgba(255,255,255,0.98)");
+      rg.addColorStop(0.42, "rgba(241,248,255,0.72)");
+      rg.addColorStop(1, "rgba(241,248,255,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    hail: makeSprite(24, 24, (g) => {
+      g.translate(12, 12);
+      g.fillStyle = "rgba(214,242,255,0.96)";
+      g.beginPath();
+      g.moveTo(0, -8.5); g.lineTo(7, -3.5); g.lineTo(6, 5.5); g.lineTo(-1, 8.5); g.lineTo(-7.5, 3); g.lineTo(-6.5, -5);
+      g.closePath(); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.95)";
+      g.beginPath(); g.moveTo(0, -8); g.lineTo(4.5, -3); g.lineTo(-1, 0); g.lineTo(-5.5, -4); g.closePath(); g.fill();
+      g.strokeStyle = "rgba(125,211,252,0.72)"; g.lineWidth = 1.2; g.stroke();
+    }),
+    sunHalo: makeSprite(160, 160, (g, w, h) => {
+      const rg = g.createRadialGradient(80, 80, 6, 80, 80, 78);
+      rg.addColorStop(0, "rgba(255,254,246,0.96)");
+      rg.addColorStop(0.18, "rgba(255,248,224,0.62)");
+      rg.addColorStop(0.45, "rgba(218,236,255,0.24)");
+      rg.addColorStop(1, "rgba(212,232,255,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    sunHaloWarm: makeSprite(160, 160, (g, w, h) => {
+      const rg = g.createRadialGradient(80, 80, 6, 80, 80, 78);
+      rg.addColorStop(0, "rgba(255,252,240,0.96)");
+      rg.addColorStop(0.20, "rgba(255,224,182,0.64)");
+      rg.addColorStop(0.50, "rgba(255,192,150,0.24)");
+      rg.addColorStop(1, "rgba(255,180,140,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    moonHalo: makeSprite(128, 128, (g, w, h) => {
+      const rg = g.createRadialGradient(64, 64, 8, 64, 64, 62);
+      rg.addColorStop(0, "rgba(226,238,255,0.48)");
+      rg.addColorStop(0.42, "rgba(165,198,238,0.16)");
+      rg.addColorStop(1, "rgba(148,176,214,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    fogPuff: makeSprite(160, 80, (g) => {
+      g.save(); g.translate(80, 40); g.scale(1, 0.5);
+      const rg = g.createRadialGradient(0, 0, 4, 0, 0, 78);
+      rg.addColorStop(0, "rgba(232,242,252,0.52)");
+      rg.addColorStop(0.52, "rgba(226,238,248,0.24)");
+      rg.addColorStop(1, "rgba(226,238,248,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }),
+    fogPuffLight: makeSprite(160, 80, (g) => {
+      g.save(); g.translate(80, 40); g.scale(1, 0.5);
+      const rg = g.createRadialGradient(0, 0, 4, 0, 0, 78);
+      rg.addColorStop(0, "rgba(148,163,184,0.34)");
+      rg.addColorStop(0.55, "rgba(148,163,184,0.14)");
+      rg.addColorStop(1, "rgba(148,163,184,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }),
+    dustBand: makeSprite(160, 80, (g) => {
+      g.save(); g.translate(80, 40); g.scale(1, 0.5);
+      const rg = g.createRadialGradient(0, 0, 4, 0, 0, 78);
+      rg.addColorStop(0, "rgba(232,182,112,0.44)");
+      rg.addColorStop(0.55, "rgba(205,152,82,0.18)");
+      rg.addColorStop(1, "rgba(205,152,82,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 78, 0, Math.PI * 2); g.fill();
+      g.restore();
+    }),
+    dustMote: makeSprite(16, 16, (g, w, h) => {
+      const rg = g.createRadialGradient(8, 8, 1, 8, 8, 7.5);
+      rg.addColorStop(0, "rgba(255,236,188,0.92)");
+      rg.addColorStop(0.55, "rgba(234,186,112,0.42)");
+      rg.addColorStop(1, "rgba(234,186,112,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    star: makeSprite(20, 20, (g, w, h) => {
+      const rg = g.createRadialGradient(10, 10, 0.6, 10, 10, 9.5);
+      rg.addColorStop(0, "rgba(255,255,255,1)");
+      rg.addColorStop(0.32, "rgba(224,240,255,0.52)");
+      rg.addColorStop(1, "rgba(224,240,255,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    }),
+    flashGlow: makeSprite(192, 128, (g) => {
+      g.save(); g.translate(96, 64); g.scale(1, 0.66);
+      const rg = g.createRadialGradient(0, 0, 4, 0, 0, 94);
+      rg.addColorStop(0, "rgba(226,240,255,0.72)");
+      rg.addColorStop(0.45, "rgba(147,197,253,0.28)");
+      rg.addColorStop(1, "rgba(147,197,253,0)");
+      g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 94, 0, Math.PI * 2); g.fill();
+      g.restore();
+    })
+  };
+
+  // === Zero-GC Pre-Allocated Fixed-Size Particle Pools ===
+  const MAX_DROPS = 110, MAX_SPLASH = 48, MAX_HAIL = 64, MAX_HGLINT = 28;
+  const MAX_FLAKES = 90, MAX_STARS = 76, MAX_DUST = 64, MAX_FOG = 7, MAX_MOTES = 20, MAX_CLOUDS = 5;
+  const DROP_POOL = Array.from({ length: MAX_DROPS }, () => ({ plane:0, x:0, y:0, vx:0, vy:0, len:16, w:1, alpha:0.25 }));
+  const SPLASH_POOL = Array.from({ length: MAX_SPLASH }, () => ({ active:false, x:0, y:0, vx:0, vy:0, life:0, maxLife:0.28, r:1.4 }));
+  const HAIL_POOL = Array.from({ length: MAX_HAIL }, () => ({ x:0, y:0, vx:0, vy:0, r:2.8, bounced:false, alpha:0.85 }));
+  const HGLINT_POOL = Array.from({ length: MAX_HGLINT }, () => ({ active:false, x:0, y:0, vx1:0, vx2:0, life:0, maxLife:0.18 }));
+  const FLAKE_POOL = Array.from({ length: MAX_FLAKES }, () => ({ x:0, y:0, layer:0, r:2.5, vy:28, sway:14, phase:0, alpha:0.6 }));
+  const STAR_POOL = Array.from({ length: MAX_STARS }, () => ({ x:0, y:0, layer:0, r:1, phase:0, spd:1, base:0.6 }));
+  const DUST_POOL = Array.from({ length: MAX_DUST }, () => ({ x:0, y:0, vx:80, vy:0, r:2, alpha:0.3 }));
+  const FOG_POOL = Array.from({ length: MAX_FOG }, () => ({ x:0, y:0, rx:220, ry:68, vx:14, alpha:0.22, kind:0 }));
+  const MOTE_POOL = Array.from({ length: MAX_MOTES }, () => ({ x:0, y:0, vx:8, vy:-5, r:2.2, phase:0, alpha:0.28 }));
+  const CLOUD_POOL = Array.from({ length: MAX_CLOUDS }, () => ({ x:0, y:0, rx:180, ry:52, vx:7, alpha:0.18 }));
+  let activeDrops = 0, activeHail = 0, activeFlakes = 0, activeStars = 0, activeDust = 0, activeFog = 0, activeMotes = 0, activeClouds = 0;
+  let splashCursor = 0, glintCursor = 0;
 
   function cloneP(p) { return { cloud:p.cloud, fog:p.fog, sun:p.sun, night:p.night, dust:p.dust, desat:p.desat, darken:p.darken, spd:p.spd }; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -2393,6 +2539,18 @@ const WeatherEngine = (() => {
     if (prefersReducedMotion) return 0;
     const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 4;
     if (c <= 2 || m <= 2) return 0; if (IS_BALE_HOST || c <= 4 || m <= 4) return 1; return 2;
+  }
+  function measureCardEdge() {
+    const card = document.getElementById("hourly-card");
+    if (!card) { cardTopDocY = -1; cardHitY = -1; return; }
+    const r = card.getBoundingClientRect();
+    cardTopDocY = r.top + (window.scrollY || 0);
+    cardLeft = Math.max(8, r.left + 10);
+    cardRight = Math.min(W - 8, r.right - 10);
+    cardHitY = r.top;
+  }
+  function updateCardHitFromScroll(y) {
+    if (cardTopDocY > 0) cardHitY = cardTopDocY - y;
   }
 
   /* Continuous realistic solar sky stops — smooth atmospheric transitions, no harsh yellow flashes */
@@ -2558,6 +2716,7 @@ const WeatherEngine = (() => {
         return { pts, amp: L.amp, haze: L.haze, dark: L.dark };
       })
     };
+    mtnCacheSig = "";
   }
 
   function ensureFlakeSprite() {
@@ -2629,41 +2788,251 @@ const WeatherEngine = (() => {
     } catch { return null; }
   }
 
+  function getCachedMountainCanvas(sky, isLight, isDark) {
+    const sig = W + "|" + H + "|" + (isLight ? "L" : isDark ? "D" : "S") + "|" + Math.round(sky.bot[0] * 18) + "," + Math.round(sky.bot[1] * 18) + "," + Math.round(sky.bot[2] * 18) + "|" + Math.round(curP.fog * 6);
+    if (mtnLayerCanvas && mtnCacheSig === sig) return mtnLayerCanvas;
+    if (!mtnCache || mtnCache.W !== W || mtnCache.H !== H) buildMountainProfiles();
+    try {
+      if (!mtnLayerCanvas) mtnLayerCanvas = document.createElement("canvas");
+      mtnLayerCanvas.width = Math.max(1, Math.floor(W * dpr));
+      mtnLayerCanvas.height = Math.max(1, Math.floor(H * dpr));
+      const g = mtnLayerCanvas.getContext("2d");
+      if (!g) return null;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, W, H);
+      const baseY = H * 0.54;
+      const hazeBase = isLight ? [0.85,0.84,0.86] : isDark ? [0.16,0.13,0.14] : sky.bot;
+      const ridgeDark = isLight ? [0.34,0.35,0.38] : isDark ? [0.09,0.07,0.08] : lerpRGB([0.04,0.09,0.18], sky.top, 0.28);
+      mtnCache.layers.forEach((L, idx) => {
+        const colTop = lerpRGB(ridgeDark, hazeBase, L.haze);
+        const colBot = lerpRGB(ridgeDark, hazeBase, Math.max(0.04, L.haze * 0.32));
+        const aTop = isLight ? (0.18 + idx * 0.08) : (0.28 + idx * 0.15);
+        const aBot = isLight ? 0.04 : (0.14 + idx * 0.08);
+        g.beginPath();
+        g.moveTo(0, H);
+        for (let i = 0; i < L.pts.length; i++) g.lineTo(L.pts[i][0], baseY + L.pts[i][1]);
+        g.lineTo(W, H);
+        g.closePath();
+        const grad = g.createLinearGradient(0, baseY - 90, 0, baseY + 185);
+        grad.addColorStop(0, rgbCss(colTop, aTop));
+        grad.addColorStop(0.68, rgbCss(colBot, aBot));
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = grad;
+        g.fill();
+      });
+      mtnCacheSig = sig;
+      return mtnLayerCanvas;
+    } catch { return null; }
+  }
+
   function resize() {
-    W = window.innerWidth; H = window.innerHeight; const cfg = TIER_CFG[tier];
-    const rawDpr = Math.min(window.devicePixelRatio || 1, Math.min(1.25, cfg.dprMax));
-    const resScale = Math.min(1, 960 / Math.max(1, W * rawDpr));
+    W = window.innerWidth; H = window.innerHeight;
+    const cfg = TIER_CFG[tier];
+    const maxW = W < 768 ? 720 : 960;
+    const rawDpr = Math.min(window.devicePixelRatio || 1, Math.min(dynDprCap, cfg.dprMax));
+    const resScale = Math.min(1, maxW / Math.max(1, W * rawDpr));
     dpr = rawDpr * resScale;
     fxCanvas.width = Math.max(1, Math.floor(W * dpr)); fxCanvas.height = Math.max(1, Math.floor(H * dpr)); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     midCanvas.width = Math.max(1, Math.floor(W * dpr)); midCanvas.height = Math.max(1, Math.floor(H * dpr)); mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (glReady && cfg.useGl) {
-      const glW = Math.min(960, Math.max(64, Math.floor(W * cfg.glScale)));
+      const glW = Math.min(maxW, Math.max(64, Math.floor(W * cfg.glScale)));
       const glH = Math.max(64, Math.floor(glW * (H / Math.max(1, W))));
       glCanvas.width = glW; glCanvas.height = glH; gl.viewport(0, 0, glCanvas.width, glCanvas.height);
     }
     buildMountainProfiles();
     moonCache.key = "";
+    measureCardEdge();
   }
 
   function computeOrbCoords(isScrub, hNorm, isDayArc) {
     const daySpan = Math.max(1, ssHour - srHour);
     const nightSpan = Math.max(1, 24 - daySpan);
-    const arcProg = isDayArc
-      ? (hNorm - srHour) / daySpan
-      : (((hNorm - ssHour) % 24) + 24) % 24 / nightSpan;
+    const arcProg = isDayArc ? (hNorm - srHour) / daySpan : (((hNorm - ssHour) % 24) + 24) % 24 / nightSpan;
     const p = clamp01(arcProg);
     if (!isScrub && W < 960) {
       return {
-        cx: lang === "en" ? W * (0.90 - p * 0.10) : W * (0.10 + p * 0.10),
-        cy: Math.max(88, H * 0.125) + (1 - Math.sin(p * Math.PI)) * 28 - scrollParallax * 0.18,
+        cx: lang === "en" ? W * (0.88 - p * 0.10) : W * (0.12 + p * 0.10),
+        cy: Math.max(88, H * 0.13) + (1 - Math.sin(p * Math.PI)) * 26 - scrollParallax * 0.16,
         p
       };
     }
     return {
-      cx: W * (0.11 + p * 0.78),
-      cy: Math.max(isScrub ? 86 : 62, H * (isScrub ? 0.28 : 0.23) - Math.sin(p * Math.PI) * (H * 0.135)) - (isScrub ? 0 : scrollParallax * 0.12),
+      cx: W * (0.12 + p * 0.76),
+      cy: Math.max(isScrub ? 86 : 64, H * (isScrub ? 0.28 : 0.22) - Math.sin(p * Math.PI) * (H * 0.13)) - (isScrub ? 0 : scrollParallax * 0.12),
       p
     };
+  }
+
+  function resetDropSlot(d, randomY, mode) {
+    const plane = Math.random() < 0.56 ? 0 : 1;
+    const heavy = mode === "heavy-rain" || mode === "storm";
+    const baseSpd = mode === "drizzle" ? rand(320, 440) : heavy ? rand(780, 1040) : rand(560, 760);
+    const scale = plane === 0 ? 0.62 : 1.14;
+    const windRatio = Math.min(0.36, Math.max(0.05, 0.05 + windKmh * 0.0058)) * rand(0.88, 1.14);
+    d.plane = plane;
+    d.x = rand(-W * 0.12, W * 1.22);
+    d.y = randomY ? rand(-H * 0.15, H) : rand(-H * 0.20, -14);
+    d.vy = baseSpd * scale;
+    d.vx = -baseSpd * scale * windRatio;
+    d.len = (heavy ? 26 : mode === "drizzle" ? 13 : 19) * scale;
+    d.w = plane === 0 ? 0.75 : 1.32;
+    d.alpha = plane === 0 ? rand(0.14, 0.24) : rand(0.30, 0.46);
+  }
+  function spawnCardSplash(x, y) {
+    const cnt = 2 + (Math.random() < 0.45 ? 1 : 0);
+    for (let k = 0; k < cnt; k++) {
+      const sp = SPLASH_POOL[splashCursor];
+      splashCursor = (splashCursor + 1) % MAX_SPLASH;
+      sp.active = true;
+      sp.x = x + rand(-4, 4);
+      sp.y = y - 1;
+      sp.vx = rand(-44, 44);
+      sp.vy = -rand(52, 118);
+      sp.maxLife = rand(0.20, 0.32);
+      sp.life = sp.maxLife;
+      sp.r = rand(1.1, 1.8);
+    }
+  }
+  function resetHailSlot(h, randomY) {
+    h.x = rand(-W * 0.05, W * 1.15);
+    h.y = randomY ? rand(-H * 0.2, H) : rand(-70, -10);
+    h.vx = -rand(110, 195) - windKmh * 2.1;
+    h.vy = rand(760, 1020);
+    h.r = rand(2.2, 3.8);
+    h.bounced = false;
+    h.alpha = rand(0.72, 0.96);
+  }
+  function spawnHailGlint(x, y) {
+    const glt = HGLINT_POOL[glintCursor];
+    glintCursor = (glintCursor + 1) % MAX_HGLINT;
+    glt.active = true;
+    glt.x = x; glt.y = y;
+    glt.vx1 = rand(-44, -14); glt.vx2 = rand(14, 44);
+    glt.maxLife = 0.18; glt.life = 0.18;
+  }
+  function triggerLightning() {
+    flashX = rand(0.20, 0.80);
+    flashAge = 0;
+    flashVal = 0.92;
+    if (prefersReducedMotion) { boltCount = 0; return; }
+    const segs = 7 + Math.floor(Math.random() * 4);
+    boltCount = segs;
+    let bx = flashX * W, by = rand(4, H * 0.06);
+    const stepY = (H * rand(0.24, 0.42)) / segs;
+    for (let i = 0; i < segs; i++) {
+      BOLT_X[i] = bx; BOLT_Y[i] = by;
+      bx += rand(-24, 24);
+      by += stepY * rand(0.78, 1.22);
+    }
+  }
+  function spawnMeteor() {
+    const fromLeft = Math.random() < 0.55;
+    const ang = fromLeft ? rand(0.36, 0.56) : Math.PI - rand(0.36, 0.56);
+    meteor.active = true;
+    meteor.x = fromLeft ? rand(W * 0.08, W * 0.52) : rand(W * 0.48, W * 0.92);
+    meteor.y = rand(H * 0.05, H * 0.22);
+    meteor.vx = Math.cos(ang); meteor.vy = Math.sin(ang);
+    meteor.dist = rand(W * 0.28, W * 0.48);
+    meteor.len = rand(70, 120);
+    meteor.maxLife = rand(0.68, 0.95);
+    meteor.life = meteor.maxLife;
+  }
+
+  function initParticles(ns) {
+    const changed = scene !== ns;
+    scene = ns; targetP = SCENE_PARAMS[ns] || SCENE_PARAMS["clear-day"];
+    const d = TIER_CFG[tier].density * dynDensityScale;
+    if (changed) fxFade = 0.08;
+
+    activeDrops = 0; activeHail = 0; activeFlakes = 0; activeStars = 0;
+    activeDust = 0; activeFog = 0; activeMotes = 0; activeClouds = 0;
+    for (let i = 0; i < MAX_SPLASH; i++) SPLASH_POOL[i].active = false;
+    for (let i = 0; i < MAX_HGLINT; i++) HGLINT_POOL[i].active = false;
+    meteor.active = false; flashVal = 0; flashAge = -1; boltCount = 0;
+    nextFlashAt = scene === "storm" ? rand(1.6, 3.6) : rand(5.5, 10.5);
+    nextMeteorAt = rand(10.0, 18.0);
+
+    if (["drizzle","rain","heavy-rain","storm","sleet"].includes(scene)) {
+      const base = scene === "heavy-rain" ? 96 : scene === "storm" ? 90 : scene === "drizzle" ? 44 : 66;
+      activeDrops = Math.min(MAX_DROPS, Math.max(18, Math.round(base * d)));
+      const rm = scene === "sleet" ? "rain" : scene;
+      for (let i = 0; i < activeDrops; i++) resetDropSlot(DROP_POOL[i], true, rm);
+    }
+    if (scene === "hail") {
+      activeHail = Math.min(MAX_HAIL, Math.max(18, Math.round(54 * d)));
+      for (let i = 0; i < activeHail; i++) resetHailSlot(HAIL_POOL[i], true);
+    }
+    if (scene === "snow" || scene === "sleet") {
+      activeFlakes = Math.min(MAX_FLAKES, Math.max(22, Math.round(78 * d)));
+      for (let i = 0; i < activeFlakes; i++) {
+        const f = FLAKE_POOL[i];
+        const layer = i < Math.round(activeFlakes * 0.34) ? 0 : 1;
+        f.layer = layer;
+        f.x = rand(0, W); f.y = rand(0, H);
+        f.r = layer === 0 ? rand(4.2, 6.8) : rand(1.8, 3.2);
+        f.vy = layer === 0 ? rand(18, 32) : rand(36, 58);
+        f.sway = layer === 0 ? rand(18, 32) : rand(10, 20);
+        f.phase = rand(0, 6.28);
+        f.alpha = layer === 0 ? rand(0.32, 0.50) : rand(0.58, 0.86);
+      }
+    }
+    if (scene === "clear-night" || scene === "partly-night") {
+      activeStars = Math.min(MAX_STARS, Math.max(24, Math.round(68 * d)));
+      for (let i = 0; i < activeStars; i++) {
+        const s = STAR_POOL[i];
+        s.layer = i < Math.round(activeStars * 0.35) ? 1 : 0;
+        s.x = rand(4, W - 4); s.y = rand(4, H * 0.52);
+        s.r = s.layer === 1 ? rand(1.4, 2.3) : rand(0.7, 1.3);
+        s.phase = rand(0, 6.28); s.spd = rand(0.6, 1.8);
+        s.base = s.layer === 1 ? rand(0.58, 0.94) : rand(0.28, 0.65);
+      }
+    }
+    if (scene === "dust" || scene === "windstorm") {
+      activeDust = Math.min(MAX_DUST, Math.max(20, Math.round((scene === "dust" ? 56 : 40) * d)));
+      for (let i = 0; i < activeDust; i++) {
+        const g = DUST_POOL[i];
+        g.x = rand(0, W); g.y = rand(0, H);
+        g.vx = scene === "windstorm" ? rand(210, 380) : rand(58, 138);
+        g.vy = rand(-10, 14);
+        g.r = rand(1.6, 3.4);
+        g.alpha = rand(0.24, 0.52);
+      }
+      activeFog = Math.min(MAX_FOG, Math.max(3, Math.round(5 * d)));
+      for (let i = 0; i < activeFog; i++) {
+        const fl = FOG_POOL[i];
+        fl.x = rand(-W * 0.2, W * 0.9); fl.y = rand(H * 0.16, H * 0.84);
+        fl.rx = rand(W * 0.42, W * 0.72); fl.ry = rand(H * 0.10, H * 0.20);
+        fl.vx = rand(22, 46); fl.alpha = rand(0.28, 0.46); fl.kind = 1;
+      }
+    }
+    if (scene === "fog") {
+      activeFog = Math.min(MAX_FOG, Math.max(4, Math.round(6 * d)));
+      for (let i = 0; i < activeFog; i++) {
+        const fl = FOG_POOL[i];
+        fl.x = rand(-W * 0.25, W * 0.9); fl.y = rand(H * 0.30, H * 0.86);
+        fl.rx = rand(W * 0.44, W * 0.76); fl.ry = rand(H * 0.11, H * 0.20);
+        fl.vx = rand(10, 22) * (i % 2 === 0 ? 1 : -0.75);
+        fl.alpha = rand(0.32, 0.54); fl.kind = 0;
+      }
+    }
+    if (scene === "clear-day" || scene === "partly-day") {
+      activeMotes = Math.min(MAX_MOTES, Math.max(8, Math.round(16 * d)));
+      for (let i = 0; i < activeMotes; i++) {
+        const m = MOTE_POOL[i];
+        m.x = rand(0, W); m.y = rand(H * 0.04, H * 0.52);
+        m.vx = rand(5, 14); m.vy = rand(-4, 4);
+        m.r = rand(1.6, 3.0); m.phase = rand(0, 6.28); m.alpha = rand(0.16, 0.36);
+      }
+    }
+    if (scene === "partly-day" || scene === "partly-night" || scene === "cloudy" || scene === "cloudy-night" || !glReady || !TIER_CFG[tier].useGl) {
+      activeClouds = Math.min(MAX_CLOUDS, (scene === "clear-day" || scene === "clear-night") ? 2 : 5);
+      for (let i = 0; i < activeClouds; i++) {
+        const cl = CLOUD_POOL[i];
+        cl.x = rand(-W * 0.15, W * 1.15); cl.y = rand(H * 0.06, H * 0.34);
+        cl.rx = rand(W * 0.28, W * 0.48); cl.ry = rand(H * 0.06, H * 0.11);
+        cl.vx = rand(6, 14); cl.alpha = rand(0.18, 0.34);
+      }
+    }
   }
 
   function drawSkyAndMountains(sky, orb) {
@@ -2671,336 +3040,130 @@ const WeatherEngine = (() => {
     const isLight = displayMode === "light", isDark = displayMode === "dark";
     const isScrub = document.body.classList.contains("scrubbing");
     const isDayArc = !NIGHT_SCENES.has(scene) && solarHour >= srHour && solarHour < ssHour;
-    const overcastDim = ["cloudy","cloudy-night","rain","heavy-rain","storm","hail","fog"].includes(scene) ? 0.24 : scene === "partly-day" || scene === "partly-night" ? 0.80 : 1.0;
+    const overcastDim = ["cloudy","cloudy-night","rain","heavy-rain","storm","hail","fog"].includes(scene) ? 0.24 : (scene === "partly-day" || scene === "partly-night") ? 0.82 : 1.0;
 
-    // 1. Stars + Milky Way haze + Rare shooting star on #scene-mid (BEHIND cards & map!)
-    if (!isLight && !isDark && sky.night > 0.18 && stars.length) {
-      const nAlpha = smooth01((sky.night - 0.18) / 0.65) * (1 - curP.cloud * 0.82);
+    if (!isLight && !isDark && sky.night > 0.18 && activeStars > 0) {
+      const nAlpha = smooth01((sky.night - 0.18) / 0.62) * (1 - curP.cloud * 0.78);
       if (nAlpha > 0.02) {
-        if (tier >= 2 && nAlpha > 0.28) {
-          mctx.save();
-          const mw = mctx.createLinearGradient(0, H * 0.04, W * 0.9, H * 0.42);
-          mw.addColorStop(0, "rgba(148,176,225,0)");
-          mw.addColorStop(0.5, "rgba(165,192,238," + (nAlpha * 0.06).toFixed(3) + ")");
-          mw.addColorStop(1, "rgba(148,176,225,0)");
-          mctx.fillStyle = mw;
-          mctx.fillRect(0, 0, W, H * 0.52);
-          mctx.restore();
+        const starSpr = SPR.star;
+        for (let i = 0; i < activeStars; i++) {
+          const s = STAR_POOL[i];
+          const tw = 0.40 + 0.60 * Math.sin(timeSec * s.spd + s.phase);
+          const a = s.base * tw * nAlpha;
+          if (starSpr && s.layer === 1) {
+            const sz = s.r * 4.2;
+            mctx.globalAlpha = a;
+            mctx.drawImage(starSpr, s.x - sz * 0.5, s.y - sz * 0.5, sz, sz);
+          } else {
+            mctx.globalAlpha = 1;
+            mctx.fillStyle = "rgba(235,244,255," + a.toFixed(3) + ")";
+            mctx.fillRect(s.x, s.y, s.r * 1.4, s.r * 1.4);
+          }
         }
-        for (let i = 0; i < stars.length; i++) {
-          const s = stars[i];
-          const tw = 0.42 + 0.58 * Math.sin(timeSec * s.spd + s.phase);
-          mctx.fillStyle = "rgba(" + s.col + "," + (s.base * tw * nAlpha).toFixed(3) + ")";
-          mctx.beginPath(); mctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); mctx.fill();
-        }
-        if (meteor) {
+        mctx.globalAlpha = 1;
+        if (meteor.active) {
           const mp = 1 - meteor.life / meteor.maxLife;
           const fade = Math.sin(mp * Math.PI);
           const hx = meteor.x + meteor.vx * mp * meteor.dist;
           const hy = meteor.y + meteor.vy * mp * meteor.dist;
           const tx = hx - meteor.vx * meteor.len;
           const ty = hy - meteor.vy * meteor.len;
-          const mg = mctx.createLinearGradient(tx, ty, hx, hy);
-          mg.addColorStop(0, "rgba(186,230,253,0)");
-          mg.addColorStop(0.7, "rgba(224,242,254," + (fade * nAlpha * 0.48).toFixed(3) + ")");
-          mg.addColorStop(1, "rgba(255,255,255," + (fade * nAlpha * 0.96).toFixed(3) + ")");
-          mctx.save();
-          mctx.strokeStyle = mg; mctx.lineWidth = 1.9; mctx.lineCap = "round";
+          mctx.strokeStyle = "rgba(224,242,254," + (fade * nAlpha * 0.78).toFixed(3) + ")";
+          mctx.lineWidth = 1.8; mctx.lineCap = "round";
           mctx.beginPath(); mctx.moveTo(tx, ty); mctx.lineTo(hx, hy); mctx.stroke();
-          mctx.fillStyle = "rgba(255,255,255," + (fade * nAlpha).toFixed(3) + ")";
-          mctx.beginPath(); mctx.arc(hx, hy, 2.0, 0, Math.PI * 2); mctx.fill();
-          mctx.restore();
+          if (starSpr) {
+            mctx.globalAlpha = fade * nAlpha;
+            mctx.drawImage(starSpr, hx - 6, hy - 6, 12, 12);
+            mctx.globalAlpha = 1;
+          }
         }
       }
     }
 
-    // 2. Eco / no-WebGL soft drifting cloud wisps (keeps Eco mode natural and airy)
-    if (displayMode === "sky" && (!glReady || !TIER_CFG[tier].useGl) && ecoClouds.length && curP.cloud > 0.12) {
-      for (let i = 0; i < ecoClouds.length; i++) {
-        const cl = ecoClouds[i];
-        const cg = mctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.rx);
-        const col = sky.night > 0.5 ? "148,176,214" : sky.warm > 0.35 ? "246,204,186" : "241,247,255";
-        cg.addColorStop(0, "rgba(" + col + "," + (cl.a * curP.cloud).toFixed(3) + ")");
-        cg.addColorStop(1, "rgba(" + col + ",0)");
-        mctx.save();
-        mctx.translate(cl.x, cl.y); mctx.scale(1, cl.ry / cl.rx);
-        mctx.fillStyle = cg; mctx.beginPath(); mctx.arc(0, 0, cl.rx, 0, Math.PI * 2); mctx.fill();
-        mctx.restore();
+    if (displayMode === "sky" && activeClouds > 0 && curP.cloud > 0.14 && SPR.fogPuff) {
+      const spr = SPR.fogPuff;
+      for (let i = 0; i < activeClouds; i++) {
+        const cl = CLOUD_POOL[i];
+        mctx.globalAlpha = clamp01(cl.alpha * curP.cloud * (sky.night > 0.5 ? 0.55 : 0.95));
+        mctx.drawImage(spr, cl.x - cl.rx, cl.y - cl.ry, cl.rx * 2, cl.ry * 2);
       }
+      mctx.globalAlpha = 1;
     }
 
-    // 3. Radiant Sun or Photorealistic Lunar-Phase Moon
-    const showOrb = isScrub || activeTab === "today";
     const scrollFade = isScrub ? 1 : Math.max(0, 1 - scrollParallax / 95);
-    if (showOrb && scrollFade > 0.02 && overcastDim > 0.22) {
+    if (scrollFade > 0.02 && overcastDim > 0.22) {
       const { cx, cy } = orb;
-      const alpha = (isLight ? 0.52 : 0.94) * overcastDim * scrollFade;
+      const alpha = (isLight ? 0.52 : 0.95) * overcastDim * scrollFade;
       if (isDayArc) {
-        const sR = (!isScrub && W < 960) ? 14 : 17;
-        const gWide = sR * 5.8, gMid = sR * 2.8;
-        const cWarm = clamp01(sky.warm);
-        const outerCol = cWarm > 0.2 ? "255,198,162" : "212,232,255";
-        const midCol = cWarm > 0.2 ? "255,226,188" : "255,248,224";
-        const wide = mctx.createRadialGradient(cx, cy, sR * 0.5, cx, cy, gWide);
-        wide.addColorStop(0, "rgba(" + outerCol + "," + (alpha * 0.34).toFixed(3) + ")");
-        wide.addColorStop(0.45, "rgba(" + outerCol + "," + (alpha * 0.11).toFixed(3) + ")");
-        wide.addColorStop(1, "rgba(" + outerCol + ",0)");
-        mctx.fillStyle = wide; mctx.beginPath(); mctx.arc(cx, cy, gWide, 0, Math.PI * 2); mctx.fill();
-
-        const corona = mctx.createRadialGradient(cx, cy, sR * 0.4, cx, cy, gMid);
-        corona.addColorStop(0, "rgba(255,254,245," + (alpha * 0.92).toFixed(3) + ")");
-        corona.addColorStop(0.38, "rgba(" + midCol + "," + (alpha * 0.46).toFixed(3) + ")");
-        corona.addColorStop(1, "rgba(" + outerCol + ",0)");
-        mctx.fillStyle = corona; mctx.beginPath(); mctx.arc(cx, cy, gMid, 0, Math.PI * 2); mctx.fill();
-
-        // Delicate horizontal optical scattering streak & subtle secondary ghost (Ultra/Balanced only)
-        if (tier >= 1 && !isLight && overcastDim > 0.6) {
+        const sR = (!isScrub && W < 960) ? 15 : 18;
+        const haloSpr = sky.warm > 0.22 ? SPR.sunHaloWarm : SPR.sunHalo;
+        if (haloSpr) {
+          const haloSz = sR * 11.2;
+          mctx.globalAlpha = clamp01(alpha);
+          mctx.drawImage(haloSpr, cx - haloSz * 0.5, cy - haloSz * 0.5, haloSz, haloSz);
+          mctx.globalAlpha = 1;
+        }
+        if (!isLight && overcastDim > 0.55 && !prefersReducedMotion) {
           mctx.save();
-          const hg = mctx.createLinearGradient(cx - sR * 5, cy, cx + sR * 5, cy);
-          hg.addColorStop(0, "rgba(255,244,224,0)");
-          hg.addColorStop(0.5, "rgba(255,248,232," + (alpha * 0.14).toFixed(3) + ")");
-          hg.addColorStop(1, "rgba(255,244,224,0)");
-          mctx.fillStyle = hg; mctx.fillRect(cx - sR * 5, cy - 2.2, sR * 10, 4.4);
-          if (isScrub || W >= 960) {
-            const gx = lerp(cx, W * 0.5, 1.38), gy = lerp(cy, H * 0.44, 1.38);
-            const gg = mctx.createRadialGradient(gx, gy, 1, gx, gy, sR * 1.15);
-            gg.addColorStop(0, "rgba(255,235,205," + (alpha * 0.08).toFixed(3) + ")");
-            gg.addColorStop(1, "rgba(255,235,205,0)");
-            mctx.fillStyle = gg; mctx.beginPath(); mctx.arc(gx, gy, sR * 1.15, 0, Math.PI * 2); mctx.fill();
+          mctx.translate(cx, cy);
+          mctx.rotate(timeSec * 0.035);
+          mctx.fillStyle = "rgba(255,250,234," + (alpha * 0.075).toFixed(3) + ")";
+          const rayLen = sR * 6.4;
+          for (let r = 0; r < 6; r++) {
+            mctx.rotate(Math.PI / 3);
+            mctx.beginPath();
+            mctx.moveTo(0, 0); mctx.lineTo(-sR * 0.55, rayLen); mctx.lineTo(sR * 0.55, rayLen);
+            mctx.closePath(); mctx.fill();
           }
           mctx.restore();
         }
-        mctx.fillStyle = "rgba(255,254,248," + Math.min(1, alpha * 1.04).toFixed(3) + ")";
+        mctx.fillStyle = "rgba(255,254,248," + Math.min(1, alpha).toFixed(3) + ")";
         mctx.beginPath(); mctx.arc(cx, cy, sR, 0, Math.PI * 2); mctx.fill();
       } else {
         const mR = (!isScrub && W < 960) ? 13 : 16;
-        const gR = mR * 3.2;
-        const moonGlow = mctx.createRadialGradient(cx, cy, mR * 0.35, cx, cy, gR);
-        moonGlow.addColorStop(0, "rgba(226,236,252," + (alpha * 0.42).toFixed(3) + ")");
-        moonGlow.addColorStop(0.42, "rgba(165,198,238," + (alpha * 0.14).toFixed(3) + ")");
-        moonGlow.addColorStop(1, "rgba(148,176,214,0)");
-        mctx.fillStyle = moonGlow; mctx.beginPath(); mctx.arc(cx, cy, gR, 0, Math.PI * 2); mctx.fill();
+        if (SPR.moonHalo) {
+          const gSz = mR * 6.8;
+          mctx.globalAlpha = clamp01(alpha);
+          mctx.drawImage(SPR.moonHalo, cx - gSz * 0.5, cy - gSz * 0.5, gSz, gSz);
+          mctx.globalAlpha = 1;
+        }
         const spr = getMoonSprite(mR);
         if (spr) {
-          mctx.save();
-          mctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+          mctx.globalAlpha = clamp01(alpha);
           const drawSz = (mR + 2) * 2;
           mctx.drawImage(spr, cx - drawSz * 0.5, cy - drawSz * 0.5, drawSz, drawSz);
-          mctx.restore();
-        } else {
-          mctx.fillStyle = "rgba(241,245,249," + alpha.toFixed(3) + ")";
-          mctx.beginPath(); mctx.arc(cx, cy, mR, 0, Math.PI * 2); mctx.fill();
+          mctx.globalAlpha = 1;
         }
       }
     }
 
-    // 4. Subtle distant gliding birds in daytime clear/partly-day sky (behind foreground peaks)
-    if (birds.length && isDayArc && !isLight && !isDark && TIER_CFG[tier].life) {
-      mctx.save();
-      mctx.strokeStyle = sky.warm > 0.35 ? "rgba(52,36,48,0.46)" : "rgba(20,42,72,0.40)";
-      mctx.lineCap = "round"; mctx.lineJoin = "round";
-      for (let i = 0; i < birds.length; i++) {
-        const b = birds[i];
-        const flap = Math.sin(timeSec * b.spd + b.phase) * b.s * 0.46;
-        mctx.lineWidth = Math.max(1.0, b.s * 0.17);
-        mctx.beginPath();
-        mctx.moveTo(b.x - b.s, b.y + flap);
-        mctx.quadraticCurveTo(b.x - b.s * 0.4, b.y - b.s * 0.25 + flap * 0.3, b.x, b.y);
-        mctx.quadraticCurveTo(b.x + b.s * 0.4, b.y - b.s * 0.25 + flap * 0.3, b.x + b.s, b.y + flap);
-        mctx.stroke();
-      }
-      mctx.restore();
-    }
-
-    // 5. 4-Layer atmospheric perspective Zagros horizon mountains
-    if (!mtnCache || mtnCache.W !== W || mtnCache.H !== H) buildMountainProfiles();
-    const baseY = H * (isScrub ? 0.56 : 0.53) - scrollParallax * 0.22;
-    const hazeBase = isLight ? [0.85,0.84,0.86] : isDark ? [0.16,0.13,0.14] : sky.bot;
-    const ridgeDark = isLight ? [0.34,0.35,0.38] : isDark ? [0.09,0.07,0.08] : lerpRGB([0.04,0.09,0.18], sky.top, 0.28);
-    mtnCache.layers.forEach((L, idx) => {
-      const colTop = lerpRGB(ridgeDark, hazeBase, L.haze);
-      const colBot = lerpRGB(ridgeDark, hazeBase, Math.max(0.04, L.haze * 0.32));
-      const aTop = isLight ? (0.18 + idx * 0.08) : (0.28 + idx * 0.15);
-      const aBot = isLight ? 0.04 : (0.14 + idx * 0.08);
-      mctx.beginPath();
-      mctx.moveTo(0, H);
-      for (let i = 0; i < L.pts.length; i++) mctx.lineTo(L.pts[i][0], baseY + L.pts[i][1]);
-      mctx.lineTo(W, H);
-      mctx.closePath();
-      const grad = mctx.createLinearGradient(0, baseY - 90, 0, baseY + 185);
-      grad.addColorStop(0, rgbCss(colTop, aTop));
-      grad.addColorStop(0.68, rgbCss(colBot, aBot));
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      mctx.fillStyle = grad;
-      mctx.fill();
-      // Subtle valley mist sheet between distant and foreground mountain ranges
-      if (idx === 1 && !isDark) {
-        const mist = mctx.createLinearGradient(0, baseY - 26, 0, baseY + 42);
-        mist.addColorStop(0, rgbCss(hazeBase, 0));
-        mist.addColorStop(0.5, rgbCss(hazeBase, (isLight ? 0.16 : 0.10 + curP.fog * 0.16)));
-        mist.addColorStop(1, rgbCss(hazeBase, 0));
-        mctx.fillStyle = mist;
-        mctx.fillRect(0, baseY - 26, W, 68);
-      }
-    });
+    const mCv = getCachedMountainCanvas(sky, isLight, isDark);
+    if (mCv) mctx.drawImage(mCv, 0, -scrollParallax * 0.22, W, H);
   }
 
-  function triggerCloudFlash() {
-    flashX = rand(0.18, 0.82);
-    flashAge = 0;
-    flashVal = 0.85;
-  }
-
-  function spawnBirdFlock() {
-    const fromLeft = Math.random() < 0.5;
-    const baseX = fromLeft ? -30 : W + 30;
-    const baseY = rand(H * 0.14, H * 0.36);
-    const spd = rand(18, 32) * (fromLeft ? 1 : -1);
-    const count = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < count; i++) {
-      birds.push({ x: baseX - i * rand(18, 28) * (fromLeft ? 1 : -1), y: baseY + rand(-16, 16), vx: spd * rand(0.92, 1.08), s: rand(4.5, 7.2), spd: rand(3.6, 5.2), phase: rand(0, 6.28) });
-    }
-  }
-
-  function spawnMeteor() {
-    const fromLeft = Math.random() < 0.55;
-    const ang = fromLeft ? rand(0.38, 0.58) : Math.PI - rand(0.38, 0.58);
-    meteor = {
-      x: fromLeft ? rand(W * 0.08, W * 0.55) : rand(W * 0.45, W * 0.92),
-      y: rand(H * 0.05, H * 0.22),
-      vx: Math.cos(ang), vy: Math.sin(ang),
-      dist: rand(W * 0.32, W * 0.54),
-      len: rand(75, 130),
-      life: rand(0.72, 0.98), maxLife: 0
-    };
-    meteor.maxLife = meteor.life;
-  }
-
-  function drawGlassDroplet(x, y, rx, ry, alpha, isLight) {
-    ctx.save(); ctx.translate(x, y);
-    ctx.fillStyle = isLight ? "rgba(15,23,42,"+(alpha*0.22).toFixed(2)+")" : "rgba(0,0,0,"+(alpha*0.32).toFixed(2)+")";
-    ctx.beginPath(); ctx.ellipse(0.7, 1.6, rx*1.04, ry*1.04, 0, 0, Math.PI*2); ctx.fill();
-    const grad = ctx.createRadialGradient(-rx*0.25, -ry*0.3, 0.2, 0, ry*0.2, Math.max(rx, ry)*1.12);
-    grad.addColorStop(0, "rgba(255,255,255,"+(alpha*(isLight?0.80:0.62)).toFixed(2)+")");
-    grad.addColorStop(0.55, isLight ? "rgba(203,213,225,"+(alpha*0.24).toFixed(2)+")" : "rgba(148,163,184,"+(alpha*0.14).toFixed(2)+")");
-    grad.addColorStop(1, isLight ? "rgba(71,85,105,"+(alpha*0.42).toFixed(2)+")" : "rgba(226,232,240,"+(alpha*0.34).toFixed(2)+")");
-    ctx.fillStyle = grad; ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,"+Math.min(0.92, alpha*1.08).toFixed(2)+")";
-    ctx.beginPath(); ctx.arc(-rx*0.32, -ry*0.34, Math.max(0.7, rx*0.22), 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-  }
-
-  function createDrop(ry, mode) {
-    const plane = Math.random() < 0.45 ? 0 : Math.random() < 0.78 ? 1 : 2;
-    const scale = plane === 0 ? 0.56 : plane === 1 ? 0.86 : 1.18;
-    const heavy = mode === "heavy-rain" || mode === "storm";
-    const baseSpd = mode === "drizzle" ? rand(300, 420) : heavy ? rand(820, 1080) : rand(540, 760);
-    const windFactor = Math.min(0.34, Math.max(0.06, 0.06 + windKmh * 0.0055));
-    const windRatio = windFactor * rand(0.85, 1.18);
-    return {
-      plane, x: rand(-W * 0.14, W * 1.24), y: ry ? rand(-H * 0.15, H) : rand(-H * 0.25, -18),
-      vy: baseSpd * scale, vx: -baseSpd * scale * windRatio,
-      len: (heavy ? 27 : mode === "drizzle" ? 12 : 18) * scale, w: plane === 0 ? 0.65 : plane === 1 ? 1.0 : 1.38,
-      alpha: plane === 0 ? rand(0.11, 0.19) : plane === 1 ? rand(0.20, 0.30) : rand(0.28, 0.42)
-    };
-  }
-
-  function initParticles(ns) {
-    const changed = scene !== ns;
-    scene = ns; targetP = SCENE_PARAMS[ns] || SCENE_PARAMS["clear-day"]; const cfg = TIER_CFG[tier]; const d = cfg.density;
-    if (changed) fxFade = 0.05;
-    drops=[]; glassBeads=[]; trails=[]; rainSplashes=[]; hailStones=[]; hailImpacts=[]; flakes=[]; stars=[]; dustGrains=[]; windStreaks=[]; ecoClouds=[]; fogLayers=[];
-    birds=[]; meteor=null; flashVal=0; flashAge=-1; nextFlashAt=rand(2.2, 4.8); nextBirdAt=rand(10, 22); nextMeteorAt=rand(42, 85); if (scene !== "snow") snowPile = 0;
-
-    if (["drizzle","rain","heavy-rain","storm","sleet"].includes(scene)) {
-      const rc = Math.max(16, Math.round((scene==="heavy-rain"?94:scene==="storm"?84:scene==="drizzle"?42:60)*d));
-      for (let i=0;i<rc;i++) drops.push(createDrop(true, scene==="sleet"?"rain":scene));
-      if (tier >= 2) {
-        const bc = Math.max(6, Math.round((scene==="heavy-rain"||scene==="storm"?18:12)*d));
-        for (let i=0;i<bc;i++) {
-          const big = i < Math.max(2, Math.round(bc*0.35));
-          glassBeads.push({ x:rand(14,W-14), y:rand(16,H-30), rx:big?rand(3.4,5.6):rand(1.4,2.7), ry:big?rand(4.4,7.2):rand(1.6,3.0), vy:big?rand(24,56):0, big, wobble:rand(0,6.28), pauseT:rand(0,2.2), trailAcc:0, alpha:big?rand(0.45,0.70):rand(0.22,0.44) });
-        }
-      }
-    }
-    if (scene === "hail") {
-      const hc = Math.max(18, Math.round(52 * d));
-      for (let i=0;i<hc;i++) {
-        hailStones.push({
-          x:rand(-W*0.05, W*1.15), y:rand(-H*0.2, H),
-          vx:-rand(120, 210) - windKmh * 2.2, vy:rand(760, 1040),
-          r:rand(1.9, 3.6), hitY:rand(H*0.80, H*0.97), bounced:false, alpha:rand(0.66, 0.94)
-        });
-      }
-    }
-    if (scene === "snow" || scene === "sleet") {
-      const fc = Math.max(20, Math.round(74 * d));
-      for (let i=0;i<fc;i++) {
-        const layer = i < Math.round(fc * 0.18) ? 2 : i < Math.round(fc * 0.56) ? 1 : 0;
-        flakes.push({
-          x:rand(0,W), y:rand(0,H), layer,
-          r:layer===2?rand(4.8,7.6):layer===1?rand(2.4,4.2):rand(1.3,2.3),
-          vy:layer===2?rand(44,72):layer===1?rand(26,44):rand(14,24),
-          sway:layer===2?rand(16,30):rand(8,18), phase:rand(0,6.28), phase2:rand(0,6.28),
-          alpha:layer===2?rand(0.32,0.52):layer===1?rand(0.52,0.78):rand(0.34,0.58)
-        });
-      }
-    }
-    if (scene === "clear-night" || scene === "partly-night") {
-      const stCount = Math.max(22, Math.round(64 * d));
-      const tints = ["255,252,244","228,240,255","244,244,255","255,244,228"];
-      for (let i=0;i<stCount;i++) {
-        stars.push({ x:rand(0,W), y:rand(0,H*0.48), r:rand(0.55,1.65), phase:rand(0,6.28), spd:rand(0.5,1.6), base:rand(0.24,0.88), col:tints[i % tints.length] });
-      }
-    }
-    if (scene === "dust" || scene === "windstorm") {
-      const dc = Math.max(18, Math.round((scene === "dust" ? 56 : 36) * d));
-      for (let i=0;i<dc;i++) dustGrains.push({ x:rand(0,W), y:rand(0,H), vx:scene==="windstorm"?rand(240,420):rand(55,145), vy:rand(-12,16), r:rand(0.8,2.1), alpha:rand(0.16,0.42) });
-    }
-    if (scene === "fog") {
-      const fgc = Math.max(3, Math.round(5 * d));
-      for (let i = 0; i < fgc; i++) {
-        fogLayers.push({
-          x: rand(-W * 0.25, W * 0.85),
-          y: rand(H * 0.24, H * 0.82),
-          rx: rand(W * 0.36, W * 0.62),
-          ry: rand(H * 0.07, H * 0.14),
-          vx: rand(8, 18) * (i % 2 === 0 ? 1 : -0.7),
-          alpha: rand(0.08, 0.16)
-        });
-      }
-    }
-    if (scene === "windstorm") {
-      for (let i=0;i<Math.max(8,Math.round(14*d));i++) windStreaks.push({ x:rand(-W*0.3,W), y:rand(H*0.12,H*0.86), len:rand(110,190), vx:rand(320,540), amp:rand(14,28), phase:rand(0,6.28), alpha:rand(0.14,0.30) });
-    }
-    if (!glReady || !cfg.useGl) {
-      for (let i = 0; i < 4; i++) ecoClouds.push({ x: rand(-W * 0.1, W * 1.1), y: rand(H * 0.08, H * 0.38), rx: rand(W * 0.24, W * 0.42), ry: rand(H * 0.055, H * 0.095), vx: rand(5, 11), a: rand(0.08, 0.15) });
-    }
-  }
-
-  function hasActiveParticles() {
-    return drops.length > 0 || trails.length > 0 || glassBeads.length > 0 || hailStones.length > 0 || hailImpacts.length > 0 || flakes.length > 0 || stars.length > 0 || birds.length > 0 || Boolean(meteor) || windStreaks.length > 0 || dustGrains.length > 0 || fogLayers.length > 0 || scene === "storm" || scene === "hail";
-  }
-  function isConverged() {
-    if (fxFade < 0.995) return false;
-    const solarDiff = Math.abs((((targetSolarHour - solarHour) % 24) + 36) % 24 - 12);
-    if (solarDiff > 0.015) return false;
-    return Math.abs(curP.cloud - targetP.cloud) < 0.005 && Math.abs(curP.fog - targetP.fog) < 0.005 && Math.abs(curP.desat - targetP.desat) < 0.005 && Math.abs(curP.darken - targetP.darken) < 0.005;
-  }
   let pauseUntil = 0, pauseTimer = 0;
+  function isOverlayBlockingCanvas() {
+    if (document.body.classList.contains("map-open")) return true;
+    const menuEl = document.getElementById("menu-sheet");
+    if (menuEl && menuEl.classList.contains("open") && !menuEl.classList.contains("preview-peek")) return true;
+    const blockIds = ["city-sheet", "detailSheet", "hour-sheet", "day-sheet", "hist-modal", "privacy-modal", "admin-modal"];
+    for (let i = 0; i < blockIds.length; i++) {
+      const el = document.getElementById(blockIds[i]);
+      if (el && el.classList.contains("open")) return true;
+    }
+    return false;
+  }
   function shouldAnimate() {
-    if (document.hidden || prefersReducedMotion || displayMode !== "sky" || tier === 0 || Date.now() < pauseUntil || document.body.classList.contains("map-open")) return false;
-    const isScrub = document.body.classList.contains("scrubbing");
-    if (isScrub || !isConverged()) return true;
-    if (activeTab !== "today") return false;
-    if (hasActiveParticles()) return true;
-    return (glReady && TIER_CFG[tier].useGl) || (TIER_CFG[tier].life && !NIGHT_SCENES.has(scene));
+    if (document.hidden || displayMode !== "sky" || Date.now() < pauseUntil || isOverlayBlockingCanvas()) return false;
+    if (prefersReducedMotion) return false;
+    return true;
   }
   function stopLoop() {
     running = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     lastTs = 0;
   }
+
   function renderFrame(dt) {
     timeSec += dt;
     const isScrub = document.body.classList.contains("scrubbing");
@@ -3015,43 +3178,35 @@ const WeatherEngine = (() => {
     curP.dust=lerp(curP.dust,targetP.dust,k); curP.desat=lerp(curP.desat,targetP.desat,k);
     curP.darken=lerp(curP.darken,targetP.darken,k); curP.spd=lerp(curP.spd,targetP.spd,k);
 
-    // Update ambient life (birds during day, rare meteor at night)
-    if (dt > 0 && TIER_CFG[tier].life && displayMode === "sky" && (activeTab === "today" || isScrub)) {
-      const isClearDay = (scene === "clear-day" || scene === "partly-day") && solarHour >= srHour + 0.6 && solarHour < ssHour - 0.5;
+    if (dt > 0) {
+      for (let i = 0; i < activeClouds; i++) {
+        const cl = CLOUD_POOL[i];
+        cl.x += cl.vx * dt;
+        if (cl.x - cl.rx > W + 40) cl.x = -cl.rx - 30;
+      }
       const isClearNight = (scene === "clear-night" || scene === "partly-night") && !(solarHour >= srHour && solarHour < ssHour);
-      if (isClearDay) {
-        nextBirdAt -= dt;
-        if (nextBirdAt <= 0 && birds.length === 0) { spawnBirdFlock(); nextBirdAt = rand(26, 48); }
+      if (isClearNight) {
+        if (meteor.active) {
+          meteor.life -= dt;
+          if (meteor.life <= 0) meteor.active = false;
+        } else {
+          nextMeteorAt -= dt;
+          if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = rand(10.0, 18.0); }
+        }
       }
-      if (isClearNight && !meteor) {
-        nextMeteorAt -= dt;
-        if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = rand(50, 95); }
-      }
-      for (let i = birds.length - 1; i >= 0; i--) {
-        birds[i].x += birds[i].vx * dt;
-        birds[i].y += Math.sin(timeSec * 0.7 + birds[i].phase) * 2.4 * dt;
-        if (birds[i].x < -60 || birds[i].x > W + 60) birds.splice(i, 1);
-      }
-      if (meteor) { meteor.life -= dt; if (meteor.life <= 0) meteor = null; }
-      for (let i = 0; i < ecoClouds.length; i++) {
-        ecoClouds[i].x += ecoClouds[i].vx * dt;
-        if (ecoClouds[i].x - ecoClouds[i].rx > W + 40) ecoClouds[i].x = -ecoClouds[i].rx - 30;
-      }
+      if (scene === "storm") {
+        nextFlashAt -= dt;
+        if (nextFlashAt <= 0) { triggerLightning(); nextFlashAt = rand(5.0, 11.0); }
+        if (flashAge >= 0) {
+          flashAge += dt;
+          if (flashAge < 0.07) flashVal = 0.92;
+          else if (flashAge < 0.13) flashVal = 0.22;
+          else if (flashAge < 0.21) flashVal = 0.72 * (1 - (flashAge - 0.13) / 0.08);
+          else if (flashAge < 0.38) flashVal = 0.20 * (1 - (flashAge - 0.21) / 0.17);
+          else { flashVal = 0; flashAge = -1; boltCount = 0; }
+        }
+      } else { flashVal = 0; flashAge = -1; boltCount = 0; }
     }
-
-    // Volumetric double-pulse backlit cloud illumination for thunderstorms & hailstorms
-    if ((scene === "storm" || scene === "hail") && dt > 0) {
-      nextFlashAt -= dt;
-      if (nextFlashAt <= 0) { triggerCloudFlash(); nextFlashAt = scene === "storm" ? rand(3.4, 7.6) : rand(5.2, 10.5); }
-      if (flashAge >= 0) {
-        flashAge += dt;
-        if (flashAge < 0.08) flashVal = 0.85 * (1 - flashAge / 0.08 * 0.55);
-        else if (flashAge < 0.14) flashVal = 0.25;
-        else if (flashAge < 0.24) flashVal = 0.62 * (1 - (flashAge - 0.14) / 0.10);
-        else if (flashAge < 0.42) flashVal = 0.22 * (1 - (flashAge - 0.24) / 0.18);
-        else { flashVal = 0; flashAge = -1; }
-      }
-    } else if (scene !== "storm" && scene !== "hail") { flashVal = 0; flashAge = -1; }
 
     const sky = computeSolarSky(solarHour);
     const isDayArc = !NIGHT_SCENES.has(scene) && solarHour >= srHour && solarHour < ssHour;
@@ -3080,246 +3235,254 @@ const WeatherEngine = (() => {
 
     drawSkyAndMountains(sky, orb);
 
-    // Pause heavy foreground particles when viewing dense Tabs 2/3/4 to maximize scroll FPS
-    if (activeTab !== "today" && !isScrub) {
-      if (!fgClearedForTab) { ctx.clearRect(0, 0, W, H); fgClearedForTab = true; }
-      return;
-    }
-    fgClearedForTab = false;
     ctx.clearRect(0, 0, W, H);
     const isLight = displayMode === "light";
-    ctx.save();
-    ctx.globalAlpha = clamp01(fxFade);
+    const fade = clamp01(fxFade);
+    ctx.globalAlpha = fade;
 
-    // Volumetric backlit upper-cloud flash glow (subtle atmospheric illumination, never cartoon zigzags)
+    // 1. Thunderstorm sky flash glow (sprite) + jagged multi-segment lightning bolt
     if (flashVal > 0.02 && !isLight) {
-      const fx = flashX * W, fy = H * 0.14;
-      const fg = ctx.createRadialGradient(fx, fy, 12, fx, fy, W * 0.68);
-      fg.addColorStop(0, "rgba(219,234,254," + (flashVal * 0.34).toFixed(3) + ")");
-      fg.addColorStop(0.45, "rgba(147,197,253," + (flashVal * 0.15).toFixed(3) + ")");
-      fg.addColorStop(1, "rgba(147,197,253,0)");
-      ctx.fillStyle = fg;
-      ctx.fillRect(0, 0, W, H * 0.62);
+      if (SPR.flashGlow) {
+        const fx = flashX * W, fy = H * 0.16, fw = W * 1.1, fh = H * 0.56;
+        ctx.globalAlpha = clamp01(flashVal * 0.65 * fade);
+        ctx.drawImage(SPR.flashGlow, fx - fw * 0.5, fy - fh * 0.4, fw, fh);
+      }
+      if (boltCount > 1 && flashAge < 0.22) {
+        const bAlpha = flashAge < 0.08 ? 0.95 : flashAge < 0.13 ? 0.25 : 0.72;
+        ctx.globalAlpha = bAlpha * fade;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(186,230,253,0.42)"; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(BOLT_X[0], BOLT_Y[0]);
+        for (let i = 1; i < boltCount; i++) ctx.lineTo(BOLT_X[i], BOLT_Y[i]);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = fade;
     }
 
-    // Warm ochre/amber atmospheric haze veil for Dust / Sandstorm
-    if (curP.dust > 0.08 && !isLight) {
-      const dv = ctx.createLinearGradient(0, 0, 0, H);
-      dv.addColorStop(0, "rgba(180,126,64," + (curP.dust * 0.10).toFixed(3) + ")");
-      dv.addColorStop(0.55, "rgba(217,158,82," + (curP.dust * 0.16).toFixed(3) + ")");
-      dv.addColorStop(1, "rgba(194,138,72," + (curP.dust * 0.22).toFixed(3) + ")");
-      ctx.fillStyle = dv;
-      ctx.fillRect(0, 0, W, H);
-    }
-
-    // Silky layered translucent mist drift for Fog / Mist
-    if (fogLayers.length) {
-      for (let i = 0; i < fogLayers.length; i++) {
-        const fl = fogLayers[i];
+    // 2. Layered Dust / Fog Ribbons (pre-rendered sprite, zero per-frame gradients)
+    if (activeFog > 0) {
+      for (let i = 0; i < activeFog; i++) {
+        const fl = FOG_POOL[i];
         fl.x += fl.vx * dt;
         if (fl.vx > 0 && fl.x - fl.rx > W + 40) fl.x = -fl.rx - 20;
         else if (fl.vx < 0 && fl.x + fl.rx < -40) fl.x = W + fl.rx + 20;
-        const mg = ctx.createRadialGradient(fl.x, fl.y, 8, fl.x, fl.y, fl.rx);
-        const col = isLight ? "148,163,184" : "226,238,248";
-        mg.addColorStop(0, "rgba(" + col + "," + fl.alpha.toFixed(3) + ")");
-        mg.addColorStop(0.6, "rgba(" + col + "," + (fl.alpha * 0.45).toFixed(3) + ")");
-        mg.addColorStop(1, "rgba(" + col + ",0)");
-        ctx.save();
-        ctx.translate(fl.x, fl.y); ctx.scale(1, fl.ry / fl.rx);
-        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(0, 0, fl.rx, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
+        const spr = fl.kind === 1 ? SPR.dustBand : (isLight ? SPR.fogPuffLight : SPR.fogPuff);
+        if (spr) {
+          ctx.globalAlpha = clamp01(fl.alpha * fade);
+          ctx.drawImage(spr, fl.x - fl.rx, fl.y - fl.ry, fl.rx * 2, fl.ry * 2);
+        }
       }
+      ctx.globalAlpha = fade;
     }
 
-    // Batched 3-plane depth rain + High-tier bottom splash ripples
-    if (drops.length) {
+    // 3. Rain & Showers (2 parallax layers, batched strokes) + Card-Top Micro-Splashes
+    const canCardHit = !isScrub && cardHitY > 40 && cardHitY < H - 40;
+    if (activeDrops > 0) {
       ctx.lineCap = "round";
-      for (let pl = 0; pl < 3; pl++) {
+      const rm = scene === "sleet" ? "rain" : scene;
+      for (let pl = 0; pl < 2; pl++) {
         ctx.beginPath();
-        let w = 0.8, alpha = 0.18;
-        for (let i = 0; i < drops.length; i++) {
-          const d = drops[i];
+        const lw = pl === 0 ? 0.75 : 1.32;
+        const al = pl === 0 ? 0.20 : 0.38;
+        for (let i = 0; i < activeDrops; i++) {
+          const d = DROP_POOL[i];
           if (d.plane !== pl) continue;
+          const prevY = d.y;
           d.x += d.vx * dt; d.y += d.vy * dt;
-          if (d.y > H + 18 || d.x < -50) {
-            if (pl === 2 && tier >= 2 && rainSplashes.length < 16 && d.y > H - 2) {
-              rainSplashes.push({ x: clamp01(d.x / Math.max(1, W)) * W, y: H - rand(2, 14), r: 1.4, maxR: rand(7, 13), life: 0.25, maxLife: 0.25 });
-            }
-            drops[i] = createDrop(false, scene === "sleet" ? "rain" : scene);
+          if (pl === 1 && canCardHit && prevY < cardHitY && d.y >= cardHitY && d.x >= cardLeft && d.x <= cardRight && Math.random() < 0.42) {
+            spawnCardSplash(d.x, cardHitY);
+            resetDropSlot(d, false, rm);
             continue;
           }
-          w = d.w; alpha = d.alpha;
+          if (d.y > H + 18 || d.x < -50) {
+            resetDropSlot(d, false, rm);
+            continue;
+          }
           ctx.moveTo(d.x - (d.vx / d.vy) * d.len, d.y - d.len);
           ctx.lineTo(d.x, d.y);
         }
-        ctx.lineWidth = w;
-        ctx.strokeStyle = isLight ? "rgba(51,78,104," + (alpha * 0.44).toFixed(2) + ")" : "rgba(219,239,254," + alpha.toFixed(2) + ")";
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = isLight ? "rgba(51,78,104," + (al * 0.45).toFixed(2) + ")" : "rgba(219,239,254," + al.toFixed(2) + ")";
         ctx.stroke();
       }
-      if (!isLight) {
-        const rm = ctx.createLinearGradient(0, H - 52, 0, H);
-        rm.addColorStop(0, "rgba(186,214,242,0)");
-        rm.addColorStop(1, "rgba(186,214,242,0.11)");
-        ctx.fillStyle = rm; ctx.fillRect(0, H - 52, W, 52);
+      ctx.fillStyle = isLight ? "rgba(71,85,105,0.48)" : "rgba(224,242,254,0.78)";
+      for (let i = 0; i < MAX_SPLASH; i++) {
+        const sp = SPLASH_POOL[i];
+        if (!sp.active) continue;
+        sp.life -= dt;
+        if (sp.life <= 0) { sp.active = false; continue; }
+        sp.vy += 420 * dt;
+        sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+        ctx.globalAlpha = clamp01((sp.life / sp.maxLife) * 0.85 * fade);
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2); ctx.fill();
       }
-      for (let i = rainSplashes.length - 1; i >= 0; i--) {
-        const sp = rainSplashes[i]; sp.life -= dt;
-        if (sp.life <= 0) { rainSplashes.splice(i, 1); continue; }
-        const p = 1 - sp.life / sp.maxLife;
-        ctx.strokeStyle = isLight ? "rgba(71,85,105," + ((1 - p) * 0.24).toFixed(2) + ")" : "rgba(224,242,254," + ((1 - p) * 0.34).toFixed(2) + ")";
-        ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(sp.x, sp.y, sp.r + p * sp.maxR, (sp.r + p * sp.maxR) * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
-      }
+      ctx.globalAlpha = fade;
     }
 
-    for (let i=trails.length-1;i>=0;i--) { const tr = trails[i]; tr.life -= dt; if (tr.life <= 0) { trails.splice(i, 1); continue; } drawGlassDroplet(tr.x, tr.y, tr.r, tr.r*1.15, (tr.life/tr.maxLife)*0.30, isLight); }
-    for (let i=0;i<glassBeads.length;i++) {
-      const b = glassBeads[i];
-      if (b.big && dt > 0) {
-        b.pauseT -= dt;
-        if (b.pauseT <= 0) {
-          const stepY = b.vy * dt * (0.75 + 0.45 * Math.sin(timeSec * 3 + b.wobble));
-          b.y += stepY; b.x += Math.sin(timeSec * 2.2 + b.wobble) * 5 * dt; b.trailAcc += stepY;
-          if (b.trailAcc > 16 && trails.length < 28) { b.trailAcc = 0; trails.push({ x:b.x+rand(-1,1), y:b.y-b.ry, r:rand(1.0,1.8), life:2.4, maxLife:2.4 }); }
-          if (Math.random() < dt * 0.35) b.pauseT = rand(0.4, 1.4);
-        }
-        if (b.y > H + 16) { b.y = -12; b.x = rand(18, W - 18); b.pauseT = rand(0.2, 1.1); }
-      }
-      drawGlassDroplet(b.x, b.y, b.rx, b.ry, b.alpha, isLight);
-    }
-
-    // Crisp icy hail pellets with white-cyan specular glint + quick bottom bounce ticks
-    if (hailStones.length) {
-      for (let i = 0; i < hailStones.length; i++) {
-        const h = hailStones[i];
-        if (h.bounced) h.vy += 1250 * dt;
+    // 4. Faceted Hail (pre-rendered sprite) + Card-Top Physical Micro-Bounce
+    if (activeHail > 0) {
+      const hSpr = SPR.hail;
+      const bounceY = canCardHit ? cardHitY : H - 24;
+      ctx.strokeStyle = isLight ? "rgba(71,85,105,0.34)" : "rgba(186,230,253,0.42)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i < activeHail; i++) {
+        const h = HAIL_POOL[i];
+        const prevY = h.y;
+        if (h.bounced) h.vy += 1350 * dt;
         h.x += h.vx * dt; h.y += h.vy * dt;
-        if (!h.bounced && h.y >= h.hitY) {
-          h.bounced = true; h.vy = -rand(140, 250); h.vx = rand(-95, 95);
-          if (hailImpacts.length < 20) hailImpacts.push({ x: h.x, y: h.y, vx1: rand(-42, -16), vx2: rand(16, 42), life: 0.18, maxLife: 0.18 });
+        const inCardX = !canCardHit || (h.x >= cardLeft && h.x <= cardRight);
+        if (!h.bounced && prevY < bounceY && h.y >= bounceY && inCardX) {
+          h.bounced = true;
+          h.y = bounceY - 1;
+          h.vy = -h.vy * 0.35;
+          h.vx = rand(-115, 115);
+          spawnHailGlint(h.x, bounceY);
         }
-        if (h.y > H + 16 || h.x < -30 || h.x > W + 30) {
-          h.x = rand(-W * 0.05, W * 1.15); h.y = rand(-70, -8);
-          h.vx = -rand(120, 210) - windKmh * 2.2; h.vy = rand(760, 1040);
-          h.hitY = rand(H * 0.80, H * 0.97); h.bounced = false;
+        if (h.y > H + 18 || h.x < -30 || h.x > W + 30) {
+          resetHailSlot(h, false);
+          continue;
         }
-        // Motion glint streak
-        ctx.strokeStyle = isLight ? "rgba(71,85,105," + (h.alpha * 0.34).toFixed(2) + ")" : "rgba(186,230,253," + (h.alpha * 0.44).toFixed(2) + ")";
-        ctx.lineWidth = h.r * 0.55;
-        ctx.beginPath(); ctx.moveTo(h.x - h.vx * 0.012, h.y - h.vy * 0.012); ctx.lineTo(h.x, h.y); ctx.stroke();
-        // Faceted ice core + white specular glint
-        ctx.fillStyle = isLight ? "rgba(100,116,139," + (h.alpha * 0.72).toFixed(2) + ")" : "rgba(224,242,254," + h.alpha.toFixed(2) + ")";
-        ctx.beginPath(); ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "rgba(255,255,255," + Math.min(1, h.alpha + 0.1).toFixed(2) + ")";
-        ctx.beginPath(); ctx.arc(h.x - h.r * 0.28, h.y - h.r * 0.28, Math.max(0.7, h.r * 0.42), 0, Math.PI * 2); ctx.fill();
+        if (!h.bounced) {
+          ctx.moveTo(h.x - h.vx * 0.011, h.y - h.vy * 0.011);
+          ctx.lineTo(h.x, h.y);
+        }
       }
-      for (let i = hailImpacts.length - 1; i >= 0; i--) {
-        const im = hailImpacts[i]; im.life -= dt;
-        if (im.life <= 0) { hailImpacts.splice(i, 1); continue; }
+      ctx.stroke();
+      for (let i = 0; i < activeHail; i++) {
+        const h = HAIL_POOL[i];
+        const sz = h.r * 2.5;
+        ctx.globalAlpha = clamp01(h.alpha * fade);
+        if (hSpr) ctx.drawImage(hSpr, h.x - sz * 0.5, h.y - sz * 0.5, sz, sz);
+      }
+      ctx.globalAlpha = fade;
+      ctx.strokeStyle = "rgba(224,242,254,0.82)"; ctx.lineWidth = 1.25;
+      for (let i = 0; i < MAX_HGLINT; i++) {
+        const im = HGLINT_POOL[i];
+        if (!im.active) continue;
+        im.life -= dt;
+        if (im.life <= 0) { im.active = false; continue; }
         const p = 1 - im.life / im.maxLife;
-        ctx.strokeStyle = "rgba(224,242,254," + ((1 - p) * 0.62).toFixed(2) + ")";
-        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = clamp01((1 - p) * 0.85 * fade);
         ctx.beginPath();
-        ctx.moveTo(im.x, im.y); ctx.lineTo(im.x + im.vx1 * p * 0.22, im.y - (1 - p) * 6);
-        ctx.moveTo(im.x, im.y); ctx.lineTo(im.x + im.vx2 * p * 0.22, im.y - (1 - p) * 6);
+        ctx.moveTo(im.x, im.y); ctx.lineTo(im.x + im.vx1 * p * 0.24, im.y - (1 - p) * 7);
+        ctx.moveTo(im.x, im.y); ctx.lineTo(im.x + im.vx2 * p * 0.24, im.y - (1 - p) * 7);
         ctx.stroke();
       }
+      ctx.globalAlpha = fade;
     }
 
-    // Ultra-fast cached bokeh sprite snow with sinusoidal sway + gentle wind drift
-    if (flakes.length) {
-      if (scene === "snow" && dt > 0) snowPile = Math.min(22, snowPile + dt * 0.8);
-      const sp = !isLight ? ensureFlakeSprite() : null;
-      const windDrift = -windKmh * 0.65 * dt;
-      for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
+    // 5. Two-Layer Parallax Snow (pre-rendered soft bokeh sprite)
+    if (activeFlakes > 0) {
+      const fSpr = SPR.flake;
+      const windDrift = -windKmh * 0.72 * dt;
+      for (let i = 0; i < activeFlakes; i++) {
+        const f = FLAKE_POOL[i];
         f.y += f.vy * dt;
-        f.x += windDrift * (0.45 + f.layer * 0.35);
+        f.x += windDrift * (f.layer === 0 ? 0.55 : 1.0);
         if (f.x < -16) f.x = W + 12;
-        const sx = f.x + Math.sin(timeSec * 0.9 + f.phase) * f.sway + Math.cos(timeSec * 1.9 + f.phase2) * (f.sway * 0.25);
         if (f.y > H + 14) { f.y = -12; f.x = rand(0, W); }
-        if (sp) {
+        const sx = f.x + Math.sin(timeSec * 0.95 + f.phase) * f.sway;
+        if (fSpr && !isLight) {
           const sz = f.r * 3.0;
-          ctx.globalAlpha = f.alpha * clamp01(fxFade);
-          ctx.drawImage(sp, sx - sz * 0.5, f.y - sz * 0.5, sz, sz);
+          ctx.globalAlpha = clamp01(f.alpha * fade);
+          ctx.drawImage(fSpr, sx - sz * 0.5, f.y - sz * 0.5, sz, sz);
         } else {
-          ctx.fillStyle = isLight ? "rgba(100,116,139," + (f.alpha * 0.52).toFixed(2) + ")" : "rgba(255,255,255," + f.alpha.toFixed(2) + ")";
-          ctx.beginPath(); ctx.arc(sx, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = clamp01(f.alpha * 0.55 * fade);
+          ctx.fillStyle = "#64748b";
+          ctx.beginPath(); ctx.arc(sx, f.y, f.r * 0.7, 0, Math.PI * 2); ctx.fill();
         }
       }
-      ctx.globalAlpha = clamp01(fxFade);
-      if (snowPile > 1) {
-        const sg = ctx.createLinearGradient(0, H - snowPile, 0, H);
-        sg.addColorStop(0, "rgba(241,245,249,0)"); sg.addColorStop(0.58, "rgba(241,245,249,0.22)"); sg.addColorStop(1, "rgba(255,255,255,0.52)");
-        ctx.fillStyle = sg; ctx.fillRect(0, H - snowPile, W, snowPile);
-      }
+      ctx.globalAlpha = fade;
     }
 
-    // Flowing curved Bezier wind ribbons
-    for (let i = 0; i < windStreaks.length; i++) {
-      const w = windStreaks[i];
-      w.x += w.vx * dt;
-      if (w.x - w.len > W + 60) { w.x = -w.len - rand(30, 120); w.y = rand(H * 0.12, H * 0.86); }
-      const lifeEnv = smooth01((w.x + 80) / 140) * smooth01((W + 80 - (w.x - w.len)) / 180);
-      const y0 = w.y + Math.sin(w.x * 0.015 + w.phase) * w.amp;
-      const y1 = w.y + Math.sin((w.x - w.len * 0.5) * 0.015 + w.phase) * w.amp;
-      const y2 = w.y + Math.sin((w.x - w.len) * 0.015 + w.phase) * w.amp;
-      ctx.strokeStyle = isLight ? "rgba(71,85,105," + (w.alpha * 0.55 * lifeEnv).toFixed(3) + ")" : "rgba(226,232,240," + (w.alpha * lifeEnv).toFixed(3) + ")";
-      ctx.lineWidth = 1.4; ctx.lineCap = "round";
-      ctx.beginPath(); ctx.moveTo(w.x, y0); ctx.quadraticCurveTo(w.x - w.len * 0.5, y1, w.x - w.len, y2); ctx.stroke();
+    // 6. Shimmering Fars Sand / Dust Motes (pre-rendered sprite)
+    if (activeDust > 0 && SPR.dustMote) {
+      const dustWindScale = Math.max(0.75, Math.min(2.2, windKmh / 16));
+      for (let i = 0; i < activeDust; i++) {
+        const g = DUST_POOL[i];
+        g.x += g.vx * dustWindScale * dt;
+        g.y += g.vy * dt;
+        if (g.x > W + 12) { g.x = -12; g.y = rand(0, H); }
+        const sz = g.r * 2.8;
+        ctx.globalAlpha = clamp01(g.alpha * fade);
+        ctx.drawImage(SPR.dustMote, g.x - sz * 0.5, g.y - sz * 0.5, sz, sz);
+      }
+      ctx.globalAlpha = fade;
     }
-    const dustWindScale = Math.max(0.7, Math.min(2.2, windKmh / 18));
-    for (let i = 0; i < dustGrains.length; i++) {
-      const g = dustGrains[i]; g.x += g.vx * dustWindScale * dt; g.y += g.vy * dt;
-      if (g.x > W + 12) { g.x = -12; g.y = rand(0, H); }
-      ctx.fillStyle = isLight ? "rgba(180,130,68," + (g.alpha * 0.55).toFixed(2) + ")" : "rgba(253,230,170," + g.alpha.toFixed(2) + ")";
-      ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); ctx.fill();
+
+    // 7. Subtle High-Altitude Atmospheric Sun Motes
+    if (activeMotes > 0 && isDayArc && !isLight && SPR.star) {
+      for (let i = 0; i < activeMotes; i++) {
+        const m = MOTE_POOL[i];
+        m.x += m.vx * dt; m.y += m.vy * dt;
+        if (m.x > W + 10) { m.x = -10; m.y = rand(H * 0.04, H * 0.52); }
+        if (m.y < 0) m.y = H * 0.5;
+        const tw = 0.45 + 0.55 * Math.sin(timeSec * 1.1 + m.phase);
+        const sz = m.r * 3.0;
+        ctx.globalAlpha = clamp01(m.alpha * tw * fade);
+        ctx.drawImage(SPR.star, m.x - sz * 0.5, m.y - sz * 0.5, sz, sz);
+      }
+      ctx.globalAlpha = fade;
     }
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
+
   function loop(ts) {
     if (!shouldAnimate()) { stopLoop(); return; }
     if (!running) return;
     rafId = requestAnimationFrame(loop);
     if (!lastTs) { lastTs = ts; return; }
     const rawDt = (ts - lastTs) / 1000;
-    const isScrub = document.body.classList.contains("scrubbing");
-    const cap = (activeTab !== "today" && !isScrub) ? 18 : ((hasActiveParticles() || isScrub) ? TIER_CFG[tier].fpsCap : 30);
-    if (rawDt < (1 / cap) * 0.85) return;
     lastTs = ts;
-    const dt = Math.min(rawDt, 0.05);
-    if (qualityPref === "auto" && rawDt > 0 && rawDt < 0.25) {
+    const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+
+    // Rolling 1.5s FPS watchdog: if avg frame time > 20ms (<50fps), scale particles down 35% & cap DPR to 1.0
+    if (rawDt > 0 && rawDt < 0.25) {
       fpsAccum += rawDt; fpsFrames += 1;
-      const winSec = bootFpsChecks < 2 ? 1.0 : 1.8;
-      if (fpsAccum >= winSec) {
-        fpsCurrent = Math.round(fpsFrames / fpsAccum); fpsAccum = 0; fpsFrames = 0;
-        if (bootFpsChecks < 2) {
-          bootFpsChecks += 1;
-          if (fpsCurrent < 34 && tier > 0) { tier -= 1; applyTierClasses(); resize(); initParticles(scene); }
-        } else if (fpsCurrent < 32 && tier > 0) {
-          slowWindows += 1;
-          if (slowWindows >= 2) { slowWindows = 0; tier -= 1; applyTierClasses(); resize(); initParticles(scene); }
-        } else {
-          slowWindows = 0;
+      if (fpsAccum >= 1.5) {
+        const avgMs = (fpsAccum / fpsFrames) * 1000;
+        fpsCurrent = Math.round(fpsFrames / fpsAccum);
+        fpsAccum = 0; fpsFrames = 0;
+        const fpsBadge = document.getElementById("fx-preview-fps");
+        if (fpsBadge) fpsBadge.textContent = fpsCurrent + " FPS";
+        if (qualityPref === "auto" && avgMs > 20 && dynDensityScale > 0.66) {
+          dynDensityScale = 0.65;
+          dynDprCap = 1.0;
+          activeDrops = Math.round(activeDrops * 0.65);
+          activeHail = Math.round(activeHail * 0.65);
+          activeFlakes = Math.round(activeFlakes * 0.65);
+          activeDust = Math.round(activeDust * 0.65);
+          resize();
         }
       }
     }
     renderFrame(dt);
   }
+
   function syncLoop() {
     if (shouldAnimate()) {
       if (!running) { running = true; lastTs = 0; rafId = requestAnimationFrame(loop); }
     } else {
       stopLoop();
-      if (!document.hidden) renderFrame(0);
+      if (!document.hidden && !isOverlayBlockingCanvas()) renderFrame(0);
     }
   }
 
   initWebGL(); applyTierClasses(); resize();
   let resizeTimer = 0;
   window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { resize(); initParticles(scene); syncLoop(); }, 120); }, { passive: true });
+  if (typeof ResizeObserver === "function") {
+    try {
+      const cardEl = document.getElementById("hourly-card");
+      if (cardEl) new ResizeObserver(() => measureCardEdge()).observe(cardEl);
+    } catch {}
+  }
   document.addEventListener("visibilitychange", syncLoop);
   syncLoop();
+
   return {
     setScene(ns) { initParticles(ns); syncLoop(); },
     setWind(kmh) { targetWindKmh = Math.max(0, Math.min(120, Number.isFinite(kmh) ? kmh : 12)); },
@@ -3338,13 +3501,19 @@ const WeatherEngine = (() => {
     getSunTimes() { return { srHour, ssHour }; },
     getPhaseInfo,
     setScroll(y) {
-      const inactive = window.innerWidth >= 960 || activeTab !== "today" || document.body.classList.contains("scrubbing");
+      updateCardHitFromScroll(y);
+      const inactive = window.innerWidth >= 960 || document.body.classList.contains("scrubbing");
       const next = inactive ? 0 : Math.round(Math.min(220, Math.max(0, y)));
       if (next === scrollParallax) return;
       scrollParallax = next;
-      if (!running && !document.hidden && tier > 0) renderFrame(0);
+      if (!running && !document.hidden && !isOverlayBlockingCanvas()) renderFrame(0);
     },
-    setQuality(p) { qualityPref=["auto","high","medium","low"].includes(p)?p:"auto"; safeStorageSet("tf_gfx",qualityPref); tier=detectTier(); applyTierClasses(); resize(); initParticles(scene); syncLoop(); },
+    setQuality(p) {
+      qualityPref = ["auto","high","medium","low"].includes(p) ? p : "auto";
+      safeStorageSet("tf_gfx", qualityPref);
+      tier = detectTier(); dynDensityScale = 1.0; dynDprCap = TIER_CFG[tier].dprMax;
+      applyTierClasses(); resize(); initParticles(scene); syncLoop();
+    },
     syncMode() { applyTierClasses(); syncLoop(); },
     pauseFor(ms = 200) {
       pauseUntil = Date.now() + ms;
@@ -4040,8 +4209,18 @@ const citySheet = document.getElementById("city-sheet"), menuSheet = document.ge
 function setModalOpen(el, open) {
   if (!el) return;
   el.classList.toggle("open", open);
+  if (el === menuSheet && !open && menuSheet.classList.contains("preview-peek")) {
+    menuSheet.classList.remove("preview-peek");
+    if (previewScene) {
+      previewScene = null;
+      document.getElementById("preview-bar")?.classList.remove("show");
+      if (typeof buildSettingsPreviewPills === "function") buildSettingsPreviewPills();
+      if (appData) renderCity(selectedCityId);
+    }
+  }
   syncBackButton();
   if (typeof FarsFrontEngine !== "undefined") FarsFrontEngine.syncLoop();
+  if (typeof WeatherEngine !== "undefined") WeatherEngine.syncLoop();
 }
 document.getElementById("open-city-picker")?.addEventListener("click", () => { triggerHaptic("light"); setModalOpen(citySheet, true); });
 document.getElementById("open-cities-btn")?.addEventListener("click", () => { triggerHaptic("light"); setModalOpen(citySheet, true); });
@@ -4337,6 +4516,7 @@ function closeDetailSheet() {
   detailSheetEl.setAttribute("aria-hidden", "true");
   if (detailSheetBox) detailSheetBox.style.transform = "";
   syncBackButton();
+  if (typeof WeatherEngine !== "undefined") WeatherEngine.syncLoop();
 }
 function openDetailSheet(titleHtml, bodyHtml, showDayNav = false) {
   if (!detailSheetEl) return;
@@ -4349,6 +4529,7 @@ function openDetailSheet(titleHtml, bodyHtml, showDayNav = false) {
   detailSheetEl.classList.add("open");
   detailSheetEl.setAttribute("aria-hidden", "false");
   syncBackButton();
+  if (typeof WeatherEngine !== "undefined") WeatherEngine.syncLoop();
 }
 document.getElementById("det-close")?.addEventListener("click", closeDetailSheet);
 detailSheetEl?.addEventListener("click", (e) => { if (e.target === detailSheetEl) closeDetailSheet(); });
@@ -6976,12 +7157,58 @@ function buildQualityButtons() {
   });
 }
 safeRun(buildQualityButtons);
+
+const SETTINGS_FX_PREVIEW = [
+  { key: "real", fa: "زنده (خودکار)", en: "Live (Auto)", hr: null },
+  { key: "clear-day", fa: "آفتابی", en: "Sunny", hr: 12.5 },
+  { key: "rain", fa: "بارانی", en: "Rain", hr: 14.0 },
+  { key: "hail", fa: "تگرگ", en: "Hail", hr: 14.5 },
+  { key: "snow", fa: "برفی", en: "Snow", hr: 13.0 },
+  { key: "storm", fa: "رعدوبرق", en: "Storm", hr: 16.0 },
+  { key: "dust", fa: "غبار", en: "Dust", hr: 14.0 },
+  { key: "fog", fa: "مه", en: "Fog", hr: 8.5 },
+  { key: "clear-night", fa: "شب صاف", en: "Clear Night", hr: 22.5 }
+];
+function buildSettingsPreviewPills() {
+  const row = document.getElementById("menu-fx-preview-row");
+  if (!row) return;
+  const lblEl = document.getElementById("lbl-fx-preview");
+  if (lblEl) lblEl.textContent = lang === "en" ? "Weather Effects Preview (Live Test)" : "پیش‌نمایش جلوه‌های جوی (تست زنده)";
+  const frag = document.createDocumentFragment();
+  SETTINGS_FX_PREVIEW.forEach((p) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    const isAct = (p.key === "real" && !previewScene) || previewScene === p.key;
+    b.className = "fx-pv-pill" + (isAct ? " active" : "");
+    b.textContent = lang === "en" ? p.en : p.fa;
+    b.onclick = () => {
+      triggerHaptic("select");
+      const nextKey = (p.key === "real" || previewScene === p.key) ? null : p.key;
+      previewScene = nextKey;
+      const pvBar = document.getElementById("preview-bar");
+      if (pvBar) pvBar.classList.toggle("show", Boolean(previewScene));
+      const pvLbl = document.getElementById("preview-label");
+      if (pvLbl && previewScene) pvLbl.textContent = (lang === "en" ? "Preview: " : "پیش‌نمایش: ") + (lang === "en" ? p.en : p.fa);
+      if (menuSheet) menuSheet.classList.toggle("preview-peek", Boolean(previewScene));
+      if (appData) renderCity(selectedCityId);
+      if (previewScene && p.hr !== null) WeatherEngine.setSolarHour(p.hr, true);
+      else WeatherEngine.setSolarHour(getCurrentTehranHourFloat(), true);
+      WeatherEngine.syncLoop();
+      buildSettingsPreviewPills();
+    };
+    frag.appendChild(b);
+  });
+  row.textContent = "";
+  row.appendChild(frag);
+}
+safeRun(buildSettingsPreviewPills);
+
 function buildFxTestButtons() {
   const g = document.getElementById("fx-test-grid"), frag = document.createDocumentFragment();
-  FX_PRESETS.forEach((p) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+((p.key==="real"&&!previewScene)||previewScene===p.key?" active":""); b.textContent=p.label; b.onclick=()=>{ previewScene=p.key==="real"?null:p.key; document.getElementById("preview-bar").classList.toggle("show", Boolean(previewScene)); document.getElementById("preview-label").textContent="پیش‌نمایش: "+p.label; renderCity(selectedCityId); buildFxTestButtons(); setModalOpen(admModal, false); }; frag.appendChild(b); });
+  FX_PRESETS.forEach((p) => { const b = document.createElement("button"); b.type="button"; b.className="fx-test-btn"+((p.key==="real"&&!previewScene)||previewScene===p.key?" active":""); b.textContent=p.label; b.onclick=()=>{ previewScene=p.key==="real"?null:p.key; document.getElementById("preview-bar").classList.toggle("show", Boolean(previewScene)); document.getElementById("preview-label").textContent="پیش‌نمایش: "+p.label; renderCity(selectedCityId); buildFxTestButtons(); buildSettingsPreviewPills(); setModalOpen(admModal, false); }; frag.appendChild(b); });
   g.textContent = ""; g.appendChild(frag);
 }
-document.getElementById("preview-exit").addEventListener("click", () => { previewScene = null; document.getElementById("preview-bar").classList.remove("show"); renderCity(selectedCityId); buildFxTestButtons(); });
+document.getElementById("preview-exit").addEventListener("click", () => { previewScene = null; if (menuSheet) menuSheet.classList.remove("preview-peek"); document.getElementById("preview-bar").classList.remove("show"); renderCity(selectedCityId); buildFxTestButtons(); buildSettingsPreviewPills(); });
 
 function renderAdminStats(st) {
   if (!st) return; lastAdminStatus = st; const g = WeatherEngine.getInfo(), u = st.users || { tgCount:0, baleCount:0, totalUsers:0, webVisits:0, tgIds:[], baleIds:[] };
