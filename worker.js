@@ -1289,6 +1289,16 @@ body.mode-light .fx-preview-fps{background:rgba(2,132,199,0.10);color:#0369a1;bo
 body.mode-light #menu-sheet.preview-peek .sheet-box{background:rgba(255,255,255,0.88);border-color:rgba(15,23,42,0.14);color:#0f172a}
 #menu-sheet.preview-peek .pv-hide{display:none}
 #menu-sheet.preview-peek .fx-preview-head{margin-top:0}
+.fx-pv-head-r{display:inline-flex;align-items:center;gap:6px}
+.fx-pv-lock-btn{border:1px solid rgba(148,163,184,0.28);background:rgba(148,163,184,0.12);color:inherit;font-family:inherit;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;cursor:pointer;transition:transform .14s var(--ease-snappy)}
+.fx-pv-lock-btn:active{transform:scale(0.94)}
+.fx-unlock-box{margin:12px 0 4px;padding:10px 12px;border-radius:16px;background:rgba(148,163,184,0.10);border:1px solid rgba(148,163,184,0.22)}
+.fx-unlock-row{display:flex;align-items:center;gap:7px}
+.fx-unlock-in{flex:1;min-width:0;min-height:36px;padding:6px 11px;border-radius:11px;border:1px solid rgba(148,163,184,0.32);background:rgba(15,23,42,0.26);color:inherit;font-family:inherit;font-size:12.5px;outline:none}
+body.mode-light .fx-unlock-in{background:#f1f5f9;border-color:rgba(15,23,42,0.14)}
+.fx-unlock-go{min-height:36px;padding:6px 13px;border-radius:11px;border:none;background:#2563eb;color:#ffffff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+.fx-unlock-err{font-size:11.5px;color:#f87171;margin-top:6px;min-height:14px}
+.settings-ver-sig{text-align:center;font-size:11px;opacity:0.46;margin-top:2px;padding:4px 8px;letter-spacing:0.2px;cursor:default}
 .sheet-links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .sheet-row-btn{display:flex;align-items:center;justify-content:space-between;text-decoration:none;width:100%;min-height:42px;padding:0 14px;border-radius:14px;border:1px solid rgba(148,163,184,0.22);background:rgba(148,163,184,0.08);color:inherit;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .safe-dot{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981;display:inline-block}
@@ -1835,11 +1845,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
       <div class="sec-lbl" id="lbl-gfx-sec">کیفیت گرافیک و عملکرد</div>
       <div class="menu-q-grid" id="menu-quality-grid"></div>
     </div>
-    <div class="fx-preview-head">
-      <span class="sec-lbl" id="lbl-fx-preview">پیش‌نمایش جلوه‌های جوی (تست زنده)</span>
-      <span class="fx-preview-fps ltr-num" id="fx-preview-fps">60 FPS</span>
-    </div>
-    <div class="fx-preview-row" id="menu-fx-preview-row" role="group" aria-label="پیش‌نمایش جلوه‌های جوی"></div>
+    <div id="admin-preview-slot"></div>
     <div class="pv-hide">
       <div class="sec-lbl" id="lbl-cmp-sec">مقایسه سریع با شهر دوم</div>
       <div class="cmp-box"><select class="cmp-select" id="cmp-select"></select><div class="cmp-grid" id="cmp-grid"></div></div>
@@ -1850,6 +1856,7 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
         <button class="sheet-row-btn" id="privacy-btn" type="button"><span style="display:flex;align-items:center;gap:8px"><span class="safe-dot"></span><span id="lbl-menu-priv">حریم خصوصی و امنیت</span></span><span>‹</span></button>
       </div>
       <div class="copyright-btn" id="copyright-trigger">© All rights reserved by <b>Parsa Juju</b></div>
+      <div class="settings-ver-sig" id="settings-ver-sig">@TatiliFars</div>
     </div>
   </div>
 </div>
@@ -7169,18 +7176,93 @@ const SETTINGS_FX_PREVIEW = [
   { key: "fog", fa: "مه", en: "Fog", hr: 8.5 },
   { key: "clear-night", fa: "شب صاف", en: "Clear Night", hr: 22.5 }
 ];
+function isAdminPreviewUnlocked() {
+  return safeStorageGet("tf_admin_preview_unlocked", "") === "1";
+}
+function lockAdminPreview() {
+  safeStorageSet("tf_admin_preview_unlocked", "");
+  previewScene = null;
+  if (menuSheet) menuSheet.classList.remove("preview-peek");
+  document.getElementById("preview-bar")?.classList.remove("show");
+  WeatherEngine.setSolarHour(getCurrentTehranHourFloat(), true);
+  if (appData) renderCity(selectedCityId);
+  WeatherEngine.syncLoop();
+  buildSettingsPreviewPills();
+}
+function showAdminPreviewUnlockForm() {
+  const slot = document.getElementById("admin-preview-slot");
+  if (!slot || isAdminPreviewUnlocked()) return;
+  const en = lang === "en";
+  slot.innerHTML =
+    '<div class="fx-unlock-box">' +
+      '<div class="fx-unlock-row">' +
+        '<input class="fx-unlock-in" id="fx-unlock-pass" type="password" autocomplete="off" placeholder="' + escHtml(en ? "Admin password" : "رمز ادمین") + '"/>' +
+        '<button class="fx-unlock-go" id="fx-unlock-submit" type="button">' + escHtml(en ? "Unlock" : "تایید") + '</button>' +
+      '</div>' +
+      '<div class="fx-unlock-err" id="fx-unlock-err"></div>' +
+    '</div>';
+  const inp = document.getElementById("fx-unlock-pass");
+  const btn = document.getElementById("fx-unlock-submit");
+  const err = document.getElementById("fx-unlock-err");
+  const submit = async () => {
+    const pw = (inp?.value || "").trim();
+    if (!pw) { if (err) err.textContent = en ? "Enter password." : "رمز را وارد کنید."; return; }
+    if (btn) btn.disabled = true;
+    if (err) err.textContent = "";
+    try {
+      const r = await fetch("/api/preview-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: pw })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        safeStorageSet("tf_admin_preview_unlocked", "1");
+        triggerHaptic("medium");
+        buildSettingsPreviewPills();
+        return;
+      }
+      if (err) err.textContent = j.error || (en ? "Invalid password." : "رمز عبور اشتباه است.");
+    } catch {
+      if (err) err.textContent = en ? "Network error." : "خطا در ارتباط.";
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  };
+  btn?.addEventListener("click", submit);
+  inp?.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  setTimeout(() => inp?.focus(), 60);
+}
 function buildSettingsPreviewPills() {
+  const slot = document.getElementById("admin-preview-slot");
+  if (!slot) return;
+  if (!isAdminPreviewUnlocked()) {
+    slot.textContent = "";
+    return;
+  }
+  const en = lang === "en";
+  slot.innerHTML =
+    '<div class="fx-preview-head">' +
+      '<span class="sec-lbl" id="lbl-fx-preview">' + escHtml(en ? "Weather Effects Preview" : "پیش‌نمایش جلوه‌های جوی") + '</span>' +
+      '<span class="fx-pv-head-r">' +
+        '<span class="fx-preview-fps ltr-num" id="fx-preview-fps">' + safeNum(WeatherEngine.getInfo().fps, 60) + ' FPS</span>' +
+        '<button type="button" class="fx-pv-lock-btn" id="fx-preview-lock-btn">' + escHtml(en ? "Lock" : "قفل") + '</button>' +
+      '</span>' +
+    '</div>' +
+    '<div class="fx-preview-row" id="menu-fx-preview-row" role="group"></div>';
+  document.getElementById("fx-preview-lock-btn")?.addEventListener("click", () => {
+    triggerHaptic("light");
+    lockAdminPreview();
+  });
   const row = document.getElementById("menu-fx-preview-row");
   if (!row) return;
-  const lblEl = document.getElementById("lbl-fx-preview");
-  if (lblEl) lblEl.textContent = lang === "en" ? "Weather Effects Preview (Live Test)" : "پیش‌نمایش جلوه‌های جوی (تست زنده)";
   const frag = document.createDocumentFragment();
   SETTINGS_FX_PREVIEW.forEach((p) => {
     const b = document.createElement("button");
     b.type = "button";
     const isAct = (p.key === "real" && !previewScene) || previewScene === p.key;
     b.className = "fx-pv-pill" + (isAct ? " active" : "");
-    b.textContent = lang === "en" ? p.en : p.fa;
+    b.textContent = en ? p.en : p.fa;
     b.onclick = () => {
       triggerHaptic("select");
       const nextKey = (p.key === "real" || previewScene === p.key) ? null : p.key;
@@ -7188,7 +7270,7 @@ function buildSettingsPreviewPills() {
       const pvBar = document.getElementById("preview-bar");
       if (pvBar) pvBar.classList.toggle("show", Boolean(previewScene));
       const pvLbl = document.getElementById("preview-label");
-      if (pvLbl && previewScene) pvLbl.textContent = (lang === "en" ? "Preview: " : "پیش‌نمایش: ") + (lang === "en" ? p.en : p.fa);
+      if (pvLbl && previewScene) pvLbl.textContent = (en ? "Preview: " : "پیش‌نمایش: ") + (en ? p.en : p.fa);
       if (menuSheet) menuSheet.classList.toggle("preview-peek", Boolean(previewScene));
       if (appData) renderCity(selectedCityId);
       if (previewScene && p.hr !== null) WeatherEngine.setSolarHour(p.hr, true);
@@ -7198,10 +7280,27 @@ function buildSettingsPreviewPills() {
     };
     frag.appendChild(b);
   });
-  row.textContent = "";
   row.appendChild(frag);
 }
 safeRun(buildSettingsPreviewPills);
+
+// Discreet 5-rapid-tap (within 2.5s) secret trigger on Settings footer signature
+(() => {
+  const sig = document.getElementById("settings-ver-sig");
+  if (!sig) return;
+  let taps = [];
+  sig.addEventListener("click", () => {
+    if (isAdminPreviewUnlocked()) return;
+    const now = Date.now();
+    taps = taps.filter((t) => now - t <= 2500);
+    taps.push(now);
+    if (taps.length >= 5) {
+      taps = [];
+      triggerHaptic("light");
+      showAdminPreviewUnlockForm();
+    }
+  });
+})();
 
 function buildFxTestButtons() {
   const g = document.getElementById("fx-test-grid"), frag = document.createDocumentFragment();
@@ -7404,6 +7503,23 @@ export default {
         } catch {
           return jsonResponse({ error: "Archive unavailable" }, 502);
         }
+      }
+
+      if (url.pathname === "/api/preview-auth" && request.method === "POST") {
+        if (!checkRateLimit(`pvauth:${clientIp}`, 12)) return jsonResponse({ ok: false, error: "تعداد تلاش زیاد است." }, 429);
+        if (!cfg.ADMIN_PASS) return jsonResponse({ ok: false, error: "دسترسی مدیریت غیرفعال است." }, 503);
+        const lockState = await getAdminLockState(env, clientIp);
+        if (lockState.locked) return jsonResponse({ ok: false, error: `تلاش ناموفق زیاد بود. ${Math.max(1, Math.ceil(lockState.retrySec / 60))} دقیقه دیگر امتحان کنید.` }, 429);
+        const parsed = await readJsonLimited(request, 2048);
+        if (parsed.tooLarge) return jsonResponse({ ok: false, error: "درخواست بیش از حد بزرگ است." }, 413);
+        if (!parsed.ok || !parsed.data || typeof parsed.data.password !== "string") return jsonResponse({ ok: false, error: "درخواست نامعتبر." }, 400);
+        if (!timingSafeEqual(parsed.data.password.trim().slice(0, 256), cfg.ADMIN_PASS)) {
+          await recordAdminFail(env, lockState);
+          await new Promise((r) => setTimeout(r, 350));
+          return jsonResponse({ ok: false, error: "رمز عبور اشتباه است." }, 401);
+        }
+        await clearAdminFails(env, lockState.key);
+        return jsonResponse({ ok: true });
       }
 
       if (url.pathname.startsWith("/api/admin/")) {
