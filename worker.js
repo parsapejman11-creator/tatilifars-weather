@@ -764,7 +764,7 @@ ${sdkScript}
   --pill-bg:rgba(255,255,255,0.14);--pill-fg:rgba(255,255,255,0.88);--pill-active-bg:rgba(255,255,255,0.92);--pill-active-fg:#0f172a;
   --menu-bg:rgba(255,255,255,0.14);--menu-fg:#ffffff;--divider:rgba(255,255,255,0.12);
   --ch-bg:linear-gradient(180deg,rgba(16,48,96,0.94) 0%,rgba(16,48,96,0.80) 100%);
-  --ease-snappy:cubic-bezier(0.22,1,0.36,1);--ease-spring:cubic-bezier(0.32,1.22,0.44,1);
+  --ease-snappy:cubic-bezier(0.22,1,0.36,1);--ease-settle:cubic-bezier(0.32,0.72,0,1);--ease-spring:cubic-bezier(0.32,1.22,0.44,1);
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html{min-height:100%;overscroll-behavior-y:none;scroll-padding-top:calc(80px + var(--safe-top,env(safe-area-inset-top,0px)));scroll-padding-bottom:calc(132px + var(--safe-bottom,env(safe-area-inset-bottom,0px)))}
@@ -839,7 +839,7 @@ body.mode-light .compact-header{border-bottom-color:rgba(15,23,42,0.10);box-shad
 .compact-header.show{opacity:1;transform:translate3d(0,0,0)}
 .ch-temp{font-size:24px;font-weight:700;letter-spacing:-0.4px;line-height:1.15}.ch-cond,.ch-city{font-size:13px;font-weight:600;opacity:0.92}
 
-.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(14px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) calc(164px + env(safe-area-inset-bottom,0px)) calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));padding-bottom:calc(164px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
+.app{position:relative;z-index:4;max-width:460px;margin:0 auto;padding:calc(28px + var(--safe-top,env(safe-area-inset-top,0px))) calc(16px + var(--safe-right,env(safe-area-inset-right,0px))) calc(164px + env(safe-area-inset-bottom,0px)) calc(16px + var(--safe-left,env(safe-area-inset-left,0px)));padding-bottom:calc(164px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy),visibility .24s step-end}
 /* مخفی شدن کامل صفحه اصلی هنگام باز بودن گذر زمان تا دمای دوتایی و تداخل لایه پیش نیاید */
 body.scrubbing{overflow:hidden;overscroll-behavior:none}
 body.scrubbing .app,body.scrubbing .bottom-dock{opacity:0;visibility:hidden;transform:translate3d(0,44px,0);pointer-events:none;transition:opacity .18s var(--ease-snappy),transform .24s var(--ease-snappy),visibility 0s linear .18s}
@@ -860,7 +860,7 @@ body.scrubbing .compact-header{opacity:0 !important;visibility:hidden !important
 @keyframes slideFromRight{from{opacity:0.01;transform:translate3d(6px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes slideFromLeft{from{opacity:0.01;transform:translate3d(-6px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 
-.hero-top-meta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px 0;text-align:center}
+.hero-top-meta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px 2px;text-align:center}
 .city-pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:transparent;border:none;color:var(--fg);padding:4px 10px;border-radius:999px;font-family:inherit;font-size:26px;font-weight:500;letter-spacing:-0.3px;cursor:pointer;text-shadow:0 2px 14px rgba(8,28,64,0.22);transition:transform .16s var(--ease-snappy),opacity .16s ease}
 .city-pill-btn:active{transform:scale(0.97);opacity:0.86}
 .city-pill-btn .city-chev{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:0.75;margin-top:2px}
@@ -1193,32 +1193,57 @@ body.gfx-mid .nav-pill,body.gfx-mid .menu-sq-btn,body.gfx-low .nav-pill,body.gfx
 body.mode-dark.gfx-mid .nav-pill,body.mode-dark.gfx-mid .menu-sq-btn,body.mode-dark.gfx-low .nav-pill,body.mode-dark.gfx-low .menu-sq-btn{background:rgba(32,26,28,0.94)}
 body.mode-light.gfx-mid .nav-pill,body.mode-light.gfx-mid .menu-sq-btn,body.mode-light.gfx-low .nav-pill,body.mode-light.gfx-low .menu-sq-btn{background:rgba(255,255,255,0.94)}
 
-.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));z-index:40;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:460px;margin:0 auto;padding:0 calc(18px + var(--safe-right,env(safe-area-inset-right,0px))) 0 calc(18px + var(--safe-left,env(safe-area-inset-left,0px)));pointer-events:none;direction:ltr;transition:opacity .22s var(--ease-snappy),transform .24s var(--ease-snappy)}
-.bottom-dock::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));background:linear-gradient(180deg,transparent 0%,var(--dock-fade) 100%);pointer-events:none;z-index:-1;transition:opacity .22s ease}
-.dock-circle-btn{pointer-events:auto;width:48px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,0.32);background:var(--pill-bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.42);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);transition:transform .14s ease-out;flex-shrink:0}
-.dock-circle-btn:active{transform:scale(0.92)}
+.bottom-dock{position:fixed;left:0;right:0;bottom:calc(16px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));z-index:42;display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:460px;margin:0 auto;padding:0 calc(18px + var(--safe-right,env(safe-area-inset-right,0px))) 0 calc(18px + var(--safe-left,env(safe-area-inset-left,0px)));pointer-events:none;direction:ltr;transition:opacity .24s var(--ease-snappy),transform .28s var(--ease-snappy)}
+.bottom-dock::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + var(--safe-bottom,env(safe-area-inset-bottom,0px)));background:linear-gradient(180deg,transparent 0%,var(--dock-fade) 100%);pointer-events:none;z-index:-1;transition:opacity .24s ease}
+.dock-circle-btn{pointer-events:auto;width:48px;height:48px;border-radius:999px;border:1px solid rgba(255,255,255,0.32);background:var(--pill-bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.42);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);transition:transform .28s var(--ease-snappy),opacity .24s var(--ease-snappy);flex-shrink:0;will-change:transform,opacity}
+.dock-circle-btn:active{transform:scale(0.94)}
 .dock-circle-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
-.dock-dots-pill{pointer-events:auto;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.32);background:var(--pill-bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 8px 28px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.42);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);cursor:pointer;max-width:calc(100% - 124px);overflow:hidden}
-body.mode-light .dock-circle-btn,body.mode-light .dock-dots-pill{border-color:rgba(15,23,42,0.12);box-shadow:0 8px 24px rgba(15,23,42,0.10),inset 0 1px 0 rgba(255,255,255,0.92);color:#0f172a}
-body.gfx-mid .dock-circle-btn,body.gfx-mid .dock-dots-pill,body.gfx-low .dock-circle-btn,body.gfx-low .dock-dots-pill{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,42,84,0.88)}
-body.mode-dark.gfx-mid .dock-circle-btn,body.mode-dark.gfx-mid .dock-dots-pill,body.mode-dark.gfx-low .dock-circle-btn,body.mode-dark.gfx-low .dock-dots-pill{background:rgba(32,26,28,0.94)}
-body.mode-light.gfx-mid .dock-circle-btn,body.mode-light.gfx-mid .dock-dots-pill,body.mode-light.gfx-low .dock-circle-btn,body.mode-light.gfx-low .dock-dots-pill{background:rgba(255,255,255,0.94)}
+.bottom-dock.capsule-open .dock-circle-btn{opacity:0;transform:scale(0.8);pointer-events:none}
+.bottom-dock.capsule-peek .dock-circle-btn{opacity:0.22;transform:scale(0.86)}
+.dock-center-wrap{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;pointer-events:none}
+.dock-dots-pill{position:relative;pointer-events:auto;min-height:38px;padding:0 15px;border-radius:999px;border:1px solid rgba(255,255,255,0.32);background:var(--pill-bg);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;gap:7px;box-shadow:0 8px 28px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.42);backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);cursor:pointer;max-width:100%;overflow:hidden;touch-action:none;transition:transform .28s var(--ease-snappy),opacity .22s var(--ease-snappy);will-change:transform,opacity}
+.dock-dots-pill:active{transform:scale(0.95)}
+.dock-dots-pill.is-bounce{animation:capBounce .36s var(--ease-snappy)}
+@keyframes capBounce{0%{transform:scale(1)}35%{transform:scale(1.07)}100%{transform:scale(1)}}
+.bottom-dock.capsule-open .dock-dots-pill,.bottom-dock.capsule-peek .dock-dots-pill{opacity:0;transform:scale(0.84);pointer-events:none}
+.capsule-sheen{position:absolute;inset:0;pointer-events:none;background:linear-gradient(108deg,transparent 24%,rgba(255,255,255,0.48) 50%,transparent 76%);transform:translate3d(-130%,0,0);opacity:0}
+.is-sheen .capsule-sheen{animation:capSheen 1.15s var(--ease-snappy) forwards}
+@keyframes capSheen{0%{transform:translate3d(-130%,0,0);opacity:0}18%{opacity:0.85}100%{transform:translate3d(130%,0,0);opacity:0}}
+.capsule-hint-pill{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translate3d(-50%,6px,0) scale(0.94);opacity:0;pointer-events:none;white-space:nowrap;padding:6px 13px;border-radius:999px;background:rgba(16,42,84,0.68);border:1px solid rgba(255,255,255,0.32);color:#ffffff;font-size:11.5px;font-weight:700;letter-spacing:-0.1px;box-shadow:0 8px 22px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.38);backdrop-filter:blur(12px) saturate(150%);-webkit-backdrop-filter:blur(12px) saturate(150%);transition:opacity .26s var(--ease-snappy),transform .30s var(--ease-snappy);direction:rtl;z-index:4}
+.capsule-hint-pill.show{opacity:1;transform:translate3d(-50%,0,0) scale(1)}
+body.mode-light .capsule-hint-pill{background:rgba(255,255,255,0.88);border-color:rgba(15,23,42,0.12);color:#0f172a;box-shadow:0 8px 20px rgba(15,23,42,0.12)}
+.capsule-menu{position:absolute;left:50%;bottom:0;width:min(352px,calc(100vw - 28px));padding:5px;border-radius:999px;border:1px solid rgba(255,255,255,0.36);background:var(--pill-bg);color:var(--fg);box-shadow:0 14px 36px rgba(0,0,0,0.24),inset 0 1px 0 rgba(255,255,255,0.48);backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;direction:rtl;overflow:hidden;opacity:0;pointer-events:none;transform:translate3d(-50%,8px,0) scale(0.72);transform-origin:center bottom;transition:transform .34s var(--ease-snappy),opacity .24s var(--ease-snappy);will-change:transform,opacity;z-index:3}
+.bottom-dock.capsule-open .capsule-menu{opacity:1;pointer-events:auto;transform:translate3d(-50%,0,0) scale(1)}
+.bottom-dock.capsule-peek .capsule-menu{opacity:1;pointer-events:none;transform:translate3d(-50%,0,0) scale(0.98)}
+.cap-thumb{position:absolute;top:5px;bottom:5px;right:5px;width:calc((100% - 10px) / 4);border-radius:999px;background:rgba(255,255,255,0.92);box-shadow:0 4px 14px rgba(0,0,0,0.16);opacity:0;transform:translate3d(0,0,0);transition:transform .24s var(--ease-snappy),opacity .18s ease;pointer-events:none;z-index:0}
+.cap-thumb.show{opacity:1}
+body.mode-light .cap-thumb{background:#0f172a}
+.cap-opt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:5px 2px;border:none;background:transparent;color:var(--fg);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;border-radius:999px;transition:color .18s ease,transform .16s var(--ease-snappy)}
+.cap-opt:active{transform:scale(0.94)}
+.cap-opt svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.cap-opt.is-hot{color:#0f172a}
+body.mode-light .cap-opt.is-hot{color:#ffffff}
+body.mode-light .dock-circle-btn,body.mode-light .dock-dots-pill,body.mode-light .capsule-menu{border-color:rgba(15,23,42,0.12);box-shadow:0 8px 24px rgba(15,23,42,0.10),inset 0 1px 0 rgba(255,255,255,0.92);color:#0f172a}
+body.gfx-mid .dock-circle-btn,body.gfx-mid .dock-dots-pill,body.gfx-mid .capsule-menu,body.gfx-mid .capsule-hint-pill,body.gfx-low .dock-circle-btn,body.gfx-low .dock-dots-pill,body.gfx-low .capsule-menu,body.gfx-low .capsule-hint-pill{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(16,42,84,0.90)}
+body.mode-dark.gfx-mid .dock-circle-btn,body.mode-dark.gfx-mid .dock-dots-pill,body.mode-dark.gfx-mid .capsule-menu,body.mode-dark.gfx-mid .capsule-hint-pill,body.mode-dark.gfx-low .dock-circle-btn,body.mode-dark.gfx-low .dock-dots-pill,body.mode-dark.gfx-low .capsule-menu,body.mode-dark.gfx-low .capsule-hint-pill{background:rgba(32,26,28,0.94)}
+body.mode-light.gfx-mid .dock-circle-btn,body.mode-light.gfx-mid .dock-dots-pill,body.mode-light.gfx-mid .capsule-menu,body.mode-light.gfx-mid .capsule-hint-pill,body.mode-light.gfx-low .dock-circle-btn,body.mode-light.gfx-low .dock-dots-pill,body.mode-light.gfx-low .capsule-menu,body.mode-light.gfx-low .capsule-hint-pill{background:rgba(255,255,255,0.95)}
 .dock-loc-ico{width:11px;height:11px;fill:currentColor;opacity:0.86;flex-shrink:0}
-.dock-dot{width:6px;height:6px;border-radius:999px;background:currentColor;opacity:0.34;border:none;padding:0;cursor:pointer;transition:opacity .2s ease,transform .2s var(--ease-snappy)}
-.dock-dot.active{opacity:1;transform:scale(1.22)}
+.dock-dot{width:6px;height:6px;border-radius:999px;background:currentColor;opacity:0.34;border:none;padding:0;cursor:pointer;transition:opacity .22s ease,transform .24s var(--ease-snappy)}
+.dock-dot.active{opacity:1;transform:scale(1.24)}
 .desk-sidebar{display:none}
 
 .hero-cue-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:12px;padding:6px 13px;border-radius:999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);color:var(--fg);font-size:11.5px;font-weight:600;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.mode-light .hero-cue-pill{background:rgba(15,23,42,0.06);border-color:rgba(15,23,42,0.10);color:#1e293b}
 .hourly-head-actions{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
-.h-scrub-ico-btn{width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.10);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s ease,background .16s ease}
-.h-scrub-ico-btn:active{transform:scale(0.92)}
+.h-scrub-ico-btn{width:30px;height:30px;border-radius:999px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.10);color:var(--fg);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s var(--ease-snappy),background .18s ease}
+.h-scrub-ico-btn:active{transform:scale(0.94)}
 .h-scrub-ico-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.mode-light .h-scrub-ico-btn{background:rgba(15,23,42,0.06);border-color:rgba(15,23,42,0.10);color:#0f172a}
-.main-flow{display:flex;flex-direction:column;gap:14px;width:100%}
+.main-flow{display:flex;flex-direction:column;gap:14px;width:100%;transition:transform .28s var(--ease-settle),opacity .22s var(--ease-snappy);will-change:transform}
+.main-flow.is-dragging{transition:none !important}
 .today-split{display:flex;flex-direction:column;gap:14px;width:100%}
 .geo-grid{padding-top:0 !important;padding-bottom:0 !important}
-.metar-foot-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:16px;border:1px solid var(--card-border);background:var(--card);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;transition:transform .12s ease-out,color .16s ease;min-height:42px}
+.metar-foot-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:16px;border:1px solid var(--card-border);background:var(--card);color:var(--muted);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;text-align:center;transition:transform .16s var(--ease-snappy),color .16s ease;min-height:42px}
 .metar-foot-btn:active{transform:scale(0.985)}
 .metar-foot-btn .src-dot{width:6px;height:6px;border-radius:50%;background:#34d399;flex-shrink:0}
 
@@ -1282,7 +1307,7 @@ body.mode-light .moon-star-pill{background:rgba(79,70,229,0.10);border-color:rgb
 .ds-explain{font-size:13px;line-height:1.75;opacity:0.90;padding:4px 2px}
 .metar-raw{margin-top:10px;padding:11px 12px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.6;direction:ltr;unicode-bidi:isolate;text-align:left;word-break:break-word;color:#bae6fd}
 body.mode-light .metar-raw{background:#f1f5f9;color:#0f172a;border-color:rgba(15,23,42,0.12)}
-@media (prefers-reduced-motion:reduce){#detailSheet,#detailSheet .sheet-box,.map-sheet-bg,.d-row{transition:none !important}}
+@media (prefers-reduced-motion:reduce){#detailSheet,#detailSheet .sheet-box,.map-sheet-bg,.d-row,.capsule-menu,.capsule-hint-pill,.cap-thumb,.dock-circle-btn,.dock-dots-pill,.main-flow{transition:none !important;animation:none !important}}
 .h30-chart-wrap{background:rgba(148,163,184,0.10);border-radius:20px;padding:12px 10px;margin:10px 0}.h30-svg{width:100%;height:185px;display:block}.h30-days-scroll{display:flex;gap:6px;overflow-x:auto;padding:6px 2px;scrollbar-width:none;direction:ltr}.h30-days-scroll::-webkit-scrollbar{display:none}.h30-chip{flex-shrink:0;padding:5px 9px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.10);color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}.h30-chip.active{background:#2563eb;color:#fff;border-color:transparent}.h30-detail-card{background:rgba(148,163,184,0.12);border-radius:18px;padding:14px;margin-top:8px}.h30-detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;font-size:12px}.h30-stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.h30-stat-box{background:rgba(148,163,184,0.12);border-radius:16px;padding:12px;font-size:12px;line-height:1.6}
 .modal-intro{font-size:12.5px;line-height:1.75;opacity:0.86;margin-bottom:10px}.modal-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px;line-height:1.72;opacity:0.92}
 .modal-close{margin-top:12px;width:100%;min-height:40px;padding:9px;border-radius:12px;border:none;background:#2563eb;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer}
@@ -1642,12 +1667,35 @@ body.mode-light .adm-input{background:#f1f5f9}.adm-err{color:#f87171;font-size:1
   </div>
 </div>
 
-<!-- Iconic 3-Part Floating Liquid Glass Bottom Bar (Mobile) -->
-<nav class="bottom-dock" aria-label="Navigation">
+<!-- Iconic 3-Part Floating Liquid Glass Bottom Bar + Long-Press Morph Menu (Mobile) -->
+<nav class="bottom-dock" id="bottom-dock" aria-label="Navigation">
   <button class="dock-circle-btn" id="open-map-btn" type="button" title="نقشه فارس" aria-label="نقشه فارس">
     <svg viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
   </button>
-  <div class="dock-dots-pill" id="city-dots-pill" role="tablist" aria-label="شهرهای پین‌شده"></div>
+  <div class="dock-center-wrap">
+    <div class="capsule-hint-pill" id="capsule-hint-pill" aria-hidden="true">نگه دارید • منوی سریع</div>
+    <div class="dock-dots-pill" id="city-dots-pill" role="tablist" aria-label="شهرهای پین‌شده"></div>
+    <div class="capsule-menu" id="capsule-menu" role="menu" aria-label="منوی سریع">
+      <div class="capsule-sheen" aria-hidden="true"></div>
+      <div class="cap-thumb" id="cap-thumb" aria-hidden="true"></div>
+      <button class="cap-opt" type="button" data-cap="today" role="menuitem">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <span id="cap-lbl-today">امروز</span>
+      </button>
+      <button class="cap-opt" type="button" data-cap="details" role="menuitem">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+        <span id="cap-lbl-details">جزئیات</span>
+      </button>
+      <button class="cap-opt" type="button" data-cap="astro" role="menuitem">
+        <svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/><path d="M18 4l.6 1.6L20.2 6l-1.6.6L18 8.2l-.6-1.6L15.8 6l1.6-.4L18 4z"/></svg>
+        <span id="cap-lbl-astro">نجوم</span>
+      </button>
+      <button class="cap-opt" type="button" data-cap="settings" role="menuitem">
+        <svg viewBox="0 0 24 24"><path d="M4 7h10m4 0h2M4 12h4m4 0h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
+        <span id="cap-lbl-settings">تنظیمات</span>
+      </button>
+    </div>
+  </div>
   <button class="dock-circle-btn" id="open-cities-btn" type="button" title="شهرها و ابزارها" aria-label="شهرها و ابزارها">
     <svg viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
   </button>
@@ -2072,10 +2120,10 @@ if (!appData) {
 }
 
 function T(k) { return (I18N[lang] || I18N.fa)[k] || k; }
-function fmtTempText(n) { const num = Number(n); return !Number.isFinite(num) ? "--°" : (num < 0 ? "-" : "") + Math.abs(num) + "°"; }
-function fmtTempNoDeg(n) { const num = Number(n); return !Number.isFinite(num) ? "--" : (num < 0 ? "-" : "") + Math.abs(num); }
-function makeTempSpan(n) { const sp = document.createElement("span"); sp.className = "ltr-num t-ltr"; sp.textContent = fmtTempText(n); return sp; }
-function ltrHtml(val) { return '<span class="ltr-num">' + escHtml(val) + '</span>'; }
+function fmtTempText(n) { const num = Number(n); return !Number.isFinite(num) ? "--°" : "\\u200E" + (num < 0 ? "-" : "") + Math.abs(num) + "°"; }
+function fmtTempNoDeg(n) { const num = Number(n); return !Number.isFinite(num) ? "--" : "\\u200E" + (num < 0 ? "-" : "") + Math.abs(num); }
+function makeTempSpan(n) { const sp = document.createElement("bdi"); sp.dir = "ltr"; sp.className = "ltr-num t-ltr"; sp.textContent = fmtTempText(n); return sp; }
+function ltrHtml(val) { return '<bdi class="ltr-num" dir="ltr">\\u200E' + escHtml(val) + '\\u200E</bdi>'; }
 function fmtTempPlain(n) { const num = Number(n); return !Number.isFinite(num) ? "--°" : "\\u200E" + (num < 0 ? "-" + Math.abs(num) : String(num)) + "°"; }
 function parseHourStrict(hhmm, fallback = 12) {
   if (typeof hhmm !== "string") return fallback;
@@ -3335,6 +3383,7 @@ function togglePinCity(id) {
   renderPinnedDots();
   buildCityMenu();
 }
+let capsuleSuppressClick = false;
 function renderPinnedDots() {
   const pill = document.getElementById("city-dots-pill");
   if (!pill) return;
@@ -3342,18 +3391,232 @@ function renderPinnedDots() {
   const activeInPinned = list.includes(selectedCityId);
   const items = activeInPinned ? list : [selectedCityId, ...list];
   pill.innerHTML =
+    '<div class="capsule-sheen" aria-hidden="true"></div>' +
     '<svg class="dock-loc-ico" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>' +
     items.map((id) => '<button type="button" class="dock-dot' + (id === selectedCityId ? " active" : "") + '" data-cid="' + escHtml(id) + '" aria-label="' + escHtml(id) + '"></button>').join("");
   pill.querySelectorAll(".dock-dot").forEach((b) => b.addEventListener("click", (e) => {
+    if (capsuleSuppressClick) { e.preventDefault(); e.stopPropagation(); return; }
     e.stopPropagation();
     const cid = b.dataset.cid;
-    if (cid && cid !== selectedCityId) { triggerHaptic("select"); renderCity(cid); }
+    if (cid && cid !== selectedCityId) { triggerHaptic("select"); glideSwitchCity(cid, 0); }
   }));
+}
+
+// === Long-Press Morphing Center Capsule + Subtle Auto-Discovery Peek Hint ===
+const bottomDockEl = document.getElementById("bottom-dock");
+const dotsPillEl = document.getElementById("city-dots-pill");
+const capsuleMenuEl = document.getElementById("capsule-menu");
+const capThumbEl = document.getElementById("cap-thumb");
+const capHintEl = document.getElementById("capsule-hint-pill");
+const capOptEls = Array.from(document.querySelectorAll(".cap-opt"));
+let capsuleOpen = false, capsuleDragging = false, capsuleDidDrag = false, capHotIdx = -1;
+let capLongTimer = 0, capHintTimer = 0, capPeekTimer = 0, capPeekEndTimer = 0;
+let capStartX = 0, capStartY = 0, capOptRects = [], capPeekCount = 0;
+let capDiscovered = safeStorageGet("tf_capsule_menu_discovered", "") === "1";
+
+function showCapsuleHint(text, ms = 1600) {
+  if (!capHintEl) return;
+  clearTimeout(capHintTimer);
+  capHintEl.textContent = text;
+  capHintEl.classList.add("show");
+  capHintTimer = setTimeout(() => { capHintEl.classList.remove("show"); }, ms);
+}
+function hideCapsuleHint() {
+  clearTimeout(capHintTimer);
+  if (capHintEl) capHintEl.classList.remove("show");
+}
+function setCapHot(idx, withHaptic = false) {
+  if (idx === capHotIdx) return;
+  capHotIdx = idx;
+  capOptEls.forEach((b, i) => b.classList.toggle("is-hot", i === idx));
+  if (capThumbEl) {
+    if (idx >= 0) {
+      capThumbEl.classList.add("show");
+      capThumbEl.style.transform = "translate3d(" + (-idx * 100) + "%,0,0)";
+    } else {
+      capThumbEl.classList.remove("show");
+    }
+  }
+  if (withHaptic && idx >= 0) triggerHaptic("select");
+}
+function stopCapsulePeek() {
+  clearTimeout(capPeekEndTimer);
+  if (bottomDockEl) bottomDockEl.classList.remove("capsule-peek");
+  if (capsuleMenuEl) capsuleMenuEl.classList.remove("is-sheen");
+}
+function openCapsuleMenu(fromLongPress) {
+  if (!bottomDockEl || !capsuleMenuEl) return;
+  stopCapsulePeek();
+  hideCapsuleHint();
+  capsuleOpen = true;
+  capsuleDragging = Boolean(fromLongPress);
+  capsuleDidDrag = false;
+  capHotIdx = -1;
+  setCapHot(-1, false);
+  bottomDockEl.classList.add("capsule-open");
+  if (!capDiscovered) {
+    capDiscovered = true;
+    safeStorageSet("tf_capsule_menu_discovered", "1");
+    clearTimeout(capPeekTimer);
+  }
+  requestAnimationFrame(() => {
+    capOptRects = capOptEls.map((b) => b.getBoundingClientRect());
+  });
+}
+function closeCapsuleMenu() {
+  if (!capsuleOpen) return;
+  capsuleOpen = false;
+  capsuleDragging = false;
+  capsuleDidDrag = false;
+  setCapHot(-1, false);
+  if (bottomDockEl) bottomDockEl.classList.remove("capsule-open");
+}
+function runCapsuleAction(action) {
+  closeCapsuleMenu();
+  triggerHaptic("light");
+  if (action === "today") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (action === "details") {
+    const grid = document.getElementById("essentials-grid");
+    if (grid) grid.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (action === "astro") {
+    const c = appData?.cities?.find((x) => x.id === selectedCityId) || appData?.cities?.[0];
+    if (c) openAstroSheet(c);
+  } else if (action === "settings") {
+    setModalOpen(menuSheet, true);
+  }
+}
+capOptEls.forEach((b) => {
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    runCapsuleAction(b.dataset.cap);
+  });
+});
+
+function hitTestCapOption(clientX) {
+  if (!capOptRects.length) capOptRects = capOptEls.map((b) => b.getBoundingClientRect());
+  for (let i = 0; i < capOptRects.length; i++) {
+    const r = capOptRects[i];
+    if (clientX >= r.left - 4 && clientX <= r.right + 4) return i;
+  }
+  return -1;
+}
+function onCapPressStart(clientX, clientY, target) {
+  if (window.innerWidth >= 1024 || hasAnyOpenOverlay()) return;
+  capStartX = clientX;
+  capStartY = clientY;
+  capsuleSuppressClick = false;
+  clearTimeout(capLongTimer);
+  capLongTimer = setTimeout(() => {
+    capLongTimer = 0;
+    capsuleSuppressClick = true;
+    triggerHaptic("medium");
+    openCapsuleMenu(true);
+  }, 320);
+}
+function onCapPressMove(clientX, clientY) {
+  if (capLongTimer) {
+    if (Math.hypot(clientX - capStartX, clientY - capStartY) > 12) {
+      clearTimeout(capLongTimer);
+      capLongTimer = 0;
+    }
+    return;
+  }
+  if (!capsuleDragging) return;
+  if (Math.abs(clientX - capStartX) >= 14) capsuleDidDrag = true;
+  const idx = hitTestCapOption(clientX);
+  setCapHot(idx, true);
+}
+function onCapPressEnd(target) {
+  if (capLongTimer) {
+    clearTimeout(capLongTimer);
+    capLongTimer = 0;
+    if (!target || !target.closest(".dock-dot")) {
+      if (dotsPillEl) {
+        dotsPillEl.classList.remove("is-bounce", "is-sheen");
+        void dotsPillEl.offsetWidth;
+        dotsPillEl.classList.add("is-bounce", "is-sheen");
+        setTimeout(() => dotsPillEl.classList.remove("is-bounce", "is-sheen"), 1200);
+      }
+      triggerHaptic("light");
+      showCapsuleHint(lang === "en" ? "Hold for quick menu" : "برای منو نگه دارید", 1600);
+    }
+    return;
+  }
+  if (capsuleDragging) {
+    capsuleDragging = false;
+    if (capsuleDidDrag && capHotIdx >= 0) {
+      const act = capOptEls[capHotIdx]?.dataset?.cap;
+      if (act) runCapsuleAction(act);
+      else closeCapsuleMenu();
+    } else {
+      setCapHot(-1, false);
+    }
+    setTimeout(() => { capsuleSuppressClick = false; }, 80);
+  }
+}
+dotsPillEl?.addEventListener("touchstart", (e) => {
+  if (!e.touches[0]) return;
+  onCapPressStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+}, { passive: true });
+dotsPillEl?.addEventListener("touchmove", (e) => {
+  if (!e.touches[0]) return;
+  if (capsuleDragging) e.preventDefault();
+  onCapPressMove(e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: false });
+dotsPillEl?.addEventListener("touchend", (e) => { onCapPressEnd(e.target); }, { passive: true });
+dotsPillEl?.addEventListener("touchcancel", () => { clearTimeout(capLongTimer); capLongTimer = 0; capsuleDragging = false; }, { passive: true });
+dotsPillEl?.addEventListener("mousedown", (e) => {
+  if (e.button !== 0) return;
+  onCapPressStart(e.clientX, e.clientY, e.target);
+  const mm = (ev) => onCapPressMove(ev.clientX, ev.clientY);
+  const mu = (ev) => {
+    window.removeEventListener("mousemove", mm);
+    window.removeEventListener("mouseup", mu);
+    onCapPressEnd(ev.target);
+  };
+  window.addEventListener("mousemove", mm);
+  window.addEventListener("mouseup", mu);
+});
+dotsPillEl?.addEventListener("contextmenu", (e) => e.preventDefault());
+document.addEventListener("pointerdown", (e) => {
+  if (!capsuleOpen || capsuleDragging) return;
+  if (e.target.closest("#capsule-menu") || e.target.closest("#city-dots-pill")) return;
+  closeCapsuleMenu();
+});
+
+function scheduleCapsulePeek(delayMs) {
+  if (capDiscovered || capPeekCount >= 3) return;
+  clearTimeout(capPeekTimer);
+  capPeekTimer = setTimeout(() => {
+    if (capDiscovered || capPeekCount >= 3) return;
+    if (document.visibilityState !== "visible" || window.innerWidth >= 1024 || hasAnyOpenOverlay() || capsuleOpen) {
+      scheduleCapsulePeek(35000);
+      return;
+    }
+    capPeekCount += 1;
+    if (bottomDockEl) bottomDockEl.classList.add("capsule-peek");
+    if (capsuleMenuEl) {
+      capsuleMenuEl.classList.remove("is-sheen");
+      void capsuleMenuEl.offsetWidth;
+      capsuleMenuEl.classList.add("is-sheen");
+    }
+    showCapsuleHint(lang === "en" ? "Hold • Quick menu" : "نگه دارید • منوی سریع", 1800);
+    capPeekEndTimer = setTimeout(() => {
+      stopCapsulePeek();
+      if (!capDiscovered && capPeekCount < 3) scheduleCapsulePeek(35000);
+    }, 1800);
+  }, delayMs);
+}
+if (!capDiscovered && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+  scheduleCapsulePeek(3500);
 }
 
 function openMapSheet() {
   const ms = document.getElementById("map-sheet");
   if (!ms) return;
+  closeCapsuleMenu();
+  stopCapsulePeek();
   triggerHaptic("light");
   document.body.classList.add("map-open");
   ms.classList.add("open");
@@ -3390,16 +3653,52 @@ function resetHeroVisual() {
 }
 function switchTab() {}
 
-let swX = 0, swY = 0, swIgnore = false;
+// Smooth GPU-composited horizontal city-swipe glide (strictly for pinned cities)
+const mainFlowEl = document.getElementById("main-flow");
+function glideSwitchCity(nextId, dir) {
+  renderCity(nextId);
+  if (!mainFlowEl || !dir || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+  mainFlowEl.classList.add("is-dragging");
+  mainFlowEl.style.opacity = "0.78";
+  mainFlowEl.style.transform = "translate3d(" + (dir > 0 ? 22 : -22) + "px,0,0)";
+  requestAnimationFrame(() => {
+    mainFlowEl.classList.remove("is-dragging");
+    mainFlowEl.style.opacity = "1";
+    mainFlowEl.style.transform = "translate3d(0,0,0)";
+  });
+}
+let swX = 0, swY = 0, swIgnore = false, swLockedH = false, swLastDx = 0;
 const swipeRoot = document.getElementById("swipe-root");
 swipeRoot?.addEventListener("touchstart", (e) => {
-  swIgnore = window.innerWidth >= 1024 || hasAnyOpenOverlay() || Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .map-sheet-bg, .bottom-dock"));
+  swIgnore = window.innerWidth >= 1024 || hasAnyOpenOverlay() || capsuleOpen || Boolean(e.target.closest(".hourly-cards-row, .h30-days-scroll, .modal-bg, .map-sheet-bg, .bottom-dock"));
+  swLockedH = false;
+  swLastDx = 0;
   swX = e.touches[0].clientX; swY = e.touches[0].clientY;
 }, { passive: true });
+swipeRoot?.addEventListener("touchmove", (e) => {
+  if (swIgnore || !e.touches[0]) return;
+  const dx = e.touches[0].clientX - swX, dy = e.touches[0].clientY - swY;
+  if (!swLockedH) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) { swIgnore = true; return; }
+    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      swLockedH = true;
+      if (mainFlowEl) mainFlowEl.classList.add("is-dragging");
+    }
+  }
+  if (swLockedH && mainFlowEl) {
+    swLastDx = dx;
+    const damp = Math.max(-42, Math.min(42, dx * 0.22));
+    mainFlowEl.style.transform = "translate3d(" + damp.toFixed(1) + "px,0,0)";
+  }
+}, { passive: true });
 swipeRoot?.addEventListener("touchend", (e) => {
-  if (swIgnore || window.innerWidth >= 1024 || hasAnyOpenOverlay()) return;
+  if (mainFlowEl) {
+    mainFlowEl.classList.remove("is-dragging");
+    mainFlowEl.style.transform = "translate3d(0,0,0)";
+  }
+  if (swIgnore || window.innerWidth >= 1024 || hasAnyOpenOverlay() || capsuleOpen) return;
   const dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY;
-  if (Math.abs(dx) < 62 || Math.abs(dy) > Math.abs(dx) * 0.72) return;
+  if (Math.abs(dx) < 56 || Math.abs(dy) > Math.abs(dx) * 0.72) return;
   const list = pinnedCities.length ? pinnedCities : (appData?.cities || []).slice(0, 4).map((x) => x.id);
   if (list.length < 2) return;
   const curIdx = list.indexOf(selectedCityId);
@@ -3409,8 +3708,11 @@ swipeRoot?.addEventListener("touchend", (e) => {
   const nextId = list[nextIdx];
   if (nextId && nextId !== selectedCityId) {
     triggerHaptic("select");
-    renderCity(nextId);
+    glideSwitchCity(nextId, dx < 0 ? 1 : -1);
   }
+}, { passive: true });
+swipeRoot?.addEventListener("touchcancel", () => {
+  if (mainFlowEl) { mainFlowEl.classList.remove("is-dragging"); mainFlowEl.style.transform = "translate3d(0,0,0)"; }
 }, { passive: true });
 
 const heroStageEl = document.getElementById("hero-stage");
@@ -3772,6 +4074,7 @@ function applyLanguageUI() {
     "lbl-wind":"wind","lbl-daylight":"daylight","lbl-umb-q":"umbQ","lbl-sr":"sr","lbl-ss":"ss",
     "lbl-solar-arc":"solarArc","lbl-astro-events":"astroEvents","lbl-astro-events-sub":"astroEventsSub",
     "nav-lbl-today":"navToday","nav-lbl-details":"navDetails","nav-lbl-activities":"navActivities","nav-lbl-astro":"navAstro","nav-lbl-menu":"navMenu",
+    "cap-lbl-today":"navToday","cap-lbl-details":"navDetails","cap-lbl-astro":"navAstro","cap-lbl-settings":"navMenu",
     "desk-brand-name":"brandName",
     "scrub-reset-txt":"scrubReset",
     "lbl-scrub-cue":"scrubCue","lbl-gfx-sec":"gfxSec",
